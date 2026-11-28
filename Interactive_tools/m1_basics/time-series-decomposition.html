@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Split a time series into trend, seasonality and remainder. Compare the airline passengers with the Apple stock price, switch between additive and multiplicative, and shuffle the order.">
+<title>Time Series Decomposition: Trend, Seasonality and Remainder | Dr. Pedram Jahangiry</title>
+<link rel="canonical" href="https://pedramjahangiry.com/Interactive_tools/m1_basics/time-series-decomposition.html">
+<script>
+// Apply the saved light/dark choice before first paint; light by default.
+try { const t = localStorage.getItem("lab-theme"); document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light"); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Lab look shared with the Boosting, Bagging and Learning Curve labs: tokens, header, panels, controls, plots, tiles. */
+:root{
+  --bg:#FFFFFF; --surface:#F6F7F9; --ink:#1C1B18; --muted:#5F6573; --line:#DCE0E7; --grid:#E9ECF1; --band:#EEF0F4; --tile:#F4F6F9;
+  --dense:#1E5BC6; --rnn:#D97A0B; --lstm:#6A5FD1; --truth:#1E8C5A; --bench:#C8213B;
+  --gf:#C8213B; --gi:#1E8C5A; --go:#0E8A9C; --cand:#D97A0B; --belt:#1E5BC6;
+  --pos:#1E5BC6; --neg:#D97A0B; --mark:#D97A0B;
+  --bias-fg:#7A4E00; --bias-bg:#FFF0D2; --var-fg:#A0213B; --var-bg:#FDE3E8; --good-fg:#15623C; --good-bg:#DCF2E5;
+  --f-display:"Fraunces", "Iowan Old Style", Georgia, serif;
+  --f-body:"Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
+  --dense:#70A4FF; --rnn:#FFA53D; --lstm:#9D94FF; --truth:#4CC38A; --bench:#FF5C74;
+  --gf:#FF5C74; --gi:#4CC38A; --go:#45C4D6; --cand:#FFA53D; --belt:#70A4FF;
+  --pos:#70A4FF; --neg:#FFA53D; --mark:#FFA53D;
+  --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
+  --dense:#70A4FF; --rnn:#FFA53D; --lstm:#9D94FF; --truth:#4CC38A; --bench:#FF5C74;
+  --gf:#FF5C74; --gi:#4CC38A; --go:#45C4D6; --cand:#FFA53D; --belt:#70A4FF;
+  --pos:#70A4FF; --neg:#FFA53D; --mark:#FFA53D;
+  --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
+  color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg); border-top:3px solid var(--ink); color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.55; margin:0;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:28px 48px}
+.wrap{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:20px}
+a{color:var(--dense)}
+:focus-visible{outline:2px solid var(--dense); outline-offset:2px}
+[hidden]{display:none !important}
+
+header{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px 24px}
+.eyebrow{font-family:var(--f-mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+h1{font-family:var(--f-display); font-weight:700; font-size:clamp(30px, 5vw, 46px); line-height:1.05; margin:6px 0 8px; letter-spacing:-.01em; text-wrap:balance}
+.lede{margin:0; max-width:68ch; color:var(--muted); font-size:16px}
+.lede b{color:var(--ink); font-weight:600}
+.watch{margin:10px 0 0; font-size:13.5px; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center}
+.watch a{display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); text-decoration:none; font-weight:500}
+.watch a:hover{border-color:var(--muted)}
+.watch a::before{content:""; width:0; height:0; border-left:7px solid var(--bench); border-top:4.5px solid transparent; border-bottom:4.5px solid transparent}
+.byline{font-size:13px; color:var(--muted); display:flex; gap:6px 14px; flex-wrap:wrap; align-items:center}
+.byline strong{color:var(--ink); font-weight:600}
+.theme-btn{width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); cursor:pointer; padding:0}
+.theme-btn:hover{border-color:var(--muted)}
+.theme-btn svg{width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--r)}
+.controls{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:18px 28px; padding:18px 20px}
+.ctl{display:flex; flex-direction:column; gap:8px; min-width:0}
+.ctl-label{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.ctl-label output{font-family:var(--f-mono); font-size:13px; text-transform:none; letter-spacing:0; color:var(--ink); font-weight:600; white-space:nowrap}
+input[type=range]{width:100%; accent-color:var(--dense); margin:4px 0}
+.hint{font-size:12.5px; color:var(--muted)}
+.hint b{color:var(--ink); font-weight:600}
+.lbl{font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.seg{display:inline-flex; gap:2px; padding:3px; border:1px solid var(--line); border-radius:9px; background:var(--bg); align-self:flex-start; max-width:100%; flex-wrap:wrap}
+.seg button{font:600 13px var(--f-body); border:0; background:transparent; color:var(--muted); padding:6px 12px; border-radius:6px; cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); outline:1px solid var(--line)}
+.row-actions{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:14px; border-top:1px solid var(--line)}
+.row-actions .lbl{margin-right:4px}
+.chip{font:500 13px var(--f-body); padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink); color:var(--surface); border-color:var(--ink)}
+.spacer{flex:1}
+.btn{font:600 13px var(--f-body); padding:7px 14px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink); color:var(--surface); border-color:var(--ink)}
+.btn:disabled{opacity:.45; cursor:default}
+.btn svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.switch{display:inline-flex; align-items:center; gap:8px; font-size:14px; cursor:pointer}
+.switch input{width:17px; height:17px; accent-color:var(--dense); margin:0}
+
+.bench{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:20px}
+.bench.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.inst{padding:16px 18px 14px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.inst h2{font-family:var(--f-display); font-weight:500; font-size:19px; margin:0; display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap}
+.inst h2 small{font-family:var(--f-mono); font-size:12px; color:var(--muted); font-weight:400}
+.plot{position:relative; height:clamp(260px, 30vw, 330px)}
+.plot.short{height:clamp(170px, 18vw, 200px)}
+.plot.tall{height:clamp(300px, 34vw, 380px)}
+.plot canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; color:var(--muted)}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.sw{width:18px; height:0; border-top:3px solid currentColor; display:inline-block}
+.sw.dash{border-top-style:dashed; border-top-width:2px}
+.sw.dot{width:8px; height:8px; border:none; border-radius:50%; background:currentColor}
+.sw.sq{width:10px; height:10px; border:none; border-radius:2px; background:currentColor}
+.c-ink{color:var(--ink)} .c-muted{color:var(--muted)} .c-dense{color:var(--dense)} .c-rnn{color:var(--rnn)} .c-lstm{color:var(--lstm)} .c-truth{color:var(--truth)} .c-bench{color:var(--bench)}
+.c-gf{color:var(--gf)} .c-gi{color:var(--gi)} .c-go{color:var(--go)} .c-cand{color:var(--cand)} .c-belt{color:var(--belt)} .c-mark{color:var(--mark)}
+.caption{font-size:13px; color:var(--muted); margin:0}
+.caption b{color:var(--ink); font-weight:600}
+.note{font-size:13.5px; margin:0; padding:10px 12px; background:var(--tile); border-radius:8px}
+.note b{font-weight:600} .note .m{font-family:var(--f-mono)}
+
+.verdict{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)) minmax(0,2.3fr); align-items:stretch}
+.read{padding:14px 18px; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:2px; min-width:0}
+.read .k{font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600}
+.read .v{font-family:var(--f-mono); font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.2; white-space:nowrap}
+.read .s{font-size:12px; color:var(--muted)}
+.diag{padding:14px 20px; display:flex; flex-direction:column; gap:6px; min-width:0}
+.pill{align-self:flex-start; font:600 12.5px var(--f-body); letter-spacing:.03em; padding:4px 11px; border-radius:999px}
+.pill.bias{color:var(--bias-fg); background:var(--bias-bg)}
+.pill.var{color:var(--var-fg); background:var(--var-bg)}
+.pill.good{color:var(--good-fg); background:var(--good-bg)}
+.diag p{margin:0; font-size:14px}
+
+.sec-head{display:flex; flex-direction:column; gap:4px}
+.sec-head h2{font-family:var(--f-display); font-weight:700; font-size:clamp(22px, 3vw, 28px); margin:0; letter-spacing:-.01em}
+.sec-head p{margin:0; color:var(--muted); max-width:74ch}
+.tiles{display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px}
+.tile{background:var(--tile); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; min-width:0}
+.tile .k{font-size:12.5px; color:var(--muted)}
+.tile .v{font-family:var(--f-mono); font-size:20px; font-weight:600; font-variant-numeric:tabular-nums}
+.tile .v.good{color:var(--good-fg)} .tile .v.bad{color:var(--var-fg)}
+.tile .s{font-size:12px; color:var(--muted)}
+
+.tablewrap{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:14px}
+th, td{text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top}
+thead th{font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); font-weight:600}
+tbody th{font-weight:600}
+tbody tr:last-child th, tbody tr:last-child td{border-bottom:none}
+code{font-family:var(--f-mono); font-size:.9em; background:var(--tile); padding:1px 5px; border-radius:4px}
+.codeblock{font-family:var(--f-mono); font-size:13px; background:var(--tile); border-radius:8px; padding:12px 14px; overflow-x:auto; white-space:pre; margin:0}
+
+.keys{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px}
+.key{padding:16px 18px}
+.key h3{margin:0 0 4px; font-size:14.5px; font-weight:600}
+.key p{margin:0; color:var(--muted); font-size:14px; max-width:62ch}
+.key p b{color:var(--ink); font-weight:600}
+footer{font-size:12.5px; color:var(--muted); max-width:92ch}
+
+@media (max-width: 980px){
+  .controls{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .bench, .bench.even{grid-template-columns:1fr}
+  .verdict{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .read:nth-child(2n){border-right:none}
+  .read{border-bottom:1px solid var(--line)}
+  .diag{grid-column:1 / -1}
+}
+@media (max-width: 560px){
+  .controls{grid-template-columns:1fr}
+  .keys{grid-template-columns:1fr}
+  .read .v{font-size:20px}
+  .spacer{display:none}
+}
+
+/* Module 1 colours: the table of the four films (m1p1-ts-basics/film/m1.js), with lighter versions for the dark theme. */
+:root{
+  --air:#3B4A63; --apl:#D2541F; --trend:#0E7C9E; --season:#6A5FD1; --rem:#7C8CA6; --lag1:#B97D00; --lag2:#12916B;
+  --good:#12916B; --bad:#D6336C; --fc:#D7263D; --prev:#12916B; --fut:#9AA7BA;
+  --mean:#B97D00; --naive:#7C8CA6; --drift:#8E5BD0; --snaive:#12916B; --grow:#0E7C9E;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --air:#B4C3DE; --apl:#FF8A52; --trend:#45C4E0; --season:#9D94FF; --rem:#8D9BB5; --lag1:#E9B43C; --lag2:#4CC38A;
+  --good:#4CC38A; --bad:#FF6FA0; --fc:#FF5C74; --prev:#4CC38A; --fut:#6F7C93;
+  --mean:#E9B43C; --naive:#8D9BB5; --drift:#B48CFF; --snaive:#4CC38A; --grow:#45C4E0 } }
+:root[data-theme="dark"]{
+  --air:#B4C3DE; --apl:#FF8A52; --trend:#45C4E0; --season:#9D94FF; --rem:#8D9BB5; --lag1:#E9B43C; --lag2:#4CC38A;
+  --good:#4CC38A; --bad:#FF6FA0; --fc:#FF5C74; --prev:#4CC38A; --fut:#6F7C93;
+  --mean:#E9B43C; --naive:#8D9BB5; --drift:#B48CFF; --snaive:#4CC38A; --grow:#45C4E0 }
+a{color:var(--trend)}
+:focus-visible{outline-color:var(--trend)}
+input[type=range]{accent-color:var(--air)}
+.switch input{accent-color:var(--air)}
+.watch b{color:var(--ink); font-weight:600}
+.c-air{color:var(--air)} .c-apl{color:var(--apl)} .c-trend{color:var(--trend)} .c-season{color:var(--season)} .c-rem{color:var(--rem)}
+.c-lag1{color:var(--lag1)} .c-lag2{color:var(--lag2)} .c-good{color:var(--good)} .c-bad{color:var(--bad)} .c-fc{color:var(--fc)} .c-prev{color:var(--prev)} .c-fut{color:var(--fut)}
+.c-mean{color:var(--mean)} .c-naive{color:var(--naive)} .c-drift{color:var(--drift)} .c-snaive{color:var(--snaive)} .c-grow{color:var(--grow)}
+.sw.box{width:16px; height:10px; border:none; border-radius:3px; background:currentColor}
+.sw.box.open{background:none; outline:2px dashed currentColor; outline-offset:-2px}
+.m{font-family:var(--f-mono)}
+.plot canvas{touch-action:pan-y}
+.bench.three{grid-template-columns:repeat(3, minmax(0,1fr))}
+.eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
+.eq b{font-weight:600}
+@media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+/* Layout: three switches, then the four stacked rows beside one season up close, then the two series side by side. */
+.controls.c3{grid-template-columns:repeat(3, minmax(0,1fr))}
+.bench.wide{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+.plot.rows{height:clamp(440px, 48vw, 540px)}
+.plot.eff{height:190px}
+.tiles.two{grid-template-columns:repeat(2, minmax(0,1fr))}
+.cmp td b{font-family:var(--f-mono); font-weight:600}
+.eq .t{color:var(--trend)} .eq .s{color:var(--season)} .eq .r{color:var(--rem)}
+@media (max-width: 980px){ .controls.c3{grid-template-columns:1fr} .bench.wide{grid-template-columns:1fr} }
+@media (max-width: 560px){ .plot.rows{height:420px} .eq{white-space:normal} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Module 1 · Demystifying Time Series Data and Modeling</div>
+      <h1>Take a Series Apart</h1>
+      <p class="lede">Decomposition breaks a series into parts, so you can look at each one alone: the <b>trend</b>, the <b>seasonality</b>, and the <b>remainder</b>. Do it for the airline passengers and for the Apple stock price, and you see why one of them is easy to forecast and the other is not.</p>
+      <p class="watch"><span>Goes with <b>Deep Forecasting, Module 1, Part 1</b>: time series basics</span></p>
+    </div>
+    <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
+      <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
+      <a href="https://www.youtube.com/@pedramjahangiry" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://github.com/pjalgotrader" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><svg id="themeIcon" viewBox="0 0 24 24"></svg></button></div>
+  </header>
+
+  <section class="panel controls c3" aria-label="Settings">
+    <div class="ctl">
+      <div class="ctl-label"><span>Series</span></div>
+      <div class="seg" role="group" aria-label="Series">
+        <button id="sAir" aria-pressed="true">Airline passengers</button>
+        <button id="sApl" aria-pressed="false">Apple stock price</button>
+      </div>
+      <div class="hint" id="serHint"></div>
+    </div>
+    <div class="ctl">
+      <div class="ctl-label"><span>Recipe</span></div>
+      <div class="seg" role="group" aria-label="Recipe">
+        <button id="rAdd" aria-pressed="true">Additive</button>
+        <button id="rMul" aria-pressed="false">Multiplicative</button>
+      </div>
+      <div class="hint" id="recHint"></div>
+    </div>
+    <div class="ctl">
+      <div class="ctl-label"><span>Order of the values</span></div>
+      <div class="seg" role="group" aria-label="Order of the values">
+        <button id="oTime" aria-pressed="true">In time order</button>
+        <button id="oShuf" aria-pressed="false">Shuffled</button>
+      </div>
+      <div class="hint">Same numbers, random order. Press Shuffled again for a new order.</div>
+    </div>
+    <div class="row-actions" id="perRow" hidden>
+      <span class="lbl">Length of one season</span>
+      <button class="chip" id="p5" type="button" aria-pressed="true">A trading week, 5 days</button>
+      <button class="chip" id="p21" type="button" aria-pressed="false">A trading month, 21 days</button>
+      <span class="hint">A daily price has no obvious season, so try both.</span>
+    </div>
+  </section>
+
+  <section class="bench wide">
+    <div class="panel inst">
+      <h2>The series, taken apart <small id="rowsSmall"></small></h2>
+      <div class="plot rows"><canvas id="rows" aria-label="Four stacked charts: the data, its trend, its seasonality and the remainder"></canvas></div>
+      <p class="eq" id="readout"></p>
+      <p class="caption">Move over the chart to read one date. Each row has its own scale: read the numbers on the left.</p>
+    </div>
+
+    <div class="panel inst">
+      <h2>One season, up close <small id="effSmall"></small></h2>
+      <div class="plot eff"><canvas id="eff" aria-label="The seasonal effect of each month or day"></canvas></div>
+      <div class="tiles two">
+        <div class="tile"><span class="k">The season explains</span><span class="v" id="t1">-</span><span class="s">of what is left once the trend is removed</span></div>
+        <div class="tile"><span class="k" id="t2K">Highest</span><span class="v" id="t2">-</span><span class="s" id="t2S"></span></div>
+        <div class="tile"><span class="k" id="t3K">Lowest</span><span class="v" id="t3">-</span><span class="s" id="t3S"></span></div>
+        <div class="tile"><span class="k">Remainder, early then late</span><span class="v" id="t4">-</span><span class="s" id="t4S"></span></div>
+      </div>
+      <p class="note" id="note"></p>
+    </div>
+  </section>
+
+  <section class="panel inst">
+    <h2>The two series of the course, side by side <small>additive recipe, in time order</small></h2>
+    <div class="tablewrap">
+      <table class="cmp">
+        <thead><tr><th scope="col"></th><th scope="col">Airline passengers</th><th scope="col">Apple stock price</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">What it is</th><td>One number a month, 144 months, 1949 to 1960, in thousands</td><td>One closing price per trading day, the last two years of the file, about 500 days</td></tr>
+          <tr><th scope="row">Trend</th><td>Only goes up</td><td>Down, up, and up again: almost a copy of the data</td></tr>
+          <tr><th scope="row">The season explains</th><td><b id="cAir"></b> of what the trend leaves</td><td><b id="cApl"></b> of what the trend leaves</td></tr>
+          <tr><th scope="row">Size of the season</th><td><b id="zAir"></b></td><td><b id="zApl"></b></td></tr>
+          <tr><th scope="row">For a forecaster</th><td>A trend and a season you can copy forward. That is why a year ahead is within 3 percent with no model at all.</td><td>Nothing that repeats. Whatever moves this price sits in the trend, and the trend does not repeat.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="keys">
+    <div class="panel key"><h3>1 · Trend, seasonality, remainder</h3><p>The <b>trend</b> is the long-run direction, with the wiggles averaged out. It can go up, go down, stay flat, or turn. <b>Seasonality</b> is a pattern that repeats with a fixed, known length: every 12 months, every 7 days. The <b>remainder</b> is whatever is left.</p></div>
+    <div class="panel key"><h3>2 · Additive or multiplicative?</h3><p>If the seasonal swings stay the same size as the series grows, add the parts. If they grow with the level, multiply them. With the airline, the additive remainder swings more in the later years. That is the sign: July is not 64 thousand above the trend, it is 23 percent above it.</p></div>
+    <div class="panel key"><h3>3 · How the trend row is made</h3><p>Each point of the trend is the average of one full season around it: 6 months on each side for the airline. Averaging a whole season cancels the season. It is also why the trend has no value in the first and the last half season.</p></div>
+    <div class="panel key"><h3>4 · A series lives in its order</h3><p>Press Shuffled. The numbers are the same, but the trend goes flat and the season disappears. A time series carries its information in the order of its values, like the words of a sentence. Next: how strongly is each value tied to the ones before it? See <a href="/Interactive_tools/m1_basics/acf-pacf-visualization.html">ACF and PACF, bar by bar</a>.</p></div>
+  </section>
+
+  <footer>Data: Box and Jenkins monthly international airline passengers, January 1949 to December 1960, in thousands; and the Apple closing price, adjusted for splits and dividends, for the 501 trading days of 2022 and 2023. Method: the classical decomposition. The trend is a centered moving average over one season, the seasonal effect is the average distance from the trend at each position in the season, and the remainder is what is left. The share explained by the season is 1 minus the variance of the remainder over the variance of season plus remainder. Everything is computed in your browser. Explained in Deep Forecasting, Module 1.</footer>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function gaussian(rng){let u=0,v=0;while(u===0)u=rng();v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const sigm=z=>1/(1+Math.exp(-z));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MONO='"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace', SANS='"Inter", "Segoe UI", system-ui, sans-serif';
+// A canvas sized to its box at the screen's pixel density; returns the context and the size in CSS pixels.
+function setup(cv){const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2.5),w=Math.max(10,r.width),h=Math.max(10,r.height);
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return{c,w,h};}
+function hexA(hex,a){const m=hex.replace('#','');const n=parseInt(m.length===3?m.split('').map(ch=>ch+ch).join(''):m,16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+// A value between -1 and 1 as a tint: one colour for positive, another for negative, stronger when larger.
+function tint(v,lim){const a=clamp(Math.abs(v)/(lim||1),0,1);return hexA(cssv(v>=0?'--pos':'--neg'),0.05+0.5*a);}
+function sgn(v,d){const s=Math.abs(v).toFixed(d===undefined?2:d);return(v<0&&+s!==0?'−':'')+s;}
+function pressed(ids,on){ids.forEach(id=>$(id).setAttribute('aria-pressed',String(id===on)));}
+
+const SUN='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>',MOON='<path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/>';
+const isDark=()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;};
+function syncThemeBtn(){const d=isDark(),label=d?'Switch to light theme':'Switch to dark theme';$('themeIcon').innerHTML=d?SUN:MOON;$('themeBtn').setAttribute('aria-label',label);$('themeBtn').title=label;}
+$('themeBtn').onclick=()=>{const next=isDark()?'light':'dark';document.documentElement.setAttribute('data-theme',next);try{localStorage.setItem('lab-theme',next);}catch(e){}syncThemeBtn();};
+// Every drawing function registers here; all of them run again on resize, theme change and font load.
+const DRAWS=[];let rz=0,started=false;
+function redraw(){if(started)DRAWS.forEach(f=>f());}
+function start(){started=true;syncThemeBtn();redraw();
+  new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(redraw);}).observe(document.querySelector('.wrap'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncThemeBtn();redraw();});
+  new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);}
+
+/* ---------- shared by the Module 1 tools: small statistics and chart helpers ---------- */
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const sdev=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length);};
+const mape=(f,a)=>100*mean(f.map((v,i)=>Math.abs(v-a[i])/a[i]));
+// Autocorrelation at lags 0..K (the usual estimate: every lag divided by the same total variation).
+function acf(y,K){const n=y.length,m=mean(y);let d=0;for(let i=0;i<n;i++)d+=(y[i]-m)*(y[i]-m);const r=[1];
+  for(let k=1;k<=K;k++){let s=0;for(let i=k;i<n;i++)s+=(y[i]-m)*(y[i-k]-m);r.push(s/d);}return r;}
+// Partial autocorrelation from the autocorrelations (Durbin-Levinson: the direct link at lag k, with the lags in between accounted for).
+function pacf(r){const K=r.length-1,out=[1];let phi=[];for(let k=1;k<=K;k++){let num=r[k],den=1;for(let j=1;j<k;j++){num-=phi[j-1]*r[k-j];den-=phi[j-1]*r[j];}
+  const p=num/den,np=[];for(let j=1;j<k;j++)np.push(phi[j-1]-p*phi[k-j-1]);np.push(p);phi=np;out.push(p);}return out;}
+function shuffled(a,rng){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rng()*(i+1)),t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function quantile(sorted,q){const p=(sorted.length-1)*q,i=Math.floor(p),f=p-i;return sorted[i]+(sorted[Math.min(i+1,sorted.length-1)]-sorted[i])*f;}
+// Least squares with an intercept: rows X (arrays), targets y. Returns [intercept, w1, w2, ...].
+function ols(X,y){const p=X[0].length+1,A=Array.from({length:p},()=>new Float64Array(p+1));
+  for(let r=0;r<X.length;r++){const x=[1].concat(X[r]);for(let i=0;i<p;i++){for(let j=0;j<p;j++)A[i][j]+=x[i]*x[j];A[i][p]+=x[i]*y[r];}}
+  for(let i=0;i<p;i++){let mx=i;for(let k=i+1;k<p;k++)if(Math.abs(A[k][i])>Math.abs(A[mx][i]))mx=k;const t=A[i];A[i]=A[mx];A[mx]=t;
+    for(let k=i+1;k<p;k++){const f=A[k][i]/A[i][i];for(let j=i;j<=p;j++)A[k][j]-=f*A[i][j];}}
+  const w=new Array(p).fill(0);for(let i=p-1;i>=0;i--){let s=A[i][p];for(let j=i+1;j<p;j++)s-=A[i][j]*w[j];w[i]=s/A[i][i];}return w;}
+function ticks(lo,hi,n){const raw=(hi-lo)/(n||4),p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p,st=(m<1.5?1:m<3.5?2:m<7.5?5:10)*p,t=[];
+  for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)t.push(+v.toFixed(10));return t;}
+// Axes: o = {x:[lo,hi], y:[lo,hi], pad, yt:[values], xt:[[value,label]], yf: format, ny}. Draws the grid and labels, returns the scalers.
+function frame(c,w,h,o){const pad=Object.assign({l:40,r:10,t:10,b:24},o.pad||{}),pw=w-pad.l-pad.r,ph=h-pad.t-pad.b,
+  X=v=>pad.l+pw*(v-o.x[0])/((o.x[1]-o.x[0])||1),Y=v=>pad.t+ph*(1-(v-o.y[0])/((o.y[1]-o.y[0])||1)),muted=cssv('--muted'),grid=cssv('--grid'),line=cssv('--line');
+  c.font='10.5px '+MONO;c.lineWidth=1;c.setLineDash([]);
+  (o.yt||ticks(o.y[0],o.y[1],o.ny||4)).forEach(v=>{c.strokeStyle=v===0?line:grid;c.beginPath();c.moveTo(pad.l,Math.round(Y(v))+0.5);c.lineTo(w-pad.r,Math.round(Y(v))+0.5);c.stroke();
+    if(o.yf!==null){c.fillStyle=muted;c.textAlign='right';c.textBaseline='middle';c.fillText((o.yf||String)(v),pad.l-6,Y(v));}});
+  (o.xt||[]).forEach(t=>{c.fillStyle=muted;c.textAlign='center';c.textBaseline='top';c.fillText(t[1],X(t[0]),h-pad.b+6);});
+  return{X,Y,pad,pw,ph,x0:pad.l,x1:w-pad.r,y0:pad.t,y1:h-pad.b,w,h};}
+function path(c,pts,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||1.6;c.setLineDash(dash||[]);c.lineJoin='round';c.lineCap='round';c.beginPath();let pen=false;
+  pts.forEach(p=>{if(!p||p[1]==null||isNaN(p[1])){pen=false;return;}if(pen)c.lineTo(p[0],p[1]);else c.moveTo(p[0],p[1]);pen=true;});c.stroke();c.setLineDash([]);}
+// A series against its index (x0 = index of the first value); nulls leave a gap.
+function series(c,f,ys,col,lw,o){o=o||{};path(c,ys.map((v,i)=>v==null?null:[f.X((o.x0||0)+i),f.Y(v)]),col,lw,o.dash);}
+function dot(c,x,y,r,col,ring){c.beginPath();c.arc(x,y,r,0,6.3);c.fillStyle=col;c.fill();if(ring){c.strokeStyle=ring;c.lineWidth=2;c.stroke();}}
+function label(c,txt,x,y,col,o){o=o||{};c.font=(o.b?'600 ':'')+(o.z||11.5)+'px '+(o.mono?MONO:SANS);c.fillStyle=col;c.textAlign=o.a||'left';c.textBaseline=o.base||'middle';c.fillText(txt,x,y);}
+// Pointer position over a canvas, in CSS pixels; fn(null) when the pointer leaves.
+function hover(cv,fn){const at=e=>{const r=cv.getBoundingClientRect();fn(e.clientX-r.left,e.clientY-r.top);};cv.addEventListener('pointermove',at);cv.addEventListener('pointerdown',at);cv.addEventListener('pointerleave',()=>fn(null));}
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const airMonth=i=>MONTHS[((i%12)+12)%12]+' '+(1949+Math.floor(i/12));
+const airYears=(step,from)=>{const t=[];for(let y=from||1949;y<=1961;y+=step||2)t.push([(y-1949)*12,String(y)]);return t;};
+const fx=(v,d)=>(v<0?'−':'')+Math.abs(v).toFixed(d===undefined?1:d);
+const AIR=[112,118,132,129,121,135,148,148,136,119,104,118,115,126,141,135,125,149,170,170,158,133,114,140,145,150,178,163,172,178,199,199,184,162,146,166,171,180,193,181,183,218,230,242,209,191,172,194,196,196,236,235,229,243,264,272,237,211,180,201,204,188,235,227,234,264,302,293,259,229,203,229,242,233,267,269,270,315,364,347,312,274,237,278,284,277,317,313,318,374,413,405,355,306,271,306,315,301,356,348,355,422,465,467,404,347,305,336,340,318,362,348,363,435,491,505,404,359,310,337,360,342,406,396,420,472,548,559,463,407,362,405,417,391,419,461,472,535,622,606,508,461,390,432];
+const APL=[179.95,177.67,172.94,170.06,170.23,170.24,173.1,173.55,170.24,171.11,167.88,164.35,162.65,160.58,159.79,157.98,157.89,157.42,168.41,172.81,172.64,173.85,170.95,170.66,169.94,173.08,174.51,170.39,166.95,167.18,171.06,170.82,167.18,165.62,162.67,158.46,161.11,163.2,163.46,161.56,164.89,164.56,161.53,157.7,155.86,161.31,156.93,153.18,149.11,153.53,157.99,159.01,162.33,163.72,167.13,168.5,172.32,172.97,173.84,177.16,175.99,172.86,172.56,176.65,173.3,170.11,170.41,168.38,164.09,165.98,168.69,163.63,163.41,165.72,165.55,164.75,160.17,161.25,155.23,155.0,162.0,156.07,156.37,157.88,164.35,155.2,155.93,150.75,153.18,145.24,141.34,145.85,144.29,147.96,139.61,136.17,136.41,141.88,139.16,139.31,142.55,148.36,147.56,147.43,149.91,144.13,144.89,147.43,146.69,141.42,135.95,130.75,131.62,134.27,128.94,130.43,134.7,134.19,137.08,140.44,140.44,136.26,138.04,135.55,137.74,140.35,141.69,145.09,145.78,143.63,144.61,144.24,147.2,148.88,145.81,149.7,151.73,154.02,152.77,151.64,150.3,155.44,156.0,161.12,160.12,158.64,164.7,164.39,164.16,163.68,163.73,168.02,167.28,170.86,171.94,171.78,173.29,172.9,170.28,166.36,166.03,166.32,168.8,162.44,160.22,157.77,156.09,156.82,154.69,153.42,154.84,153.35,156.24,162.25,152.73,154.19,151.27,149.61,153.37,155.77,152.61,151.64,149.35,149.68,150.67,148.76,141.45,137.2,141.42,145.05,145.35,144.38,139.08,139.41,137.98,137.34,141.96,137.38,141.38,142.71,142.82,142.36,146.21,148.37,151.24,148.27,143.76,154.62,152.24,149.56,143.99,137.88,137.61,138.15,138.72,134.12,146.05,148.87,147.46,149.21,147.96,149.88,150.45,147.19,149.35,150.23,147.29,143.42,140.39,147.21,147.49,146.99,145.81,142.12,140.16,141.86,141.37,143.69,144.66,142.41,135.74,133.76,131.63,131.56,134.7,131.5,131.13,129.31,125.34,128.89,129.21,124.37,125.66,124.33,128.9,129.43,130.0,132.75,132.67,134.01,135.18,134.46,134.52,137.1,140.33,141.74,141.07,143.16,145.12,142.21,143.49,144.62,149.98,153.64,150.89,153.79,151.08,150.03,150.4,153.23,152.58,154.7,153.09,151.93,147.88,148.31,148.8,146.12,147.32,146.81,144.72,145.32,150.42,153.21,150.99,152.25,149.98,147.9,149.86,151.97,152.37,155.22,154.37,156.76,158.64,157.19,158.29,159.6,157.64,157.01,160.12,161.7,164.23,165.5,164.96,163.1,163.99,161.38,160.15,159.45,164.89,164.54,164.56,165.8,166.95,165.98,164.35,164.66,163.11,163.1,167.73,168.99,168.9,167.86,166.77,165.12,172.87,172.8,171.08,172.86,173.05,172.11,171.61,171.61,172.23,174.58,174.69,173.74,171.1,171.38,172.53,174.96,176.83,176.78,179.61,180.47,179.1,178.73,177.35,180.09,180.48,183.3,182.82,183.46,185.51,184.43,184.52,183.47,186.5,186.18,184.78,187.56,188.75,189.09,193.45,191.95,190.82,191.3,190.17,188.11,187.58,189.26,190.03,190.18,193.47,193.21,194.58,192.62,191.43,192.24,193.1,193.98,192.71,195.31,195.93,195.09,192.07,190.66,181.51,178.37,179.32,177.72,177.5,177.56,179.22,177.22,176.34,173.77,174.26,175.61,177.0,180.88,176.15,178.38,179.95,183.88,187.4,187.62,189.21,189.45,182.67,177.33,177.95,179.12,176.07,173.98,175.51,174.78,177.74,178.83,175.26,173.7,174.56,175.85,171.73,170.21,170.47,170.98,173.52,172.17,173.43,174.68,177.26,178.75,178.16,179.56,180.47,178.61,178.48,176.92,175.61,175.23,172.65,172.77,173.21,170.87,166.67,168.0,170.07,170.55,173.74,177.34,176.42,178.99,181.58,182.65,182.17,186.4,184.8,187.44,188.01,189.71,189.69,191.45,190.64,191.31,189.97,189.79,190.4,189.37,189.95,191.24,189.43,193.42,192.32,194.27,195.71,193.18,194.71,197.96,198.11,197.57,195.89,196.94,194.83,194.68,193.6,193.05,193.15,193.58,192.53];
+const AIRSH=[132,355,313,180,278,435,243,183,184,362,270,171,374,172,491,348,115,417,360,508,293,264,355,432,405,342,191,235,318,269,413,158,211,204,234,170,467,242,390,150,218,104,267,301,118,359,166,315,133,125,180,140,188,337,203,121,196,237,264,340,315,312,407,505,172,259,209,141,461,145,178,196,472,170,465,229,148,233,114,149,230,148,396,306,236,277,178,559,305,535,112,146,404,463,461,284,181,310,347,136,472,364,622,420,317,404,194,135,235,118,135,163,227,318,422,548,119,347,129,362,237,272,201,348,391,336,419,126,405,199,274,199,406,242,162,271,193,363,229,229,302,306,356,606];
+const APLT=[[0,"Jan 2022"],[125,"Jul 2022"],[251,"Jan 2023"],[376,"Jul 2023"]];
+const S={ser:'air',mul:false,shuf:false,per:5,seed:0,hov:null};
+const nz=a=>a.filter(v=>v!=null);
+const variance=a=>{const m=mean(a);return mean(a.map(v=>(v-m)*(v-m)));};
+// Classical decomposition: a centered moving average over one season, then the average distance from it at each position.
+function decompose(y,p,mul){const n=y.length,half=Math.floor(p/2),trend=new Array(n).fill(null);
+  for(let i=half;i<n-half;i++){let s=0;if(p%2===0){s=0.5*y[i-half]+0.5*y[i+half];for(let j=-half+1;j<half;j++)s+=y[i+j];}else for(let j=-half;j<=half;j++)s+=y[i+j];trend[i]=s/p;}
+  const sum=new Array(p).fill(0),cnt=new Array(p).fill(0);
+  for(let i=0;i<n;i++)if(trend[i]!=null){sum[i%p]+=mul?y[i]/trend[i]:y[i]-trend[i];cnt[i%p]++;}
+  let eff=sum.map((s,k)=>s/cnt[k]);const m=mean(eff);eff=eff.map(v=>mul?v/m:v-m);
+  const season=y.map((_,i)=>eff[i%p]),resid=y.map((v,i)=>trend[i]==null?null:mul?v/(trend[i]*season[i]):v-trend[i]-season[i]);
+  const r=nz(resid),rs=nz(resid.map((v,i)=>v==null?null:mul?v*season[i]:v+season[i])),h=Math.floor(r.length/2);
+  return{trend,season,resid,eff,share:1-variance(r)/variance(rs),early:sdev(r.slice(0,h)),late:sdev(r.slice(h))};}
+function current(){const air=S.ser==='air',base=air?AIR:APL,y=!S.shuf?base:(air&&S.seed===1?AIRSH:shuffled(base,mulberry(1000+S.seed*17))),p=air?12:S.per;
+  return{air,y,p,d:decompose(y,p,S.mul)};}
+let CUR=current();
+const unit=()=>CUR.air?'thousand passengers':'dollars';
+const when=i=>S.shuf?'position '+(i+1):CUR.air?airMonth(i):'day '+(i+1)+' of 501';
+const num=v=>CUR.air?(Math.abs(v)>=100?v.toFixed(0):v.toFixed(1)):v.toFixed(2);
+
+function drawRows(){const{c,w,h}=setup($('rows')),{y,d,air}=CUR,n=y.length,gap=16,top=4,bot=26,rh=(h-top-bot-3*gap)/4,ink=cssv('--ink'),muted=cssv('--muted');
+  const rows=[{k:'Data',ys:y,col:cssv(air?'--air':'--apl')},{k:'Trend',ys:d.trend,col:cssv('--trend')},{k:'Seasonality',ys:d.season,col:cssv('--season')},{k:'Remainder',ys:d.resid,col:cssv('--rem')}];
+  const xt=S.shuf?[]:air?airYears(2).filter(t=>t[0]<n-6):APLT;let F=null;
+  rows.forEach((r,ri)=>{const v=nz(r.ys);let lo=Math.min(...v),hi=Math.max(...v);if(ri<2){const a=nz(y);lo=Math.min(...a);hi=Math.max(...a);}
+    if(ri>=2){const mid=S.mul?1:0,m=Math.max(hi-mid,mid-lo)*1.15||1;lo=mid-m;hi=mid+m;}else{const pd=(hi-lo)*0.08;lo-=pd;hi+=pd;}
+    const t0=top+ri*(rh+gap),f=frame(c,w,h,{x:[0,n-1],y:[lo,hi],pad:{l:46,r:8,t:t0+16,b:h-(t0+rh)},ny:ri<2?3:2,xt:ri===3?xt:[],
+      yf:v=>ri>=2?(S.mul?'×'+v.toFixed(hi-lo<0.05?3:2):(air?fx(v,0):fx(v,2))):String(v)});
+    if(ri===0)F=f;
+    if(ri===3)series(c,f,r.ys.map(v=>v),r.col,1.3);else series(c,f,r.ys,r.col,ri===0?1.5:2);
+    label(c,r.k,f.x0+2,t0+7,r.col,{b:1,z:12});
+    if(S.hov!=null&&r.ys[S.hov]!=null)dot(c,f.X(S.hov),f.Y(r.ys[S.hov]),4,r.col,cssv('--surface'));});
+  if(S.hov!=null){c.strokeStyle=hexA(ink,0.25);c.lineWidth=1;c.beginPath();c.moveTo(F.X(S.hov),top+10);c.lineTo(F.X(S.hov),h-bot);c.stroke();}
+  if(S.shuf)label(c,'position in the shuffled order',w/2,h-10,muted,{a:'center'});
+  drawRows.F=F;}
+
+function drawEff(){const{c,w,h}=setup($('eff')),{d,p,air}=CUR,mid=S.mul?1:0,m=Math.max(...d.eff.map(v=>Math.abs(v-mid)))*1.25||1,col=cssv('--season'),muted=cssv('--muted');
+  const f=frame(c,w,h,{x:[-0.6,p-0.4],y:[mid-m,mid+m],pad:{l:46,r:8,t:14,b:24},ny:3,yf:v=>S.mul?'×'+v.toFixed(2):(air?fx(v,0):fx(v,2))});
+  const bw=Math.min(22,f.pw/p*0.62);let hiI=0,loI=0;d.eff.forEach((v,i)=>{if(v>d.eff[hiI])hiI=i;if(v<d.eff[loI])loI=i;});
+  d.eff.forEach((v,i)=>{const x=f.X(i),y0=f.Y(mid),y1=f.Y(v);c.fillStyle=hexA(col,i===hiI||i===loI?1:0.55);c.fillRect(x-bw/2,Math.min(y0,y1),bw,Math.max(1,Math.abs(y1-y0)));
+    if(p<=12||i%5===0)label(c,air&&!S.shuf?MONTHS[i][0]:String(i+1),x,h-13,muted,{a:'center',mono:1,z:10.5});});}
+
+function render(){CUR=current();const{d,p,air,y}=CUR,mul=S.mul;
+  pressed(['sAir','sApl'],air?'sAir':'sApl');pressed(['rAdd','rMul'],mul?'rMul':'rAdd');pressed(['oTime','oShuf'],S.shuf?'oShuf':'oTime');pressed(['p5','p21'],S.per===5?'p5':'p21');$('perRow').hidden=air;
+  $('serHint').textContent=air?'144 months, 1949 to 1960, in thousands. The well-behaved one.':'501 trading days, 2022 and 2023, in dollars. The hard one.';
+  $('recHint').innerHTML=mul?'data = trend × season × remainder':'data = trend + season + remainder';
+  $('rowsSmall').textContent=(air?'airline passengers':'Apple')+(S.shuf?', shuffled':'')+', '+(mul?'multiplicative':'additive');
+  $('effSmall').textContent=air?'12 months':p+' trading days';
+  let hiI=0,loI=0;d.eff.forEach((v,i)=>{if(v>d.eff[hiI])hiI=i;if(v<d.eff[loI])loI=i;});
+  const nm=i=>air&&!S.shuf?MONTHS[i]:(air?'Position ':'Day ')+(i+1),lvl=mean(y);
+  $('t1').textContent=(d.share*100<1?(d.share*100).toFixed(1):Math.round(d.share*100))+'%';
+  $('t2K').textContent='Highest: '+nm(hiI);$('t3K').textContent='Lowest: '+nm(loI);
+  if(mul){$('t2').textContent='×'+d.eff[hiI].toFixed(2);$('t3').textContent='×'+d.eff[loI].toFixed(2);
+    $('t2S').textContent=Math.abs((d.eff[hiI]-1)*100).toFixed(d.eff[hiI]-1<0.02?1:0)+'% above the trend';$('t3S').textContent=Math.abs((d.eff[loI]-1)*100).toFixed(1-d.eff[loI]<0.02?1:0)+'% below the trend';
+    $('t4').textContent=(d.early*100).toFixed(1)+'% → '+(d.late*100).toFixed(1)+'%';}
+  else{const z=v=>air?(v>0?'+':'−')+Math.abs(v).toFixed(0):(v>0?'+':'−')+Math.round(Math.abs(v)*100)+'¢';$('t2').textContent=z(d.eff[hiI]);$('t3').textContent=z(d.eff[loI]);
+    $('t2S').textContent=air?'thousand passengers above the trend':'on a price near '+lvl.toFixed(0)+' dollars';$('t3S').textContent=air?'thousand passengers below the trend':'on a price near '+lvl.toFixed(0)+' dollars';
+    $('t4').textContent=d.early.toFixed(air?1:2)+' → '+d.late.toFixed(air?1:2);}
+  $('t4S').textContent='its spread in the first half, then in the second';
+  const pct=(d.share*100<1?(d.share*100).toFixed(1):Math.round(d.share*100))+' percent';
+  $('note').innerHTML=S.shuf?`<b>Same numbers, random order.</b> The trend is now a nearly flat line around the average, and the "season" explains ${pct} of what is left: about what chance alone produces. The information was in the order.`
+    :air&&!mul?`<b>Add the three rows and you get the data back.</b> The season explains ${pct} of what the trend leaves. But look at the remainder: it swings more in the later years (${d.early.toFixed(1)}, then ${d.late.toFixed(1)}), because the seasons grow with the level. Try the multiplicative recipe.`
+    :air?`<b>Now the season is a percentage.</b> ${MONTHS[hiI]} is ${Math.round((d.eff[hiI]-1)*100)} percent above the trend in any year, and the remainder no longer grows: ${(d.early*100).toFixed(1)} percent, then ${(d.late*100).toFixed(1)}. This recipe fits the airline better.`
+    :`<b>The trend row is almost a copy of the data.</b> Look at the scale of the season: ${mul?'a few hundredths of a percent':'plus or minus '+Math.round((Math.max(...d.eff)-Math.min(...d.eff))*50)+' cents'} on a price around ${lvl.toFixed(0)} dollars. It explains ${pct} of what the trend leaves. That is nothing. Whatever moves this price, it sits in the trend.`;
+  readout();drawRows();drawEff();}
+
+function readout(){const{y,d}=CUR,i=S.hov==null?(CUR.air?114:300):S.hov,v=y[i],t=d.trend[i];
+  $('readout').innerHTML=t==null?`<b>${when(i)}</b>: ${num(v)}. No trend here: the moving average needs half a season on each side.`
+    :S.mul?`<b>${when(i)}</b>: ${num(v)} = <span class="t">${num(t)}</span> × <span class="s">${d.season[i].toFixed(3)}</span> × <span class="r">${d.resid[i].toFixed(3)}</span> &nbsp; trend × season × remainder`
+    :`<b>${when(i)}</b>: ${num(v)} = <span class="t">${num(t)}</span> ${d.season[i]<0?'−':'+'} <span class="s">${num(Math.abs(d.season[i]))}</span> ${d.resid[i]<0?'−':'+'} <span class="r">${num(Math.abs(d.resid[i]))}</span> &nbsp; trend + season + remainder`;}
+
+hover($('rows'),x=>{const F=drawRows.F;if(!F)return;const n=CUR.y.length,i=x==null?null:clamp(Math.round((x-F.x0)/(F.x1-F.x0)*(n-1)),0,n-1);if(i===S.hov)return;S.hov=i;readout();drawRows();});
+$('sAir').onclick=()=>{S.ser='air';S.hov=null;render();};$('sApl').onclick=()=>{S.ser='apl';S.hov=null;render();};
+$('rAdd').onclick=()=>{S.mul=false;render();};$('rMul').onclick=()=>{S.mul=true;render();};
+$('oTime').onclick=()=>{S.shuf=false;render();};$('oShuf').onclick=()=>{S.shuf=true;S.seed++;render();};
+$('p5').onclick=()=>{S.per=5;render();};$('p21').onclick=()=>{S.per=21;render();};
+
+// the comparison table: both series with the additive recipe, in time order
+(function(){const a=decompose(AIR,12,false),b=decompose(APL,5,false);
+  $('cAir').textContent=Math.round(a.share*100)+'%';$('cApl').textContent=(b.share*100).toFixed(1)+'%';
+  $('zAir').textContent=`${fx(Math.min(...a.eff),0)} to +${Math.max(...a.eff).toFixed(0)} thousand, on an average of ${mean(AIR).toFixed(0)}`;
+  $('zApl').textContent=`plus or minus ${Math.round((Math.max(...b.eff)-Math.min(...b.eff))*50)} cents, on an average of ${mean(APL).toFixed(0)} dollars`;})();
+
+DRAWS.push(drawRows,drawEff);
+start();render();
+})();
+</script>
+
+<script src="/Interactive_tools/newsletter-signup.js?v=3" defer></script>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"0e2de75cdba1455c80ef84d688b526f3"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>

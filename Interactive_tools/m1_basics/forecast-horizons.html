@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Three ways to forecast ahead, drawn as blocks: Tx values in, Ty values out. Step a small model through 1960 on the airline data and watch its own forecasts go back in as inputs.">
+<title>One-Step, Multi-Step and Multi-Output Forecasting, Step by Step | Dr. Pedram Jahangiry</title>
+<link rel="canonical" href="https://pedramjahangiry.com/Interactive_tools/m1_basics/forecast-horizons.html">
+<script>
+// Apply the saved light/dark choice before first paint; light by default.
+try { const t = localStorage.getItem("lab-theme"); document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light"); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Lab look shared with the Boosting, Bagging and Learning Curve labs: tokens, header, panels, controls, plots, tiles. */
+:root{
+  --bg:#FFFFFF; --surface:#F6F7F9; --ink:#1C1B18; --muted:#5F6573; --line:#DCE0E7; --grid:#E9ECF1; --band:#EEF0F4; --tile:#F4F6F9;
+  --dense:#1E5BC6; --rnn:#D97A0B; --lstm:#6A5FD1; --truth:#1E8C5A; --bench:#C8213B;
+  --gf:#C8213B; --gi:#1E8C5A; --go:#0E8A9C; --cand:#D97A0B; --belt:#1E5BC6;
+  --pos:#1E5BC6; --neg:#D97A0B; --mark:#D97A0B;
+  --bias-fg:#7A4E00; --bias-bg:#FFF0D2; --var-fg:#A0213B; --var-bg:#FDE3E8; --good-fg:#15623C; --good-bg:#DCF2E5;
+  --f-display:"Fraunces", "Iowan Old Style", Georgia, serif;
+  --f-body:"Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
+  --dense:#70A4FF; --rnn:#FFA53D; --lstm:#9D94FF; --truth:#4CC38A; --bench:#FF5C74;
+  --gf:#FF5C74; --gi:#4CC38A; --go:#45C4D6; --cand:#FFA53D; --belt:#70A4FF;
+  --pos:#70A4FF; --neg:#FFA53D; --mark:#FFA53D;
+  --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
+  --dense:#70A4FF; --rnn:#FFA53D; --lstm:#9D94FF; --truth:#4CC38A; --bench:#FF5C74;
+  --gf:#FF5C74; --gi:#4CC38A; --go:#45C4D6; --cand:#FFA53D; --belt:#70A4FF;
+  --pos:#70A4FF; --neg:#FFA53D; --mark:#FFA53D;
+  --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
+  color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg); border-top:3px solid var(--ink); color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.55; margin:0;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:28px 48px}
+.wrap{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:20px}
+a{color:var(--dense)}
+:focus-visible{outline:2px solid var(--dense); outline-offset:2px}
+[hidden]{display:none !important}
+
+header{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px 24px}
+.eyebrow{font-family:var(--f-mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+h1{font-family:var(--f-display); font-weight:700; font-size:clamp(30px, 5vw, 46px); line-height:1.05; margin:6px 0 8px; letter-spacing:-.01em; text-wrap:balance}
+.lede{margin:0; max-width:68ch; color:var(--muted); font-size:16px}
+.lede b{color:var(--ink); font-weight:600}
+.watch{margin:10px 0 0; font-size:13.5px; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center}
+.watch a{display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); text-decoration:none; font-weight:500}
+.watch a:hover{border-color:var(--muted)}
+.watch a::before{content:""; width:0; height:0; border-left:7px solid var(--bench); border-top:4.5px solid transparent; border-bottom:4.5px solid transparent}
+.byline{font-size:13px; color:var(--muted); display:flex; gap:6px 14px; flex-wrap:wrap; align-items:center}
+.byline strong{color:var(--ink); font-weight:600}
+.theme-btn{width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); cursor:pointer; padding:0}
+.theme-btn:hover{border-color:var(--muted)}
+.theme-btn svg{width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--r)}
+.controls{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:18px 28px; padding:18px 20px}
+.ctl{display:flex; flex-direction:column; gap:8px; min-width:0}
+.ctl-label{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.ctl-label output{font-family:var(--f-mono); font-size:13px; text-transform:none; letter-spacing:0; color:var(--ink); font-weight:600; white-space:nowrap}
+input[type=range]{width:100%; accent-color:var(--dense); margin:4px 0}
+.hint{font-size:12.5px; color:var(--muted)}
+.hint b{color:var(--ink); font-weight:600}
+.lbl{font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.seg{display:inline-flex; gap:2px; padding:3px; border:1px solid var(--line); border-radius:9px; background:var(--bg); align-self:flex-start; max-width:100%; flex-wrap:wrap}
+.seg button{font:600 13px var(--f-body); border:0; background:transparent; color:var(--muted); padding:6px 12px; border-radius:6px; cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); outline:1px solid var(--line)}
+.row-actions{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:14px; border-top:1px solid var(--line)}
+.row-actions .lbl{margin-right:4px}
+.chip{font:500 13px var(--f-body); padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink); color:var(--surface); border-color:var(--ink)}
+.spacer{flex:1}
+.btn{font:600 13px var(--f-body); padding:7px 14px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink); color:var(--surface); border-color:var(--ink)}
+.btn:disabled{opacity:.45; cursor:default}
+.btn svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.switch{display:inline-flex; align-items:center; gap:8px; font-size:14px; cursor:pointer}
+.switch input{width:17px; height:17px; accent-color:var(--dense); margin:0}
+
+.bench{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:20px}
+.bench.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.inst{padding:16px 18px 14px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.inst h2{font-family:var(--f-display); font-weight:500; font-size:19px; margin:0; display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap}
+.inst h2 small{font-family:var(--f-mono); font-size:12px; color:var(--muted); font-weight:400}
+.plot{position:relative; height:clamp(260px, 30vw, 330px)}
+.plot.short{height:clamp(170px, 18vw, 200px)}
+.plot.tall{height:clamp(300px, 34vw, 380px)}
+.plot canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; color:var(--muted)}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.sw{width:18px; height:0; border-top:3px solid currentColor; display:inline-block}
+.sw.dash{border-top-style:dashed; border-top-width:2px}
+.sw.dot{width:8px; height:8px; border:none; border-radius:50%; background:currentColor}
+.sw.sq{width:10px; height:10px; border:none; border-radius:2px; background:currentColor}
+.c-ink{color:var(--ink)} .c-muted{color:var(--muted)} .c-dense{color:var(--dense)} .c-rnn{color:var(--rnn)} .c-lstm{color:var(--lstm)} .c-truth{color:var(--truth)} .c-bench{color:var(--bench)}
+.c-gf{color:var(--gf)} .c-gi{color:var(--gi)} .c-go{color:var(--go)} .c-cand{color:var(--cand)} .c-belt{color:var(--belt)} .c-mark{color:var(--mark)}
+.caption{font-size:13px; color:var(--muted); margin:0}
+.caption b{color:var(--ink); font-weight:600}
+.note{font-size:13.5px; margin:0; padding:10px 12px; background:var(--tile); border-radius:8px}
+.note b{font-weight:600} .note .m{font-family:var(--f-mono)}
+
+.verdict{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)) minmax(0,2.3fr); align-items:stretch}
+.read{padding:14px 18px; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:2px; min-width:0}
+.read .k{font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600}
+.read .v{font-family:var(--f-mono); font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.2; white-space:nowrap}
+.read .s{font-size:12px; color:var(--muted)}
+.diag{padding:14px 20px; display:flex; flex-direction:column; gap:6px; min-width:0}
+.pill{align-self:flex-start; font:600 12.5px var(--f-body); letter-spacing:.03em; padding:4px 11px; border-radius:999px}
+.pill.bias{color:var(--bias-fg); background:var(--bias-bg)}
+.pill.var{color:var(--var-fg); background:var(--var-bg)}
+.pill.good{color:var(--good-fg); background:var(--good-bg)}
+.diag p{margin:0; font-size:14px}
+
+.sec-head{display:flex; flex-direction:column; gap:4px}
+.sec-head h2{font-family:var(--f-display); font-weight:700; font-size:clamp(22px, 3vw, 28px); margin:0; letter-spacing:-.01em}
+.sec-head p{margin:0; color:var(--muted); max-width:74ch}
+.tiles{display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px}
+.tile{background:var(--tile); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; min-width:0}
+.tile .k{font-size:12.5px; color:var(--muted)}
+.tile .v{font-family:var(--f-mono); font-size:20px; font-weight:600; font-variant-numeric:tabular-nums}
+.tile .v.good{color:var(--good-fg)} .tile .v.bad{color:var(--var-fg)}
+.tile .s{font-size:12px; color:var(--muted)}
+
+.tablewrap{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:14px}
+th, td{text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top}
+thead th{font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); font-weight:600}
+tbody th{font-weight:600}
+tbody tr:last-child th, tbody tr:last-child td{border-bottom:none}
+code{font-family:var(--f-mono); font-size:.9em; background:var(--tile); padding:1px 5px; border-radius:4px}
+.codeblock{font-family:var(--f-mono); font-size:13px; background:var(--tile); border-radius:8px; padding:12px 14px; overflow-x:auto; white-space:pre; margin:0}
+
+.keys{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px}
+.key{padding:16px 18px}
+.key h3{margin:0 0 4px; font-size:14.5px; font-weight:600}
+.key p{margin:0; color:var(--muted); font-size:14px; max-width:62ch}
+.key p b{color:var(--ink); font-weight:600}
+footer{font-size:12.5px; color:var(--muted); max-width:92ch}
+
+@media (max-width: 980px){
+  .controls{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .bench, .bench.even{grid-template-columns:1fr}
+  .verdict{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .read:nth-child(2n){border-right:none}
+  .read{border-bottom:1px solid var(--line)}
+  .diag{grid-column:1 / -1}
+}
+@media (max-width: 560px){
+  .controls{grid-template-columns:1fr}
+  .keys{grid-template-columns:1fr}
+  .read .v{font-size:20px}
+  .spacer{display:none}
+}
+
+/* Module 1 colours: the table of the four films (m1p1-ts-basics/film/m1.js), with lighter versions for the dark theme. */
+:root{
+  --air:#3B4A63; --apl:#D2541F; --trend:#0E7C9E; --season:#6A5FD1; --rem:#7C8CA6; --lag1:#B97D00; --lag2:#12916B;
+  --good:#12916B; --bad:#D6336C; --fc:#D7263D; --prev:#12916B; --fut:#9AA7BA;
+  --mean:#B97D00; --naive:#7C8CA6; --drift:#8E5BD0; --snaive:#12916B; --grow:#0E7C9E;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --air:#B4C3DE; --apl:#FF8A52; --trend:#45C4E0; --season:#9D94FF; --rem:#8D9BB5; --lag1:#E9B43C; --lag2:#4CC38A;
+  --good:#4CC38A; --bad:#FF6FA0; --fc:#FF5C74; --prev:#4CC38A; --fut:#6F7C93;
+  --mean:#E9B43C; --naive:#8D9BB5; --drift:#B48CFF; --snaive:#4CC38A; --grow:#45C4E0 } }
+:root[data-theme="dark"]{
+  --air:#B4C3DE; --apl:#FF8A52; --trend:#45C4E0; --season:#9D94FF; --rem:#8D9BB5; --lag1:#E9B43C; --lag2:#4CC38A;
+  --good:#4CC38A; --bad:#FF6FA0; --fc:#FF5C74; --prev:#4CC38A; --fut:#6F7C93;
+  --mean:#E9B43C; --naive:#8D9BB5; --drift:#B48CFF; --snaive:#4CC38A; --grow:#45C4E0 }
+a{color:var(--trend)}
+:focus-visible{outline-color:var(--trend)}
+input[type=range]{accent-color:var(--air)}
+.switch input{accent-color:var(--air)}
+.watch b{color:var(--ink); font-weight:600}
+.c-air{color:var(--air)} .c-apl{color:var(--apl)} .c-trend{color:var(--trend)} .c-season{color:var(--season)} .c-rem{color:var(--rem)}
+.c-lag1{color:var(--lag1)} .c-lag2{color:var(--lag2)} .c-good{color:var(--good)} .c-bad{color:var(--bad)} .c-fc{color:var(--fc)} .c-prev{color:var(--prev)} .c-fut{color:var(--fut)}
+.c-mean{color:var(--mean)} .c-naive{color:var(--naive)} .c-drift{color:var(--drift)} .c-snaive{color:var(--snaive)} .c-grow{color:var(--grow)}
+.sw.box{width:16px; height:10px; border:none; border-radius:3px; background:currentColor}
+.sw.box.open{background:none; outline:2px dashed currentColor; outline-offset:-2px}
+.m{font-family:var(--f-mono)}
+.plot canvas{touch-action:pan-y}
+.bench.three{grid-template-columns:repeat(3, minmax(0,1fr))}
+.eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
+.eq b{font-weight:600}
+@media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+/* Layout: the strategy switch and the block diagram, then the same thing with numbers on 1960, then the table of who can do what. */
+.controls.c4{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr)}
+.plot.blocks{height:210px}
+.plot.yr{height:clamp(260px, 28vw, 320px)}
+.stepper{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.bench.wide{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.tiles.three{grid-template-columns:repeat(3, minmax(0,1fr))}
+.tile.on{outline:2px solid var(--ink)}
+.eq .act{color:var(--air); font-weight:600} .eq .prev{color:var(--prev); font-weight:600} .eq .fc{color:var(--fc); font-weight:600}
+.cmp td b{font-weight:600}
+@media (max-width: 980px){ .controls.c4{grid-template-columns:1fr 1fr} .bench.wide{grid-template-columns:1fr} }
+@media (max-width: 560px){ .controls.c4{grid-template-columns:1fr} .eq{white-space:normal} .plot.blocks{height:190px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Module 1 · Demystifying Time Series Data and Modeling</div>
+      <h1>One Step, Multi-Step, Multi-Output</h1>
+      <p class="lede">Before you pick a model, name the horizon. <b>Tx values in, Ty values out, h steps ahead.</b> One step ahead uses real data at every step. Multi-step feeds its own forecasts back in. Multi-output forecasts the whole horizon in one shot. Step through all three, first as blocks, then with numbers.</p>
+      <p class="watch"><span>Goes with <b>Deep Forecasting, Module 1, Part 2</b>: forecasting strategies</span></p>
+    </div>
+    <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
+      <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
+      <a href="https://www.youtube.com/@pedramjahangiry" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://github.com/pjalgotrader" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><svg id="themeIcon" viewBox="0 0 24 24"></svg></button></div>
+  </header>
+
+  <section class="panel controls c4" aria-label="Settings">
+    <div class="ctl">
+      <div class="ctl-label"><span>Strategy</span></div>
+      <div class="seg" role="group" aria-label="Forecasting strategy">
+        <button id="mOne" aria-pressed="false">One step</button>
+        <button id="mRec" aria-pressed="true">Multi-step</button>
+        <button id="mOut" aria-pressed="false">Multi-output</button>
+      </div>
+      <div class="hint" id="modeHint"></div>
+    </div>
+    <div class="ctl">
+      <label class="ctl-label" for="tx"><span>Tx: values in</span><output id="txOut">4</output></label>
+      <input type="range" id="tx" min="1" max="6" step="1" value="4">
+    </div>
+    <div class="ctl">
+      <label class="ctl-label" for="hh"><span>h: steps ahead</span><output id="hOut">4</output></label>
+      <input type="range" id="hh" min="1" max="6" step="1" value="4">
+    </div>
+    <div class="ctl">
+      <div class="ctl-label"><span>Step through it</span><output id="stepOut"></output></div>
+      <div class="stepper">
+        <button class="btn" id="back" type="button">Back</button>
+        <button class="btn primary" id="next" type="button">Next step</button>
+        <button class="btn" id="play" type="button">Play</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel inst">
+    <h2>The picture <small id="picSmall"></small></h2>
+    <div class="legend">
+      <span class="c-air"><i class="sw box"></i>Actual data</span>
+      <span class="c-fut"><i class="sw box open"></i>Future: not known yet</span>
+      <span class="c-fc"><i class="sw box"></i>Current forecast</span>
+      <span class="c-prev"><i class="sw box"></i>Previous forecast, used as an input</span>
+    </div>
+    <div class="plot blocks"><canvas id="blk" aria-label="A row of blocks: actual data, the window the model reads, and its forecasts"></canvas></div>
+    <p class="note" id="blkNote"></p>
+  </section>
+
+  <div class="sec-head">
+    <h2>Now with numbers: the airline, 1960</h2>
+    <p>The model knows everything up to December 1959 and has to forecast the 12 months of 1960. The small model is the rule of the video: next month = 17 + 1.26 × this month − 0.32 × last month. Pick a month and read the arithmetic.</p>
+  </div>
+  <section class="panel controls c4" aria-label="Settings for the worked example">
+    <div class="ctl">
+      <div class="ctl-label"><span>Model</span></div>
+      <div class="seg" role="group" aria-label="Model">
+        <button id="l2" aria-pressed="true">2 lags</button>
+        <button id="l12" aria-pressed="false">12 lags</button>
+      </div>
+      <div class="hint" id="lagHint"></div>
+    </div>
+    <div class="ctl" style="grid-column:span 2">
+      <label class="ctl-label" for="mon"><span>Month of 1960</span><output id="monOut"></output></label>
+      <input type="range" id="mon" min="1" max="12" step="1" value="1">
+      <div class="hint">The strategy switch at the top applies here too.</div>
+    </div>
+    <div class="ctl">
+      <div class="ctl-label"><span>Inputs that are forecasts</span><output id="fedOut"></output></div>
+      <div class="hint" id="fedHint"></div>
+    </div>
+  </section>
+
+  <section class="bench wide">
+    <div class="panel inst">
+      <h2>Forecast and truth <small id="yrSmall"></small></h2>
+      <div class="legend">
+        <span class="c-air"><i class="sw"></i>Actual data, up to December 1959</span>
+        <span class="c-fut"><i class="sw dash"></i>1960: what really happened</span>
+        <span class="c-fc"><i class="sw dot"></i>Current forecast</span>
+        <span class="c-prev"><i class="sw dot"></i><span id="prevLg">Previous forecasts</span></span>
+      </div>
+      <div class="plot yr"><canvas id="yr" aria-label="Airline passengers in 1958 to 1960 with the forecasts for 1960"></canvas></div>
+      <p class="eq" id="eq"></p>
+    </div>
+    <div class="panel inst">
+      <h2>The whole year, three ways <small>average miss over 1960</small></h2>
+      <div class="tiles three">
+        <div class="tile" id="tOne"><span class="k">One step</span><span class="v" id="eOne">-</span><span class="s">always the real past</span></div>
+        <div class="tile" id="tRec"><span class="k">Multi-step</span><span class="v" id="eRec">-</span><span class="s">fed its own forecasts</span></div>
+        <div class="tile" id="tOut"><span class="k">Multi-output</span><span class="v" id="eOut">-</span><span class="s">the year in one shot</span></div>
+      </div>
+      <p class="note" id="yrNote"></p>
+      <p class="caption">For reference: copying each month of 1959, the seasonal naive forecast, misses by <b id="snv"></b>. More of those in <a href="/Interactive_tools/m1_basics/forecast-benchmarks.html">Beat the benchmark</a>.</p>
+    </div>
+  </section>
+
+  <section class="panel inst">
+    <h2>Which models can do which?</h2>
+    <div class="tablewrap">
+      <table class="cmp">
+        <thead><tr><th scope="col"></th><th scope="col">One step</th><th scope="col">Multi-step</th><th scope="col">Multi-output</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">How</th><td>Tx values in, 1 out. Wait for the real value, then forecast again.</td><td>Tx values in, 1 out. Slide the window and put your own forecast where the real value would have been.</td><td>Tx values in, Ty out. The whole horizon at once, nothing fed back.</td></tr>
+          <tr><th scope="row">Who can do it</th><td>All models</td><td>All models. ARIMA and exponential smoothing work this way by design.</td><td>A neural network: give the last layer Ty units. Trees can. A linear regression fits Ty separate equations.</td></tr>
+          <tr><th scope="row">The price</th><td>Only tells you about the next step</td><td>Errors travel: each forecast is built on forecasts</td><td>More to learn, and one output for every step of the horizon</td></tr>
+          <tr><th scope="row">With other series as inputs</th><td>No problem: today's values of everything are known</td><td>A wall: you would need the future of every input. The ways out: inputs known in advance, such as the calendar and holidays.</td><td>Works: it needs no future inputs</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="keys">
+    <div class="panel key"><h3>1 · Tx, Ty and h</h3><p><b>Tx</b> is how many values the model reads. <b>Ty</b> is how many it produces at once. <b>h</b> is how far ahead you need to see. One step ahead means h is 1. When h is larger, you either reuse a one-step model h times, or train a model whose Ty equals h.</p></div>
+    <div class="panel key"><h3>2 · The trap</h3><p>Call <code>model.predict</code> on a test set, in scikit-learn or anywhere else, and every row of that test set holds real past values. So what you get is a one-step-ahead forecast for every row. It looks excellent, and it says nothing about how the model does a year ahead.</p></div>
+    <div class="panel key"><h3>3 · Errors travel</h3><p>It is like the next-word suggestion on your phone. One word is easy. A sentence built from its own suggestions drifts. With the 2-lag rule, January is off by a little, and by December the model is mostly reading its own guesses.</p></div>
+    <div class="panel key"><h3>4 · Rankings change with the horizon</h3><p>The 2-lag rule beats the simple benchmarks one month ahead and loses to all of them over the year. So name your horizon before anything else, and report the error at that horizon.</p></div>
+  </section>
+
+  <footer>Data: Box and Jenkins monthly international airline passengers, in thousands. Everything is fitted on January 1949 to December 1959 and tested on the 12 months of 1960. The 2-lag model is a linear regression on the last 2 months with its weights rounded to 17, 1.26 and −0.32, so the arithmetic on screen is exact; with the unrounded weights the multi-step error is 20.4 percent instead of 21.3. The 12-lag model is a linear regression on the last 12 months (13 numbers). Multi-output is one regression per month of the horizon, fitted on the same inputs. The errors are mean absolute percentage errors. Everything is computed in your browser. Explained in Deep Forecasting, Module 1.</footer>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function gaussian(rng){let u=0,v=0;while(u===0)u=rng();v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const sigm=z=>1/(1+Math.exp(-z));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MONO='"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace', SANS='"Inter", "Segoe UI", system-ui, sans-serif';
+// A canvas sized to its box at the screen's pixel density; returns the context and the size in CSS pixels.
+function setup(cv){const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2.5),w=Math.max(10,r.width),h=Math.max(10,r.height);
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return{c,w,h};}
+function hexA(hex,a){const m=hex.replace('#','');const n=parseInt(m.length===3?m.split('').map(ch=>ch+ch).join(''):m,16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+// A value between -1 and 1 as a tint: one colour for positive, another for negative, stronger when larger.
+function tint(v,lim){const a=clamp(Math.abs(v)/(lim||1),0,1);return hexA(cssv(v>=0?'--pos':'--neg'),0.05+0.5*a);}
+function sgn(v,d){const s=Math.abs(v).toFixed(d===undefined?2:d);return(v<0&&+s!==0?'−':'')+s;}
+function pressed(ids,on){ids.forEach(id=>$(id).setAttribute('aria-pressed',String(id===on)));}
+
+const SUN='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>',MOON='<path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/>';
+const isDark=()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;};
+function syncThemeBtn(){const d=isDark(),label=d?'Switch to light theme':'Switch to dark theme';$('themeIcon').innerHTML=d?SUN:MOON;$('themeBtn').setAttribute('aria-label',label);$('themeBtn').title=label;}
+$('themeBtn').onclick=()=>{const next=isDark()?'light':'dark';document.documentElement.setAttribute('data-theme',next);try{localStorage.setItem('lab-theme',next);}catch(e){}syncThemeBtn();};
+// Every drawing function registers here; all of them run again on resize, theme change and font load.
+const DRAWS=[];let rz=0,started=false;
+function redraw(){if(started)DRAWS.forEach(f=>f());}
+function start(){started=true;syncThemeBtn();redraw();
+  new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(redraw);}).observe(document.querySelector('.wrap'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncThemeBtn();redraw();});
+  new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);}
+
+/* ---------- shared by the Module 1 tools: small statistics and chart helpers ---------- */
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const sdev=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length);};
+const mape=(f,a)=>100*mean(f.map((v,i)=>Math.abs(v-a[i])/a[i]));
+// Autocorrelation at lags 0..K (the usual estimate: every lag divided by the same total variation).
+function acf(y,K){const n=y.length,m=mean(y);let d=0;for(let i=0;i<n;i++)d+=(y[i]-m)*(y[i]-m);const r=[1];
+  for(let k=1;k<=K;k++){let s=0;for(let i=k;i<n;i++)s+=(y[i]-m)*(y[i-k]-m);r.push(s/d);}return r;}
+// Partial autocorrelation from the autocorrelations (Durbin-Levinson: the direct link at lag k, with the lags in between accounted for).
+function pacf(r){const K=r.length-1,out=[1];let phi=[];for(let k=1;k<=K;k++){let num=r[k],den=1;for(let j=1;j<k;j++){num-=phi[j-1]*r[k-j];den-=phi[j-1]*r[j];}
+  const p=num/den,np=[];for(let j=1;j<k;j++)np.push(phi[j-1]-p*phi[k-j-1]);np.push(p);phi=np;out.push(p);}return out;}
+function shuffled(a,rng){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rng()*(i+1)),t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function quantile(sorted,q){const p=(sorted.length-1)*q,i=Math.floor(p),f=p-i;return sorted[i]+(sorted[Math.min(i+1,sorted.length-1)]-sorted[i])*f;}
+// Least squares with an intercept: rows X (arrays), targets y. Returns [intercept, w1, w2, ...].
+function ols(X,y){const p=X[0].length+1,A=Array.from({length:p},()=>new Float64Array(p+1));
+  for(let r=0;r<X.length;r++){const x=[1].concat(X[r]);for(let i=0;i<p;i++){for(let j=0;j<p;j++)A[i][j]+=x[i]*x[j];A[i][p]+=x[i]*y[r];}}
+  for(let i=0;i<p;i++){let mx=i;for(let k=i+1;k<p;k++)if(Math.abs(A[k][i])>Math.abs(A[mx][i]))mx=k;const t=A[i];A[i]=A[mx];A[mx]=t;
+    for(let k=i+1;k<p;k++){const f=A[k][i]/A[i][i];for(let j=i;j<=p;j++)A[k][j]-=f*A[i][j];}}
+  const w=new Array(p).fill(0);for(let i=p-1;i>=0;i--){let s=A[i][p];for(let j=i+1;j<p;j++)s-=A[i][j]*w[j];w[i]=s/A[i][i];}return w;}
+function ticks(lo,hi,n){const raw=(hi-lo)/(n||4),p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p,st=(m<1.5?1:m<3.5?2:m<7.5?5:10)*p,t=[];
+  for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)t.push(+v.toFixed(10));return t;}
+// Axes: o = {x:[lo,hi], y:[lo,hi], pad, yt:[values], xt:[[value,label]], yf: format, ny}. Draws the grid and labels, returns the scalers.
+function frame(c,w,h,o){const pad=Object.assign({l:40,r:10,t:10,b:24},o.pad||{}),pw=w-pad.l-pad.r,ph=h-pad.t-pad.b,
+  X=v=>pad.l+pw*(v-o.x[0])/((o.x[1]-o.x[0])||1),Y=v=>pad.t+ph*(1-(v-o.y[0])/((o.y[1]-o.y[0])||1)),muted=cssv('--muted'),grid=cssv('--grid'),line=cssv('--line');
+  c.font='10.5px '+MONO;c.lineWidth=1;c.setLineDash([]);
+  (o.yt||ticks(o.y[0],o.y[1],o.ny||4)).forEach(v=>{c.strokeStyle=v===0?line:grid;c.beginPath();c.moveTo(pad.l,Math.round(Y(v))+0.5);c.lineTo(w-pad.r,Math.round(Y(v))+0.5);c.stroke();
+    if(o.yf!==null){c.fillStyle=muted;c.textAlign='right';c.textBaseline='middle';c.fillText((o.yf||String)(v),pad.l-6,Y(v));}});
+  (o.xt||[]).forEach(t=>{c.fillStyle=muted;c.textAlign='center';c.textBaseline='top';c.fillText(t[1],X(t[0]),h-pad.b+6);});
+  return{X,Y,pad,pw,ph,x0:pad.l,x1:w-pad.r,y0:pad.t,y1:h-pad.b,w,h};}
+function path(c,pts,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||1.6;c.setLineDash(dash||[]);c.lineJoin='round';c.lineCap='round';c.beginPath();let pen=false;
+  pts.forEach(p=>{if(!p||p[1]==null||isNaN(p[1])){pen=false;return;}if(pen)c.lineTo(p[0],p[1]);else c.moveTo(p[0],p[1]);pen=true;});c.stroke();c.setLineDash([]);}
+// A series against its index (x0 = index of the first value); nulls leave a gap.
+function series(c,f,ys,col,lw,o){o=o||{};path(c,ys.map((v,i)=>v==null?null:[f.X((o.x0||0)+i),f.Y(v)]),col,lw,o.dash);}
+function dot(c,x,y,r,col,ring){c.beginPath();c.arc(x,y,r,0,6.3);c.fillStyle=col;c.fill();if(ring){c.strokeStyle=ring;c.lineWidth=2;c.stroke();}}
+function label(c,txt,x,y,col,o){o=o||{};c.font=(o.b?'600 ':'')+(o.z||11.5)+'px '+(o.mono?MONO:SANS);c.fillStyle=col;c.textAlign=o.a||'left';c.textBaseline=o.base||'middle';c.fillText(txt,x,y);}
+// Pointer position over a canvas, in CSS pixels; fn(null) when the pointer leaves.
+function hover(cv,fn){const at=e=>{const r=cv.getBoundingClientRect();fn(e.clientX-r.left,e.clientY-r.top);};cv.addEventListener('pointermove',at);cv.addEventListener('pointerdown',at);cv.addEventListener('pointerleave',()=>fn(null));}
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const airMonth=i=>MONTHS[((i%12)+12)%12]+' '+(1949+Math.floor(i/12));
+const airYears=(step,from)=>{const t=[];for(let y=from||1949;y<=1961;y+=step||2)t.push([(y-1949)*12,String(y)]);return t;};
+const fx=(v,d)=>(v<0?'−':'')+Math.abs(v).toFixed(d===undefined?1:d);
+const AIR=[112,118,132,129,121,135,148,148,136,119,104,118,115,126,141,135,125,149,170,170,158,133,114,140,145,150,178,163,172,178,199,199,184,162,146,166,171,180,193,181,183,218,230,242,209,191,172,194,196,196,236,235,229,243,264,272,237,211,180,201,204,188,235,227,234,264,302,293,259,229,203,229,242,233,267,269,270,315,364,347,312,274,237,278,284,277,317,313,318,374,413,405,355,306,271,306,315,301,356,348,355,422,465,467,404,347,305,336,340,318,362,348,363,435,491,505,404,359,310,337,360,342,406,396,420,472,548,559,463,407,362,405,417,391,419,461,472,535,622,606,508,461,390,432];
+const RULE={"a":17.0,"bNew":1.26,"bOld":-0.32};
+const TEST=12,NTR=AIR.length-TEST,TR=AIR.slice(0,NTR),TE=AIR.slice(NTR);
+const S={mode:'rec',tx:4,h:4,step:0,lags:2,mon:0,timer:null};
+
+/* ---------- the models: linear regressions on the last 2 or 12 months ---------- */
+function windows(tx,ty){const X=[],Y=[];for(let i=0;i+tx+ty<=NTR;i++){X.push(TR.slice(i,i+tx));Y.push(TR.slice(i+tx,i+tx+ty));}return{X,Y};}
+const dotw=(w,x)=>w.slice(1).reduce((s,v,j)=>s+v*x[j],w[0]);
+function fit(tx){const one=windows(tx,1),w=tx===2?[RULE.a,RULE.bOld,RULE.bNew]:ols(one.X,one.Y.map(y=>y[0])),mo=windows(tx,TEST),W=[];
+  for(let k=0;k<TEST;k++)W.push(ols(mo.X,mo.Y.map(y=>y[k])));
+  const fOne=TE.map((_,i)=>dotw(w,AIR.slice(NTR+i-tx,NTR+i))),hist=TR.slice(-tx),fRec=[];
+  for(let i=0;i<TEST;i++){const f=dotw(w,hist.slice(-tx));fRec.push(f);hist.push(f);}
+  const last=TR.slice(-tx),fOut=W.map(wk=>dotw(wk,last));
+  return{tx,w,W,f:{one:fOne,rec:fRec,out:fOut},e:{one:mape(fOne,TE),rec:mape(fRec,TE),out:mape(fOut,TE)}};}
+const MODELS={2:fit(2),12:fit(12)};
+const pct=v=>v.toFixed(1)+'%';
+
+/* ---------- the block diagram ---------- */
+const NB=14,T0=7;
+function drawBlocks(){const{c,w,h}=setup($('blk')),gap=6,bw=Math.min(62,(w-12-(NB-1)*gap)/NB),bh=38,x0=(w-(NB*bw+(NB-1)*gap))/2,y0=66,X=p=>x0+p*(bw+gap);
+  const air=cssv('--air'),fc=cssv('--fc'),prev=cssv('--prev'),fut=cssv('--fut'),ink=cssv('--ink'),muted=cssv('--muted'),one=S.mode==='one',out=S.mode==='out';
+  const today=one?T0+S.step:T0,fFrom=out?T0+1:today+1+(one?0:S.step),fTo=out?T0+S.h:fFrom,inTo=fFrom-1,inFrom=inTo-S.tx+1;
+  for(let p=0;p<NB;p++){const x=X(p),kind=p<=today?'act':(p>=fFrom&&p<=fTo)?'fc':(!one&&!out&&p>today&&p<fFrom)?'prev':'fut';
+    c.beginPath();c.roundRect(x,y0,bw,bh,7);
+    if(kind==='fut'){c.strokeStyle=fut;c.lineWidth=2;c.setLineDash([6,5]);c.stroke();c.setLineDash([]);}else{c.fillStyle={act:air,fc,prev}[kind];c.fill();}
+    if(p>=inFrom&&p<=inTo){c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.roundRect(x-3,y0-3,bw+6,bh+6,9);c.stroke();}
+    const rel=p-T0;if(bw>=30||rel%2===0)label(c,rel===0?'t':rel<0?'t−'+(-rel):'t+'+rel,x+bw/2,h-12,muted,{a:'center',mono:1,z:bw<40?9:10.5});}
+  const brace=(a,b,y,dir,txt,col)=>{const xa=X(a),xb=X(b)+bw;path(c,[[xa,y],[xa,y+dir*9],[xb,y+dir*9],[xb,y]],col,2);label(c,txt,(xa+xb)/2,y+dir*24,col,{a:'center',mono:1,b:1,z:12.5});};
+  brace(inFrom,inTo,y0+bh+8,1,'Tx = '+S.tx+(bw>44?' in':''),ink);brace(fFrom,fTo,y0-8,-1,'Ty = '+(out?S.h:1)+(bw>44&&out?' out':''),fc);
+  const xt=X(today)+bw+gap/2;path(c,[[xt,10],[xt,y0+bh+5]],hexA(ink,0.55),1.5,[5,4]);label(c,'today',xt-6,14,muted,{a:'right',z:11.5});}
+
+function steps(){return S.mode==='out'?1:S.h;}
+function renderBlocks(){S.step=clamp(S.step,0,steps()-1);const n=steps(),s=S.step,tx=S.tx,hz=S.h,k=S.mode==='rec'?Math.min(s,tx):0;
+  pressed(['mOne','mRec','mOut'],{one:'mOne',rec:'mRec',out:'mOut'}[S.mode]);$('txOut').textContent=tx;$('hOut').textContent=hz;$('tx').value=tx;$('hh').value=hz;
+  $('stepOut').textContent='step '+(s+1)+' of '+n;$('back').disabled=s===0;$('next').disabled=s>=n-1;$('play').disabled=n<2;
+  $('picSmall').textContent=`Tx = ${tx}, Ty = ${S.mode==='out'?hz:1}, h = ${hz}`;
+  $('modeHint').textContent={one:'Forecast one value, wait for the real one, repeat.',rec:'You need all h values today, from a one-step model.',out:'You need all h values today, from one model that produces them together.'}[S.mode];
+  $('blkNote').innerHTML=S.mode==='one'?`<b>Day ${s+1}.</b> The model reads the last ${tx} real ${tx===1?'value':'values'} and forecasts the next one. Then the real value arrives, today moves one block to the right, and it forecasts again. No forecast is ever used as an input.`
+    :S.mode==='out'?`<b>One shot.</b> ${tx} ${tx===1?'value':'values'} in, and ${hz} ${hz===1?'value':'values'} out. Every red block comes from real data: nothing is fed back. The price is that the model has ${hz===1?'one output':hz+' outputs'} to learn instead of one.`
+    :s===0?`<b>Step 1 of ${n}.</b> The model forecasts tomorrow, as before: all ${tx} inputs are real data.${n>1?' Press Next step.':''}`
+    :`<b>Step ${s+1} of ${n}.</b> You cannot wait for the real values, so the window slides anyway, and ${k} of its ${tx} ${tx===1?'input is a forecast':'inputs '+(k===1?'is a forecast':'are forecasts')}.${k>=tx?' The model is now reading nothing but its own forecasts.':''}`;
+  drawBlocks();}
+function stop(){if(S.timer){clearInterval(S.timer);S.timer=null;$('play').textContent='Play';}}
+$('play').onclick=()=>{if(S.timer){stop();return;}if(S.step>=steps()-1)S.step=0;else S.step++;renderBlocks();$('play').textContent='Pause';
+  S.timer=setInterval(()=>{if(S.step>=steps()-1){stop();return;}S.step++;renderBlocks();},1000);};
+$('next').onclick=()=>{stop();S.step++;renderBlocks();};$('back').onclick=()=>{stop();S.step--;renderBlocks();};
+$('tx').oninput=e=>{stop();S.tx=+e.target.value;renderBlocks();};$('hh').oninput=e=>{stop();S.h=+e.target.value;renderBlocks();};
+[['mOne','one'],['mRec','rec'],['mOut','out']].forEach(([id,m])=>$(id).onclick=()=>{stop();S.mode=m;S.step=0;renderBlocks();renderYear();});
+
+/* ---------- 1960 with numbers ---------- */
+function drawYear(){const{c,w,h}=setup($('yr')),M=MODELS[S.lags],f=M.f[S.mode],from=108,air=cssv('--air'),fc=cssv('--fc'),prev=cssv('--prev'),fut=cssv('--fut');
+  const all=AIR.slice(from).concat(f),lo=Math.min(...all),hi=Math.max(...all),pd=(hi-lo)*0.07;
+  const F=frame(c,w,h,{x:[from,AIR.length-1],y:[lo-pd,hi+pd],pad:{l:40,r:10,t:8,b:24},ny:4,xt:[[108,'1958'],[120,'1959'],[132,'1960'],[143,'Dec']]});
+  c.fillStyle=hexA(cssv('--muted'),0.08);c.fillRect(F.X(NTR-0.5),F.y0,F.x1-F.X(NTR-0.5),F.y1-F.y0);
+  series(c,F,AIR.slice(NTR-1),fut,1.8,{x0:NTR-1,dash:[5,4]});series(c,F,AIR.slice(from,NTR),air,2,{x0:from});
+  path(c,[[F.X(NTR-1),F.Y(AIR[NTR-1])]].concat(f.map((v,i)=>[F.X(NTR+i),F.Y(v)])),hexA(S.mode==='rec'?prev:fc,0.45),1.5);
+  f.forEach((v,i)=>{const sel=i===S.mon,col=S.mode==='out'?fc:i<S.mon?(S.mode==='rec'?prev:hexA(fc,0.45)):sel?fc:hexA(fc,0.25);dot(c,F.X(NTR+i),F.Y(v),sel?5.5:3.4,col,sel?cssv('--ink'):null);});
+  dot(c,F.X(NTR+S.mon),F.Y(TE[S.mon]),3.6,fut);}
+function renderYear(){const M=MODELS[S.lags],tx=M.tx,m=S.mon,f=M.f[S.mode][m],t=TE[m],name=MONTHS[m]+' 1960',off=Math.abs(f-t)/t*100;
+  pressed(['l2','l12'],S.lags===2?'l2':'l12');$('mon').value=m+1;$('monOut').textContent=name;
+  $('lagHint').textContent=S.lags===2?'Sees this month and last month: 3 numbers to learn.':'Sees a full year back: 13 numbers to learn.';
+  $('yrSmall').textContent={one:'one step ahead',rec:'multi-step, from December 1959',out:'multi-output, from December 1959'}[S.mode];$('prevLg').parentElement.hidden=S.mode!=='rec';
+  const fed=S.mode==='rec'?Math.min(m,tx):0;$('fedOut').textContent=fed+' of '+tx;
+  $('fedHint').textContent=S.mode==='rec'?(fed===0?'January is made from real data only.':fed>=tx?'From here on, every input is one of its own forecasts.':'The rest are real months of 1959.'):S.mode==='one'?'None, ever: the real value always arrives first.':'None: nothing is fed back.';
+  // the inputs of this forecast, newest first: value and whether it is real or a forecast
+  const inp=j=>{const idx=NTR+m-j;if(S.mode==='out')return{v:TR[NTR-j],k:'act'};if(S.mode==='rec'&&idx>=NTR)return{v:M.f.rec[idx-NTR],k:'prev'};return{v:AIR[idx],k:'act'};};
+  const sp=o=>`<span class="${o.k}">${(+o.v.toFixed(1)).toString()}</span>`,res=`= <span class="fc">${f.toFixed(1)}</span> &nbsp;·&nbsp; true ${t} &nbsp;·&nbsp; off by ${off.toFixed(1)}%`,z=v=>(v<0?'− ':'+ ')+Math.abs(v).toFixed(2);
+  if(tx===2){const w=S.mode==='out'?M.W[m]:M.w;$('eq').innerHTML=`<b>${name}</b> = ${w[0].toFixed(S.mode==='out'?1:0)} ${z(w[2])} × ${sp(inp(1))} ${z(w[1])} × ${sp(inp(2))} ${res}`+(S.mode==='out'?' &nbsp; (its own equation for this month)':'');}
+  else $('eq').innerHTML=`<b>${name}</b> = a constant and 12 weights, applied to ${S.mode==='out'?'the 12 months of 1959':'the 12 months before it'}`+(fed?` (<span class="prev">${fed} of them forecasts</span>)`:'')+` ${res}`;
+  $('eOne').textContent=pct(M.e.one);$('eRec').textContent=pct(M.e.rec);$('eOut').textContent=pct(M.e.out);
+  [['tOne','one'],['tRec','rec'],['tOut','out']].forEach(([id,k])=>$(id).classList.toggle('on',S.mode===k));
+  $('yrNote').innerHTML=S.lags===2?`Ask this rule for next month and it misses by <b>${pct(M.e.one)}</b> on average. Ask it for the whole year and it misses by <b>${pct(M.e.rec)}</b>: in December it says ${M.f.rec[11].toFixed(0)}, and the truth is ${TE[11]}. Same model, same weights. Only the question changed.`
+    :`With 12 lags the model can see the same month a year ago, and the three numbers come together: <b>${pct(M.e.one)}</b>, <b>${pct(M.e.rec)}</b> and <b>${pct(M.e.out)}</b>. The window is a choice you make, and here it matters more than the strategy.`;
+  drawYear();}
+$('l2').onclick=()=>{S.lags=2;renderYear();};$('l12').onclick=()=>{S.lags=12;renderYear();};
+$('mon').oninput=e=>{S.mon=+e.target.value-1;renderYear();};
+$('snv').textContent=pct(mape(TR.slice(-12),TE));
+
+DRAWS.push(drawBlocks,drawYear);
+start();renderBlocks();renderYear();
+})();
+</script>
+
+<script src="/Interactive_tools/newsletter-signup.js?v=3" defer></script>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"0e2de75cdba1455c80ef84d688b526f3"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>
