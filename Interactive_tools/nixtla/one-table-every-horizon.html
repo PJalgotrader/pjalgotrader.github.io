@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Seven models from StatsForecast, MLForecast and NeuralForecast on the airline data, scored one step ahead, multi-step and multi-output. Click a cell to see its forecast for 1960.">
+<title>One Table, Every Forecasting Horizon: Nixtla's Three Packages on One Board | Dr. Pedram Jahangiry</title>
+<link rel="canonical" href="https://pedramjahangiry.com/Interactive_tools/nixtla/one-table-every-horizon.html">
+<script>
+// Apply the saved light/dark choice before first paint; light by default.
+try { const t = localStorage.getItem("lab-theme"); document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light"); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Lab look shared with the Boosting, Bagging and Learning Curve labs: tokens, header, panels, controls, plots, tiles. */
+:root{
+  --bg:#FFFFFF; --surface:#F6F7F9; --ink:#1C1B18; --muted:#5F6573; --line:#DCE0E7; --grid:#E9ECF1; --band:#EEF0F4; --tile:#F4F6F9;
+  --dense:#1E5BC6; --rnn:#D97A0B; --lstm:#6A5FD1; --truth:#1E8C5A; --bench:#C8213B;
+  --gf:#C8213B; --gi:#1E8C5A; --go:#0E8A9C; --cand:#D97A0B; --belt:#1E5BC6;
+  --pos:#1E5BC6; --neg:#D97A0B; --mark:#D97A0B;
+  --bias-fg:#7A4E00; --bias-bg:#FFF0D2; --var-fg:#A0213B; --var-bg:#FDE3E8; --good-fg:#15623C; --good-bg:#DCF2E5;
+  --f-display:"Fraunces", "Iowan Old Style", Georgia, serif;
+  --f-body:"Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
+  --dense:#70A4FF; --rnn:#FFA53D; --lstm:#9D94FF; --truth:#4CC38A; --bench:#FF5C74;
+  --gf:#FF5C74; --gi:#4CC38A; --go:#45C4D6; --cand:#FFA53D; --belt:#70A4FF;
+  --pos:#70A4FF; --neg:#FFA53D; --mark:#FFA53D;
+  --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
+  --dense:#70A4FF; --rnn:#FFA53D; --lstm:#9D94FF; --truth:#4CC38A; --bench:#FF5C74;
+  --gf:#FF5C74; --gi:#4CC38A; --go:#45C4D6; --cand:#FFA53D; --belt:#70A4FF;
+  --pos:#70A4FF; --neg:#FFA53D; --mark:#FFA53D;
+  --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
+  color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg); border-top:3px solid var(--ink); color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.55; margin:0;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:28px 48px}
+.wrap{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:20px}
+a{color:var(--dense)}
+:focus-visible{outline:2px solid var(--dense); outline-offset:2px}
+[hidden]{display:none !important}
+
+header{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px 24px}
+.eyebrow{font-family:var(--f-mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+h1{font-family:var(--f-display); font-weight:700; font-size:clamp(30px, 5vw, 46px); line-height:1.05; margin:6px 0 8px; letter-spacing:-.01em; text-wrap:balance}
+.lede{margin:0; max-width:68ch; color:var(--muted); font-size:16px}
+.lede b{color:var(--ink); font-weight:600}
+.watch{margin:10px 0 0; font-size:13.5px; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center}
+.watch a{display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); text-decoration:none; font-weight:500}
+.watch a:hover{border-color:var(--muted)}
+.watch a::before{content:""; width:0; height:0; border-left:7px solid var(--bench); border-top:4.5px solid transparent; border-bottom:4.5px solid transparent}
+.byline{font-size:13px; color:var(--muted); display:flex; gap:6px 14px; flex-wrap:wrap; align-items:center}
+.byline strong{color:var(--ink); font-weight:600}
+.theme-btn{width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); cursor:pointer; padding:0}
+.theme-btn:hover{border-color:var(--muted)}
+.theme-btn svg{width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--r)}
+.controls{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:18px 28px; padding:18px 20px}
+.ctl{display:flex; flex-direction:column; gap:8px; min-width:0}
+.ctl-label{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.ctl-label output{font-family:var(--f-mono); font-size:13px; text-transform:none; letter-spacing:0; color:var(--ink); font-weight:600; white-space:nowrap}
+input[type=range]{width:100%; accent-color:var(--dense); margin:4px 0}
+.hint{font-size:12.5px; color:var(--muted)}
+.hint b{color:var(--ink); font-weight:600}
+.lbl{font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.seg{display:inline-flex; gap:2px; padding:3px; border:1px solid var(--line); border-radius:9px; background:var(--bg); align-self:flex-start; max-width:100%; flex-wrap:wrap}
+.seg button{font:600 13px var(--f-body); border:0; background:transparent; color:var(--muted); padding:6px 12px; border-radius:6px; cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); outline:1px solid var(--line)}
+.row-actions{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:14px; border-top:1px solid var(--line)}
+.row-actions .lbl{margin-right:4px}
+.chip{font:500 13px var(--f-body); padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink); color:var(--surface); border-color:var(--ink)}
+.spacer{flex:1}
+.btn{font:600 13px var(--f-body); padding:7px 14px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink); color:var(--surface); border-color:var(--ink)}
+.btn:disabled{opacity:.45; cursor:default}
+.btn svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.switch{display:inline-flex; align-items:center; gap:8px; font-size:14px; cursor:pointer}
+.switch input{width:17px; height:17px; accent-color:var(--dense); margin:0}
+
+.bench{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:20px}
+.bench.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.inst{padding:16px 18px 14px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.inst h2{font-family:var(--f-display); font-weight:500; font-size:19px; margin:0; display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap}
+.inst h2 small{font-family:var(--f-mono); font-size:12px; color:var(--muted); font-weight:400}
+.plot{position:relative; height:clamp(260px, 30vw, 330px)}
+.plot.short{height:clamp(170px, 18vw, 200px)}
+.plot.tall{height:clamp(300px, 34vw, 380px)}
+.plot canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; color:var(--muted)}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.sw{width:18px; height:0; border-top:3px solid currentColor; display:inline-block}
+.sw.dash{border-top-style:dashed; border-top-width:2px}
+.sw.dot{width:8px; height:8px; border:none; border-radius:50%; background:currentColor}
+.sw.sq{width:10px; height:10px; border:none; border-radius:2px; background:currentColor}
+.c-ink{color:var(--ink)} .c-muted{color:var(--muted)} .c-dense{color:var(--dense)} .c-rnn{color:var(--rnn)} .c-lstm{color:var(--lstm)} .c-truth{color:var(--truth)} .c-bench{color:var(--bench)}
+.c-gf{color:var(--gf)} .c-gi{color:var(--gi)} .c-go{color:var(--go)} .c-cand{color:var(--cand)} .c-belt{color:var(--belt)} .c-mark{color:var(--mark)}
+.caption{font-size:13px; color:var(--muted); margin:0}
+.caption b{color:var(--ink); font-weight:600}
+.note{font-size:13.5px; margin:0; padding:10px 12px; background:var(--tile); border-radius:8px}
+.note b{font-weight:600} .note .m{font-family:var(--f-mono)}
+
+.verdict{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)) minmax(0,2.3fr); align-items:stretch}
+.read{padding:14px 18px; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:2px; min-width:0}
+.read .k{font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600}
+.read .v{font-family:var(--f-mono); font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.2; white-space:nowrap}
+.read .s{font-size:12px; color:var(--muted)}
+.diag{padding:14px 20px; display:flex; flex-direction:column; gap:6px; min-width:0}
+.pill{align-self:flex-start; font:600 12.5px var(--f-body); letter-spacing:.03em; padding:4px 11px; border-radius:999px}
+.pill.bias{color:var(--bias-fg); background:var(--bias-bg)}
+.pill.var{color:var(--var-fg); background:var(--var-bg)}
+.pill.good{color:var(--good-fg); background:var(--good-bg)}
+.diag p{margin:0; font-size:14px}
+
+.sec-head{display:flex; flex-direction:column; gap:4px}
+.sec-head h2{font-family:var(--f-display); font-weight:700; font-size:clamp(22px, 3vw, 28px); margin:0; letter-spacing:-.01em}
+.sec-head p{margin:0; color:var(--muted); max-width:74ch}
+.tiles{display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px}
+.tile{background:var(--tile); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; min-width:0}
+.tile .k{font-size:12.5px; color:var(--muted)}
+.tile .v{font-family:var(--f-mono); font-size:20px; font-weight:600; font-variant-numeric:tabular-nums}
+.tile .v.good{color:var(--good-fg)} .tile .v.bad{color:var(--var-fg)}
+.tile .s{font-size:12px; color:var(--muted)}
+
+.tablewrap{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:14px}
+th, td{text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top}
+thead th{font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); font-weight:600}
+tbody th{font-weight:600}
+tbody tr:last-child th, tbody tr:last-child td{border-bottom:none}
+code{font-family:var(--f-mono); font-size:.9em; background:var(--tile); padding:1px 5px; border-radius:4px}
+.codeblock{font-family:var(--f-mono); font-size:13px; background:var(--tile); border-radius:8px; padding:12px 14px; overflow-x:auto; white-space:pre; margin:0}
+
+.keys{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px}
+.key{padding:16px 18px}
+.key h3{margin:0 0 4px; font-size:14.5px; font-weight:600}
+.key p{margin:0; color:var(--muted); font-size:14px; max-width:62ch}
+.key p b{color:var(--ink); font-weight:600}
+footer{font-size:12.5px; color:var(--muted); max-width:92ch}
+
+@media (max-width: 980px){
+  .controls{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .bench, .bench.even{grid-template-columns:1fr}
+  .verdict{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .read:nth-child(2n){border-right:none}
+  .read{border-bottom:1px solid var(--line)}
+  .diag{grid-column:1 / -1}
+}
+@media (max-width: 560px){
+  .controls{grid-template-columns:1fr}
+  .keys{grid-template-columns:1fr}
+  .read .v{font-size:20px}
+  .spacer{display:none}
+}
+
+/* Module 1 colours: the table of the four films (m1p1-ts-basics/film/m1.js), with lighter versions for the dark theme. */
+:root{
+  --air:#3B4A63; --apl:#D2541F; --trend:#0E7C9E; --season:#6A5FD1; --rem:#7C8CA6; --lag1:#B97D00; --lag2:#12916B;
+  --good:#12916B; --bad:#D6336C; --fc:#D7263D; --prev:#12916B; --fut:#9AA7BA;
+  --mean:#B97D00; --naive:#7C8CA6; --drift:#8E5BD0; --snaive:#12916B; --grow:#0E7C9E;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --air:#B4C3DE; --apl:#FF8A52; --trend:#45C4E0; --season:#9D94FF; --rem:#8D9BB5; --lag1:#E9B43C; --lag2:#4CC38A;
+  --good:#4CC38A; --bad:#FF6FA0; --fc:#FF5C74; --prev:#4CC38A; --fut:#6F7C93;
+  --mean:#E9B43C; --naive:#8D9BB5; --drift:#B48CFF; --snaive:#4CC38A; --grow:#45C4E0 } }
+:root[data-theme="dark"]{
+  --air:#B4C3DE; --apl:#FF8A52; --trend:#45C4E0; --season:#9D94FF; --rem:#8D9BB5; --lag1:#E9B43C; --lag2:#4CC38A;
+  --good:#4CC38A; --bad:#FF6FA0; --fc:#FF5C74; --prev:#4CC38A; --fut:#6F7C93;
+  --mean:#E9B43C; --naive:#8D9BB5; --drift:#B48CFF; --snaive:#4CC38A; --grow:#45C4E0 }
+a{color:var(--trend)}
+:focus-visible{outline-color:var(--trend)}
+input[type=range]{accent-color:var(--air)}
+.switch input{accent-color:var(--air)}
+.watch b{color:var(--ink); font-weight:600}
+.c-air{color:var(--air)} .c-apl{color:var(--apl)} .c-trend{color:var(--trend)} .c-season{color:var(--season)} .c-rem{color:var(--rem)}
+.c-lag1{color:var(--lag1)} .c-lag2{color:var(--lag2)} .c-good{color:var(--good)} .c-bad{color:var(--bad)} .c-fc{color:var(--fc)} .c-prev{color:var(--prev)} .c-fut{color:var(--fut)}
+.c-mean{color:var(--mean)} .c-naive{color:var(--naive)} .c-drift{color:var(--drift)} .c-snaive{color:var(--snaive)} .c-grow{color:var(--grow)}
+.sw.box{width:16px; height:10px; border:none; border-radius:3px; background:currentColor}
+.sw.box.open{background:none; outline:2px dashed currentColor; outline-offset:-2px}
+.m{font-family:var(--f-mono)}
+.plot canvas{touch-action:pan-y}
+.bench.three{grid-template-columns:repeat(3, minmax(0,1fr))}
+.eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
+.eq b{font-weight:600}
+@media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+/* The Nixtla board: three packages in the film's family colours (classical teal, machine learning gold, deep learning purple). */
+:root{ --eco:var(--trend); --ml:var(--lag1); --dl:var(--season) }
+.c-eco{color:var(--eco)} .c-ml{color:var(--ml)} .c-dl{color:var(--dl)}
+.watch a.nb::before{display:none}
+.controls.c2{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+.bench.wide{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+.plot.main{height:clamp(250px, 26vw, 310px)}
+.plot.flat{height:clamp(250px, 26vw, 310px)}
+.codeblock{font-size:12.5px; line-height:1.55}
+.row-actions.bare{border-top:none; padding-top:0}
+
+.brd{display:flex; flex-direction:column; gap:6px}
+.brow{display:grid; grid-template-columns:minmax(0,1.55fr) repeat(3, minmax(0,1fr)); gap:6px; align-items:stretch}
+.brow.head{align-items:end}
+.brow.head span{font-size:11.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); font-weight:600; text-align:center; padding-bottom:2px}
+.brow.head span:first-child{text-align:left}
+.bname{display:flex; flex-direction:column; justify-content:center; gap:1px; padding:4px 0 4px 11px; border-left:4px solid var(--fam); min-width:0}
+.bname b{font-size:14px; font-weight:600; color:var(--fam); line-height:1.25}
+.bname small{font-size:11.5px; color:var(--muted); line-height:1.3}
+.bcell{font-family:var(--f-mono); font-variant-numeric:tabular-nums; border:1px solid var(--line); border-radius:7px; background:var(--tile); color:var(--ink);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; padding:6px 4px; min-height:48px; cursor:pointer; font-size:16px; font-weight:600}
+.bcell small{font-size:10.5px; font-weight:400; color:var(--muted); white-space:nowrap}
+.bcell:hover{border-color:var(--muted)}
+.bcell.na{cursor:default; font-family:var(--f-body); font-size:12px; font-weight:400; color:var(--muted); background:none; border-style:dashed}
+.bcell.na:hover{border-color:var(--line)}
+.bcell.best{box-shadow:inset 0 0 0 2px var(--ml)}
+.bcell[aria-pressed="true"]{outline:2.5px solid var(--fc); outline-offset:1px}
+.bcell.prev{outline:2.5px solid var(--prev); outline-offset:1px}
+@media (max-width: 980px){ .controls.c2{grid-template-columns:1fr} .bench.wide{grid-template-columns:1fr} }
+@media (max-width: 560px){
+  .brow{grid-template-columns:repeat(3, minmax(0,1fr))}
+  .brow .bname, .brow.head span:first-child{grid-column:1 / -1}
+  .brow.head span:first-child{display:none}
+  .bname{flex-direction:row; justify-content:flex-start; align-items:baseline; gap:8px; flex-wrap:wrap; margin-top:4px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Deep Forecasting · Nixtla in Python</div>
+      <h1>One Table, Every Horizon</h1>
+      <p class="lede">Three packages, the same data, the same test year. <b>Every model is scored three ways:</b> one step ahead, multi-step (fed its own forecasts) and multi-output (the whole year in one shot). Click any cell to see that forecast of 1960 and the line of code behind it. Then see why the recursive LSTM went flat, and what fixed it.</p>
+      <p class="watch"><span>Goes with <b>Deep Forecasting: Nixtla in Python</b>, one table, every forecasting horizon</span><a class="nb" href="https://github.com/PJalgotrader/advanced-timeseries-forecasting/blob/main/nixtla/01_nixtla_three_horizons.ipynb" target="_blank" rel="noopener">The notebook</a></p>
+    </div>
+    <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
+      <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
+      <a href="https://www.youtube.com/@pedramjahangiry" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://github.com/pjalgotrader" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><svg id="themeIcon" viewBox="0 0 24 24"></svg></button></div>
+  </header>
+
+  <section class="panel controls c2" aria-label="Settings">
+    <div class="ctl">
+      <div class="ctl-label"><span>Order the rows by</span></div>
+      <div class="seg" role="group" aria-label="Order the rows by">
+        <button id="oFam" aria-pressed="true">Package</button>
+        <button id="oOne" aria-pressed="false">One step</button>
+        <button id="oMs" aria-pressed="false">Multi-step</button>
+        <button id="oMo" aria-pressed="false">Multi-output</button>
+      </div>
+      <div class="hint" id="ordHint"></div>
+    </div>
+    <div class="ctl">
+      <div class="ctl-label"><span>The three horizons</span></div>
+      <div class="hint"><b>One step ahead:</b> each month of 1960 is forecast from the real months before it. <b>Multi-step:</b> a Ty = 1 model, fed its own forecasts 12 times. <b>Multi-output:</b> Ty = 12, the whole year in one shot. The last two see nothing after December 1959.</div>
+    </div>
+  </section>
+
+  <section class="bench wide">
+    <div class="panel inst">
+      <h2>The board <small>error on 1960, percent, lower is better</small></h2>
+      <div class="brd" id="brd" role="table" aria-label="Error on 1960 for each model and each horizon"></div>
+      <div class="legend">
+        <span class="c-eco"><i class="sw sq"></i>StatsForecast, classical</span>
+        <span class="c-ml"><i class="sw sq"></i>MLForecast, machine learning</span>
+        <span class="c-dl"><i class="sw sq"></i>NeuralForecast, deep learning</span>
+        <span class="c-naive"><i class="sw sq"></i>The benchmark</span>
+      </div>
+      <p class="note" id="brdNote"></p>
+    </div>
+    <div class="panel inst">
+      <h2 id="fcTitle">The forecast</h2>
+      <div class="legend">
+        <span class="c-air"><i class="sw"></i>Known in December 1959</span>
+        <span class="c-fut"><i class="sw dash"></i>What really happened</span>
+        <span class="c-fc"><i class="sw"></i><span id="lgCur">This forecast</span></span>
+        <span class="c-prev" id="lgPrevWrap" hidden><i class="sw"></i><span id="lgPrev">The one before</span></span>
+      </div>
+      <div class="plot main"><canvas id="main" aria-label="Airline passengers from 1958 to 1960, with the selected forecast of 1960"></canvas></div>
+      <p class="note" id="fcNote"></p>
+      <pre class="codeblock" id="fcCode"></pre>
+    </div>
+  </section>
+
+  <div class="sec-head">
+    <h2>The recursive LSTM went flat</h2>
+    <p>Fed its own forecasts, the LSTM scored 13.4 percent: worse than copying last year, in every one of the 10 runs. Here is the story in the order the video tells it. Step through it.</p>
+  </div>
+  <section class="bench wide">
+    <div class="panel inst">
+      <h2>The LSTM, multi-step <small id="flatSmall"></small></h2>
+      <div class="seg" role="group" aria-label="Which run of the recursive LSTM">
+        <button id="f12" aria-pressed="true">1 · 12 months of memory</button>
+        <button id="f24" aria-pressed="false">2 · 24 months</button>
+        <button id="f36" aria-pressed="false">3 · 36 months</button>
+        <button id="fdd" aria-pressed="false">4 · Detrend and deseasonalize</button>
+      </div>
+      <div class="legend">
+        <span class="c-fut"><i class="sw dash"></i>What really happened</span>
+        <span class="c-fc"><i class="sw"></i>The LSTM, fed its own forecasts</span>
+        <span class="c-prev" id="lgFlatPrevWrap" hidden><i class="sw"></i><span id="lgFlatPrev"></span></span>
+        <span class="c-naive" id="lgNcWrap" hidden><i class="sw"></i>No model: no change</span>
+      </div>
+      <div class="plot flat"><canvas id="flat" aria-label="The 12 months of 1960 and the recursive LSTM's forecast"></canvas></div>
+      <div class="row-actions bare">
+        <button class="chip" id="ncBtn" type="button" aria-pressed="false">Show "no change", no model at all</button>
+      </div>
+    </div>
+    <div class="panel inst">
+      <h2 id="flatTitle"></h2>
+      <div class="tiles" id="flatTiles"></div>
+      <p class="note" id="flatNote"></p>
+      <pre class="codeblock" id="flatCode"></pre>
+    </div>
+  </section>
+
+  <section class="panel inst">
+    <h2>Which call gives which horizon</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th scope="col">Horizon</th><th scope="col" class="c-eco">StatsForecast</th><th scope="col" class="c-ml">MLForecast</th><th scope="col" class="c-dl">NeuralForecast</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">One step ahead</th><td colspan="3"><code>cross_validation(h=1, n_windows=12, step_size=1, refit=False)</code> in all three packages: trained once on data to December 1959, then 12 forecasts, each from real data.</td></tr>
+          <tr><th scope="row">Multi-step</th><td><code>forecast(h=12)</code>, the default</td><td><code>fit(train).predict(h=12)</code>, the default. The loop is inside <code>predict</code>.</td><td><code>recurrent=True</code> on an RNN, GRU or LSTM. For any other network, a short loop of your own.</td></tr>
+          <tr><th scope="row">Multi-output</th><td>Not available: a classical model is one equation that rolls forward.</td><td><code>fit(train, max_horizon=12)</code>: 12 separate models, one for each month ahead.</td><td><code>h=12</code>: one network with 12 outputs.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="keys">
+    <div class="panel key"><h3>1 · One step ahead flatters every model</h3><p>One step ahead, every model on the board lands between 2.8 and 4.4 percent. That is the number most tutorials report. Order the rows by multi-step or by multi-output and the board looks different.</p></div>
+    <div class="panel key"><h3>2 · The simplest model won the year</h3><p>A linear regression with 12 lags, multi-output: <b>2.6 percent</b>. The model for 12 months ahead was fitted on exactly that question. On a small, regular series like this one, the heavy families do not pay for themselves. On thousands of series with many features, that can change.</p></div>
+    <div class="panel key"><h3>3 · Never report one run of a network</h3><p>Every network cell is the middle of 10 runs, with its range. Train the same multi-output LSTM again with a new seed, and the year lands anywhere from 2.9 to 4.9 percent.</p></div>
+    <div class="panel key"><h3>4 · If a recursive network goes flat</h3><p>Try a longer memory first, if you have the data for it. Otherwise detrend and deseasonalize, and let the network learn the change. The same three horizons, drawn as blocks with a small model you can step by hand: <a href="/Interactive_tools/m1_basics/forecast-horizons.html">One step, multi-step, multi-output</a>. And why every error needs a benchmark next to it: <a href="/Interactive_tools/m1_basics/forecast-benchmarks.html">Beat the benchmark</a>.</p></div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function gaussian(rng){let u=0,v=0;while(u===0)u=rng();v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const sigm=z=>1/(1+Math.exp(-z));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MONO='"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace', SANS='"Inter", "Segoe UI", system-ui, sans-serif';
+// A canvas sized to its box at the screen's pixel density; returns the context and the size in CSS pixels.
+function setup(cv){const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2.5),w=Math.max(10,r.width),h=Math.max(10,r.height);
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return{c,w,h};}
+function hexA(hex,a){const m=hex.replace('#','');const n=parseInt(m.length===3?m.split('').map(ch=>ch+ch).join(''):m,16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+// A value between -1 and 1 as a tint: one colour for positive, another for negative, stronger when larger.
+function tint(v,lim){const a=clamp(Math.abs(v)/(lim||1),0,1);return hexA(cssv(v>=0?'--pos':'--neg'),0.05+0.5*a);}
+function sgn(v,d){const s=Math.abs(v).toFixed(d===undefined?2:d);return(v<0&&+s!==0?'−':'')+s;}
+function pressed(ids,on){ids.forEach(id=>$(id).setAttribute('aria-pressed',String(id===on)));}
+
+const SUN='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>',MOON='<path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/>';
+const isDark=()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;};
+function syncThemeBtn(){const d=isDark(),label=d?'Switch to light theme':'Switch to dark theme';$('themeIcon').innerHTML=d?SUN:MOON;$('themeBtn').setAttribute('aria-label',label);$('themeBtn').title=label;}
+$('themeBtn').onclick=()=>{const next=isDark()?'light':'dark';document.documentElement.setAttribute('data-theme',next);try{localStorage.setItem('lab-theme',next);}catch(e){}syncThemeBtn();};
+// Every drawing function registers here; all of them run again on resize, theme change and font load.
+const DRAWS=[];let rz=0,started=false;
+function redraw(){if(started)DRAWS.forEach(f=>f());}
+function start(){started=true;syncThemeBtn();redraw();
+  new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(redraw);}).observe(document.querySelector('.wrap'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncThemeBtn();redraw();});
+  new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);}
+
+/* ---------- shared by the Module 1 tools: small statistics and chart helpers ---------- */
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const sdev=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length);};
+const mape=(f,a)=>100*mean(f.map((v,i)=>Math.abs(v-a[i])/a[i]));
+// Autocorrelation at lags 0..K (the usual estimate: every lag divided by the same total variation).
+function acf(y,K){const n=y.length,m=mean(y);let d=0;for(let i=0;i<n;i++)d+=(y[i]-m)*(y[i]-m);const r=[1];
+  for(let k=1;k<=K;k++){let s=0;for(let i=k;i<n;i++)s+=(y[i]-m)*(y[i-k]-m);r.push(s/d);}return r;}
+// Partial autocorrelation from the autocorrelations (Durbin-Levinson: the direct link at lag k, with the lags in between accounted for).
+function pacf(r){const K=r.length-1,out=[1];let phi=[];for(let k=1;k<=K;k++){let num=r[k],den=1;for(let j=1;j<k;j++){num-=phi[j-1]*r[k-j];den-=phi[j-1]*r[j];}
+  const p=num/den,np=[];for(let j=1;j<k;j++)np.push(phi[j-1]-p*phi[k-j-1]);np.push(p);phi=np;out.push(p);}return out;}
+function shuffled(a,rng){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rng()*(i+1)),t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function quantile(sorted,q){const p=(sorted.length-1)*q,i=Math.floor(p),f=p-i;return sorted[i]+(sorted[Math.min(i+1,sorted.length-1)]-sorted[i])*f;}
+// Least squares with an intercept: rows X (arrays), targets y. Returns [intercept, w1, w2, ...].
+function ols(X,y){const p=X[0].length+1,A=Array.from({length:p},()=>new Float64Array(p+1));
+  for(let r=0;r<X.length;r++){const x=[1].concat(X[r]);for(let i=0;i<p;i++){for(let j=0;j<p;j++)A[i][j]+=x[i]*x[j];A[i][p]+=x[i]*y[r];}}
+  for(let i=0;i<p;i++){let mx=i;for(let k=i+1;k<p;k++)if(Math.abs(A[k][i])>Math.abs(A[mx][i]))mx=k;const t=A[i];A[i]=A[mx];A[mx]=t;
+    for(let k=i+1;k<p;k++){const f=A[k][i]/A[i][i];for(let j=i;j<=p;j++)A[k][j]-=f*A[i][j];}}
+  const w=new Array(p).fill(0);for(let i=p-1;i>=0;i--){let s=A[i][p];for(let j=i+1;j<p;j++)s-=A[i][j]*w[j];w[i]=s/A[i][i];}return w;}
+function ticks(lo,hi,n){const raw=(hi-lo)/(n||4),p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p,st=(m<1.5?1:m<3.5?2:m<7.5?5:10)*p,t=[];
+  for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)t.push(+v.toFixed(10));return t;}
+// Axes: o = {x:[lo,hi], y:[lo,hi], pad, yt:[values], xt:[[value,label]], yf: format, ny}. Draws the grid and labels, returns the scalers.
+function frame(c,w,h,o){const pad=Object.assign({l:40,r:10,t:10,b:24},o.pad||{}),pw=w-pad.l-pad.r,ph=h-pad.t-pad.b,
+  X=v=>pad.l+pw*(v-o.x[0])/((o.x[1]-o.x[0])||1),Y=v=>pad.t+ph*(1-(v-o.y[0])/((o.y[1]-o.y[0])||1)),muted=cssv('--muted'),grid=cssv('--grid'),line=cssv('--line');
+  c.font='10.5px '+MONO;c.lineWidth=1;c.setLineDash([]);
+  (o.yt||ticks(o.y[0],o.y[1],o.ny||4)).forEach(v=>{c.strokeStyle=v===0?line:grid;c.beginPath();c.moveTo(pad.l,Math.round(Y(v))+0.5);c.lineTo(w-pad.r,Math.round(Y(v))+0.5);c.stroke();
+    if(o.yf!==null){c.fillStyle=muted;c.textAlign='right';c.textBaseline='middle';c.fillText((o.yf||String)(v),pad.l-6,Y(v));}});
+  (o.xt||[]).forEach(t=>{c.fillStyle=muted;c.textAlign='center';c.textBaseline='top';c.fillText(t[1],X(t[0]),h-pad.b+6);});
+  return{X,Y,pad,pw,ph,x0:pad.l,x1:w-pad.r,y0:pad.t,y1:h-pad.b,w,h};}
+function path(c,pts,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||1.6;c.setLineDash(dash||[]);c.lineJoin='round';c.lineCap='round';c.beginPath();let pen=false;
+  pts.forEach(p=>{if(!p||p[1]==null||isNaN(p[1])){pen=false;return;}if(pen)c.lineTo(p[0],p[1]);else c.moveTo(p[0],p[1]);pen=true;});c.stroke();c.setLineDash([]);}
+// A series against its index (x0 = index of the first value); nulls leave a gap.
+function series(c,f,ys,col,lw,o){o=o||{};path(c,ys.map((v,i)=>v==null?null:[f.X((o.x0||0)+i),f.Y(v)]),col,lw,o.dash);}
+function dot(c,x,y,r,col,ring){c.beginPath();c.arc(x,y,r,0,6.3);c.fillStyle=col;c.fill();if(ring){c.strokeStyle=ring;c.lineWidth=2;c.stroke();}}
+function label(c,txt,x,y,col,o){o=o||{};c.font=(o.b?'600 ':'')+(o.z||11.5)+'px '+(o.mono?MONO:SANS);c.fillStyle=col;c.textAlign=o.a||'left';c.textBaseline=o.base||'middle';c.fillText(txt,x,y);}
+// Pointer position over a canvas, in CSS pixels; fn(null) when the pointer leaves.
+function hover(cv,fn){const at=e=>{const r=cv.getBoundingClientRect();fn(e.clientX-r.left,e.clientY-r.top);};cv.addEventListener('pointermove',at);cv.addEventListener('pointerdown',at);cv.addEventListener('pointerleave',()=>fn(null));}
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const airMonth=i=>MONTHS[((i%12)+12)%12]+' '+(1949+Math.floor(i/12));
+const airYears=(step,from)=>{const t=[];for(let y=from||1949;y<=1961;y+=step||2)t.push([(y-1949)*12,String(y)]);return t;};
+const fx=(v,d)=>(v<0?'−':'')+Math.abs(v).toFixed(d===undefined?1:d);
+const NX={"y":[112,118,132,129,121,135,148,148,136,119,104,118,115,126,141,135,125,149,170,170,158,133,114,140,145,150,178,163,172,178,199,199,184,162,146,166,171,180,193,181,183,218,230,242,209,191,172,194,196,196,236,235,229,243,264,272,237,211,180,201,204,188,235,227,234,264,302,293,259,229,203,229,242,233,267,269,270,315,364,347,312,274,237,278,284,277,317,313,318,374,413,405,355,306,271,306,315,301,356,348,355,422,465,467,404,347,305,336,340,318,362,348,363,435,491,505,404,359,310,337,360,342,406,396,420,472,548,559,463,407,362,405,417,391,419,461,472,535,622,606,508,461,390,432],"m":{"SeasonalNaive":{"one_step":{"med":9.9875,"lo":9.9875,"hi":9.9875,"n":1,"path":[360.0,342.0,406.0,396.0,420.0,472.0,548.0,559.0,463.0,407.0,362.0,405.0]},"multi_step":{"med":9.9875,"lo":9.9875,"hi":9.9875,"n":1,"path":[360.0,342.0,406.0,396.0,420.0,472.0,548.0,559.0,463.0,407.0,362.0,405.0]},"multi_output":{"med":9.9875,"lo":9.9875,"hi":9.9875,"n":1,"path":[360.0,342.0,406.0,396.0,420.0,472.0,548.0,559.0,463.0,407.0,362.0,405.0]}},"AutoARIMA":{"one_step":{"med":3.495,"lo":3.495,"hi":3.495,"n":1,"path":[424.1,401.7,457.0,417.8,472.3,527.2,608.3,630.3,516.6,452.5,413.8,439.4]},"multi_step":{"med":4.1797,"lo":4.1797,"hi":4.1797,"n":1,"path":[424.1,407.0,470.8,460.9,484.9,536.9,612.9,623.9,527.9,471.9,426.9,469.9]}},"AutoETS":{"one_step":{"med":4.4229,"lo":4.4229,"hi":4.4229,"n":1,"path":[406.7,406.0,454.1,424.7,439.2,510.9,572.2,591.5,523.3,447.0,393.0,440.0]},"multi_step":{"med":7.2068,"lo":7.2068,"hi":7.2068,"n":1,"path":[406.7,401.7,456.3,440.9,440.3,496.9,545.8,544.7,477.0,412.4,357.9,402.0]}},"LinearRegression":{"one_step":{"med":3.4429,"lo":3.4429,"hi":3.4429,"n":1,"path":[424.3,402.6,446.7,420.4,473.6,539.6,599.8,626.3,524.3,448.9,411.6,439.3]},"multi_step":{"med":3.7452,"lo":3.7452,"hi":3.7452,"n":1,"path":[424.3,408.2,462.1,456.8,479.1,535.0,605.7,619.0,524.4,468.7,424.7,464.5]},"multi_output":{"med":2.6064,"lo":2.6064,"hi":2.6064,"n":1,"path":[424.3,410.5,464.7,460.3,478.8,534.0,598.8,612.3,510.8,456.6,399.8,445.1]}},"RandomForestRegressor":{"one_step":{"med":3.5731,"lo":3.5731,"hi":3.5731,"n":1,"path":[428.0,402.4,449.4,413.6,485.3,532.1,603.2,632.3,516.5,452.6,410.5,433.4]},"multi_step":{"med":5.2746,"lo":5.2746,"hi":5.2746,"n":1,"path":[428.0,411.7,470.5,464.3,488.8,547.7,620.9,635.2,536.4,480.7,435.8,474.4]},"multi_output":{"med":5.9848,"lo":5.9848,"hi":5.9848,"n":1,"path":[428.0,416.6,476.8,472.7,496.4,551.5,625.4,638.2,535.9,482.2,434.5,478.2]}},"MLP":{"one_step":{"med":2.7739,"lo":2.3503,"hi":3.6666,"n":10,"path":[433.1,406.2,435.1,423.1,468.5,520.0,598.2,610.2,498.7,456.4,394.7,425.2]},"multi_step":{"med":4.5075,"lo":2.872,"hi":6.3117,"n":10,"path":[427.2,417.7,469.9,469.0,484.3,570.1,629.7,629.3,530.9,458.1,409.6,452.9]},"multi_output":{"med":4.9359,"lo":4.3827,"hi":6.8486,"n":10,"path":[422.8,409.8,478.9,469.4,486.4,562.5,632.6,640.5,543.0,469.6,409.0,464.5]}},"LSTM":{"one_step":{"med":3.8326,"lo":3.2341,"hi":5.1282,"n":10,"path":[425.8,399.2,453.4,434.4,459.0,510.5,588.9,574.1,520.5,432.2,397.6,433.6]},"multi_step":{"med":13.3943,"lo":13.1636,"hi":13.6735,"n":10,"path":[399.1,410.0,418.2,421.4,418.8,412.3,406.5,404.5,405.9,408.8,411.5,412.8]},"multi_output":{"med":3.6853,"lo":2.9111,"hi":4.8801,"n":10,"path":[412.9,388.7,478.8,463.7,492.5,549.8,628.1,648.8,545.7,468.7,408.8,426.2]}},"LSTMd":{"one_step":{"med":3.9182,"lo":3.3281,"hi":4.6336,"n":10,"path":[430.2,412.1,459.1,417.5,479.1,530.0,591.9,624.9,516.1,451.5,408.6,434.0]},"multi_output":{"med":3.7783,"lo":3.4882,"hi":5.7902,"n":10,"path":[421.2,399.6,476.7,460.2,501.1,530.9,593.9,604.7,516.6,453.1,406.9,465.9]},"multi_step":{"med":4.2076,"lo":3.0669,"hi":5.7262,"n":10,"path":[418.9,406.0,464.1,459.9,481.3,537.3,612.4,626.3,529.6,476.1,430.3,475.8]}}},"mem":{"12":{"med":13.3943,"lo":13.1636,"hi":13.6735,"n":10,"path":[399.1,410.0,418.2,421.4,418.8,412.3,406.5,404.5,405.9,408.8,411.5,412.8],"windows":120},"24":{"med":8.2075,"lo":6.6305,"hi":10.7954,"n":10,"path":[410.7,425.1,444.2,470.9,505.1,531.8,523.1,481.6,435.0,410.6,412.2,422.0],"windows":108},"36":{"med":9.3191,"lo":8.6419,"hi":9.8366,"n":10,"path":[398.8,410.9,427.7,451.0,478.6,495.0,481.2,446.8,415.1,400.4,400.8,407.7],"windows":96}},"noChange":{"med":4.7784,"path":[428,410,474,464,488,540,616,627,531,475,430,473]},"arima":"ARIMA(1,1,0)(0,1,0)[12]","ets":"ETS(M,N,M)","versions":{"statsforecast":"2.1.1","mlforecast":"1.1.0","neuralforecast":"3.4.0","utilsforecast":"0.2.17","sklearn":"1.9.1","lightgbm":"4.7.0","torch":"2.15.0+cpu"}};
+const Y=NX.y,TRUTH=Y.slice(132),MODES=['one_step','multi_step','multi_output'];
+const MODE={one_step:['One step','one step ahead'],multi_step:['Multi-step','multi-step'],multi_output:['Multi-output','multi-output']};
+const ROWS=[
+  {k:'SeasonalNaive',name:'Seasonal naive',sub:'the benchmark: copy last year',fam:'naive'},
+  {k:'AutoARIMA',name:'AutoARIMA',sub:'picked '+NX.arima,fam:'eco'},
+  {k:'AutoETS',name:'AutoETS',sub:'picked '+NX.ets,fam:'eco'},
+  {k:'LinearRegression',name:'Linear regression',sub:'lags 1 to 12, on the differences',fam:'ml'},
+  {k:'RandomForestRegressor',name:'Random forest',sub:'200 trees, same features',fam:'ml'},
+  {k:'MLP',name:'Dense network (MLP)',sub:'2 layers of 64, 12 months in',fam:'dl'},
+  {k:'LSTM',name:'LSTM',sub:'64 units, 12 months in',fam:'dl'},
+  {k:'LSTMd',name:'LSTM, detrended and deseasonalized',sub:'learns the change, scaler off',fam:'dl'}];
+const BYK={};ROWS.forEach(r=>BYK[r.k]=r);
+const S={ord:'fam',sel:['LinearRegression','multi_output'],prev:null,flat:'12',flatPrev:null,nc:false};
+const cellOf=(k,m)=>NX.m[k][m]||null;
+const pc=v=>v.toFixed(1)+'%';
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* ---------- the code behind each cell, as on screen in the video ---------- */
+const SF=m=>`sf = StatsForecast(models=[${m}(season_length=12)], freq="MS")\n`;
+const MLF=m=>`mlf = MLForecast(models=[${m}], freq="MS",\n                 lags=list(range(1, 13)),    # Tx = 12\n                 target_transforms=[Differences([1, 12])])\n`;
+const CV='cross_validation(df=df, h=1, n_windows=12, step_size=1, refit=False)';
+const MLP_=h=>`MLP(h=${h}, input_size=12, hidden_size=64, num_layers=2,\n    max_steps=500, scaler_type="robust")`;
+const LSTM_=(h,rec,tx,sc)=>`LSTM(h=${h}, input_size=${tx||12}, encoder_hidden_size=64,${rec?' recurrent=True,':''}\n     max_steps=500, scaler_type="${sc||'robust'}")`;
+const NF=(model,note)=>`nf = NeuralForecast(models=[${model}], freq="MS")${note?'   # '+note:''}\n`;
+const DIFF='d = df.copy()\nd["y"] = d["y"].diff(1).diff(12)    # this month\'s change, minus the same change a year ago\nd = d.dropna()\n';
+const BACK='# then add the trend and the season back, month by month:\n#   level = change + level[-1] + level[-12] - level[-13]';
+function codeFor(k,m){const fam=BYK[k].fam;
+  if(fam==='naive'||fam==='eco'){const s=SF(k);return m==='one_step'?s+'one_step = sf.'+CV:s+'multi_step = sf.forecast(df=train, h=12)'+(k==='SeasonalNaive'&&m==='multi_output'?'\n# a copy of 1959: the same forecast at every horizon':'');}
+  if(fam==='ml'){const s=MLF(k==='LinearRegression'?'LinearRegression()':'RandomForestRegressor(n_estimators=200)');
+    return m==='one_step'?s+'one_step = mlf.'+CV:m==='multi_step'?s+'multi_step = mlf.fit(train).predict(h=12)    # recursive':s+'multi_output = mlf.fit(train, max_horizon=12).predict(h=12)    # 12 models';}
+  if(k==='MLP')return m==='one_step'?NF(MLP_(1))+'one_step = nf.'+CV.replace('h=1, ','')
+    :m==='multi_step'?NF(MLP_(1),'no switch on the MLP: a loop')+'nf.fit(df=train)\nhistory = train.copy()\nfor month in range(12):\n    nxt = nf.predict(df=history)    # 1 month ahead\n    nxt = nxt.rename(columns={"MLP": "y"})\n    history = pd.concat([history, nxt], ignore_index=True)'
+    :NF(MLP_(12),'Ty = 12, one shot')+'nf.fit(df=train)\nmulti_output = nf.predict()';
+  if(k==='LSTM')return m==='one_step'?NF(LSTM_(1))+'one_step = nf.'+CV.replace('h=1, ','')
+    :m==='multi_step'?NF(LSTM_(12,true),'Ty = 1, fed its own forecasts')+'nf.fit(df=train)\nmulti_step = nf.predict()'
+    :NF(LSTM_(12),'Ty = 12, one shot')+'nf.fit(df=train)\nmulti_output = nf.predict()';
+  return DIFF+NF(LSTM_(m==='one_step'?1:12,m==='multi_step',12,'identity'))+BACK;}
+const HOW={one_step:'Trained once on data to December 1959. Each month of 1960 is then forecast from the real months before it.',
+  multi_step:'A Ty = 1 model, fed its own forecasts 12 times. Nothing after December 1959 is seen.',
+  multi_output:'Ty = 12: the whole year in one shot, from December 1959.'};
+const SAY={'SeasonalNaive|one_step':'It never looks at last month, so it scores the same at every horizon. Every other cell should be read next to this number.',
+  'SeasonalNaive|multi_step':'It never looks at last month, so it scores the same at every horizon. Every other cell should be read next to this number.',
+  'SeasonalNaive|multi_output':'It never looks at last month, so it scores the same at every horizon. Every other cell should be read next to this number.',
+  'AutoETS|multi_step':'Exponential smoothing goes from 4.4 one step ahead to 7.2 for the year.',
+  'AutoARIMA|multi_step':'ARIMA holds up well: 3.5 one step ahead, 4.2 for the year.',
+  'LinearRegression|multi_step':'The loop is inside <code>predict</code>: after each month it writes the forecast into the history and rebuilds the 12 lags from it.',
+  'LinearRegression|multi_output':'<b>The best forecast of the whole year, from the simplest model on the board.</b> <code>max_horizon=12</code> trains 12 separate models. The one for 12 months ahead was fitted on exactly that question; the recursive model only ever learned one month ahead and had to stretch that 12 times.',
+  'RandomForestRegressor|multi_step':'The forest suffers more from its own forecasts than the linear model does.',
+  'RandomForestRegressor|multi_output':'The forest gains nothing from 12 separate models. A likely reason is the data: each of its 12 forests learns from only about 100 rows.',
+  'MLP|one_step':'The best one-step number on the board. It says little about the year.',
+  'MLP|multi_step':'The dense network has no switch for this, so the loop is written by hand: predict a month, add it to the history as if it were real, repeat 12 times.',
+  'MLP|multi_output':'One network with 12 units in its last layer. In MLForecast, multi-output meant 12 separate models: the same idea, built two ways.',
+  'LSTM|multi_step':'<b>Flat. Worse than the benchmark, in every one of the 10 runs.</b> <code>recurrent=True</code> works on the RNN, the GRU and the LSTM: trained to forecast 1 month, then fed its own forecasts. The season is gone. Why, and what fixes it, is in the next section.',
+  'LSTM|multi_output':'The LSTM does well in one shot. But look at the range: train it again with a new seed and the year lands anywhere from 2.9 to 4.9 percent.',
+  'LSTMd|multi_step':'<b>4.2 percent instead of 13.4. Flat no more.</b> The network forecasts the change, and adding back last year\'s months puts the season back. Still just ahead of forecasting no change (4.8), and behind the linear regression.',
+  'LSTMd|one_step':'On the detrended and deseasonalized series the network learns the change. The per-window scaler has to be off (<code>scaler_type="identity"</code>).',
+  'LSTMd|multi_output':'On the detrended and deseasonalized series the network learns the change. The per-window scaler has to be off (<code>scaler_type="identity"</code>).'};
+
+/* ---------- the board ---------- */
+function tintFor(v){const t=clamp((v-2.5)/6,0,1);return t<0.5?hexA(cssv('--good'),0.05+0.24*(1-2*t)):hexA(cssv('--bad'),0.05+0.26*(2*t-1));}
+function ordered(){if(S.ord==='fam')return ROWS;const m=S.ord;return ROWS.slice().sort((a,b)=>{const x=cellOf(a.k,m),y=cellOf(b.k,m);return(x?x.med:1e9)-(y?y.med:1e9);});}
+function renderBoard(){const rows=ordered();
+  let h='<div class="brow head" role="row"><span role="columnheader">Model</span>'+MODES.map(m=>`<span role="columnheader">${MODE[m][0]}</span>`).join('')+'</div>';
+  rows.forEach(r=>{h+=`<div class="brow" role="row" style="--fam:var(--${r.fam})"><div class="bname" role="rowheader"><b>${r.name}</b><small>${r.sub}</small></div>`;
+    MODES.forEach(m=>{const c=cellOf(r.k,m);
+      if(!c){h+='<div class="bcell na" role="cell">not available</div>';return;}
+      const on=S.sel[0]===r.k&&S.sel[1]===m,pv=S.prev&&S.prev[0]===r.k&&S.prev[1]===m,best=r.k==='LinearRegression'&&m==='multi_output';
+      h+=`<button type="button" role="cell" class="bcell${best?' best':''}${pv?' prev':''}" data-r="${r.k}" data-m="${m}" aria-pressed="${on}" style="background:${tintFor(c.med)}" aria-label="${r.name}, ${MODE[m][1]}: ${c.med.toFixed(1)} percent">${c.med.toFixed(1)}${c.n>1?`<small>${c.lo.toFixed(1)} to ${c.hi.toFixed(1)}</small>`:''}</button>`;});
+    h+='</div>';});
+  $('brd').innerHTML=h;
+  $('brd').querySelectorAll('button').forEach(b=>b.onclick=()=>{const n=[b.dataset.r,b.dataset.m];if(n[0]===S.sel[0]&&n[1]===S.sel[1])return;S.prev=S.sel;S.sel=n;render();});
+  pressed(['oFam','oOne','oMs','oMo'],{fam:'oFam',one_step:'oOne',multi_step:'oMs',multi_output:'oMo'}[S.ord]);
+  const first=rows[0],models=ROWS.filter(r=>r.fam!=='naive'&&r.k!=='LSTMd'),os=models.map(r=>cellOf(r.k,'one_step').med);
+  $('ordHint').textContent=S.ord==='fam'?'The benchmark first, then the three packages.':'Best at the top, for '+MODE[S.ord][1]+'.';
+  $('brdNote').innerHTML=S.ord==='fam'?`Read across a row: the same model, three horizons, three different errors. Networks show the middle of 10 runs and the range. The ring marks the best forecast of the whole year.`
+    :S.ord==='one_step'?`One step ahead, every model lands between ${Math.min(...os).toFixed(1)} and ${Math.max(...os).toFixed(1)} percent, far ahead of the benchmark. <b>${first.name}</b> leads. This is the number most tutorials report, and it flatters every model.`
+    :S.ord==='multi_step'?`Fed their own forecasts for the whole year, <b>${first.name.toLowerCase()}</b> leads at ${pc(cellOf(first.k,'multi_step').med)}, and the raw LSTM falls below the benchmark. The order is not the one-step order.`
+    :`The whole year in one shot: <b>${first.name.toLowerCase()}</b> at ${pc(cellOf(first.k,'multi_output').med)}, the best number on the board. The classical models have no multi-output, by design.`;}
+
+/* ---------- the selected forecast ---------- */
+function fcPts(c,m){return m==='one_step'?{ys:c.path,x0:132}:{ys:[Y[131]].concat(c.path),x0:131};}
+function drawMain(){const{c,w,h}=setup($('main')),cur=cellOf(S.sel[0],S.sel[1]),pv=S.prev?cellOf(S.prev[0],S.prev[1]):null,from=108;
+  const all=Y.slice(from).concat(cur.path,pv?pv.path:[]),lo=Math.min(...all),hi=Math.max(...all),pd=(hi-lo)*0.07;
+  const f=frame(c,w,h,{x:[from,143],y:[lo-pd,hi+pd],pad:{l:38,r:10,t:8,b:24},ny:5,xt:airYears(1).filter(t=>t[0]>=from&&t[0]<=143)});
+  c.fillStyle=hexA(cssv('--muted'),0.08);c.fillRect(f.X(131.5),f.y0,f.x1-f.X(131.5),f.y1-f.y0);
+  series(c,f,Y.slice(from,132),cssv('--air'),1.8,{x0:from});series(c,f,Y.slice(131),cssv('--fut'),1.8,{x0:131,dash:[5,4]});
+  if(pv){const p=fcPts(pv,S.prev[1]);series(c,f,p.ys,cssv('--prev'),1.8,{x0:p.x0});}
+  const p=fcPts(cur,S.sel[1]),col=cssv('--fc');series(c,f,p.ys,col,2.2,{x0:p.x0});cur.path.forEach((v,i)=>dot(c,f.X(132+i),f.Y(v),2.6,col));
+  label(c,'1960',f.X(137.5),f.y0+10,cssv('--muted'),{a:'center',b:1});}
+function renderDetail(){const[k,m]=S.sel,r=BYK[k],c=cellOf(k,m);
+  $('fcTitle').innerHTML=`${r.name} <small>${MODE[m][1]}</small>`;
+  $('lgCur').textContent=r.name+', '+MODE[m][1];
+  $('lgPrevWrap').hidden=!S.prev;if(S.prev)$('lgPrev').textContent=BYK[S.prev[0]].name+', '+MODE[S.prev[1]][1]+' ('+pc(cellOf(S.prev[0],S.prev[1]).med)+')';
+  $('fcNote').innerHTML=`<b>${pc(c.med)}</b>`+(c.n>1?`, the middle of 10 runs (${c.lo.toFixed(1)} to ${c.hi.toFixed(1)}); the line is one run from the middle. `:'. ')+HOW[m]+(SAY[k+'|'+m]?' '+SAY[k+'|'+m]:'');
+  $('fcCode').innerHTML=esc(codeFor(k,m));}
+
+/* ---------- the flat LSTM ---------- */
+const FLAT={'12':{t:'12 months of memory',tx:12},'24':{t:'24 months of memory',tx:24},'36':{t:'36 months of memory',tx:36},dd:{t:'Detrended and deseasonalized'}};
+const flatCell=k=>k==='dd'?NX.m.LSTMd.multi_step:NX.mem[k];
+const spread=p=>Math.max(...p)-Math.min(...p);
+function drawFlat(){const{c,w,h}=setup($('flat')),cur=flatCell(S.flat),pv=S.flatPrev?flatCell(S.flatPrev):null,from=120;
+  const all=Y.slice(from).concat(...['12','24','36','dd'].map(k=>flatCell(k).path),NX.noChange.path),lo=Math.min(...all),hi=Math.max(...all),pd=(hi-lo)*0.06;
+  const f=frame(c,w,h,{x:[from,143],y:[lo-pd,hi+pd],pad:{l:38,r:10,t:8,b:24},ny:5,xt:[[120,'Jan 1959'],[126,'Jul'],[132,'Jan 1960'],[138,'Jul']]});
+  c.fillStyle=hexA(cssv('--muted'),0.08);c.fillRect(f.X(131.5),f.y0,f.x1-f.X(131.5),f.y1-f.y0);
+  series(c,f,Y.slice(from,132),cssv('--air'),1.8,{x0:from});series(c,f,Y.slice(131),cssv('--fut'),1.8,{x0:131,dash:[5,4]});
+  if(S.nc)series(c,f,[Y[131]].concat(NX.noChange.path),cssv('--naive'),1.8,{x0:131});
+  if(pv)series(c,f,[Y[131]].concat(pv.path),cssv('--prev'),1.8,{x0:131});
+  const col=cssv('--fc');series(c,f,[Y[131]].concat(cur.path),col,2.4,{x0:131});cur.path.forEach((v,i)=>dot(c,f.X(132+i),f.Y(v),2.6,col));}
+function renderFlat(){const k=S.flat,cur=flatCell(k),m12=NX.mem['12'],m24=NX.mem['24'],m36=NX.mem['36'],dd=NX.m.LSTMd.multi_step,lin=NX.m.LinearRegression.multi_step.med;
+  pressed(['f12','f24','f36','fdd'],'f'+k);$('ncBtn').setAttribute('aria-pressed',String(S.nc));$('lgNcWrap').hidden=!S.nc;
+  $('lgFlatPrevWrap').hidden=!S.flatPrev;if(S.flatPrev)$('lgFlatPrev').textContent='The step before: '+FLAT[S.flatPrev].t.toLowerCase();
+  $('flatSmall').textContent=FLAT[k].t.toLowerCase()+', '+pc(cur.med);
+  $('flatTitle').innerHTML=k==='12'?'Flat: the season is gone':k==='24'?'A longer memory brings the season back':k==='36'?'But memory costs training windows':'Detrend and deseasonalize: flat no more';
+  const tile=(key,lab,v,s)=>`<div class="tile"${key===k?' style="outline:2px solid var(--fc)"':''}><span class="k">${lab}</span><span class="v">${pc(v)}</span><span class="s">${s}</span></div>`;
+  $('flatTiles').innerHTML=tile('12','12 months',m12.med,m12.windows+' training windows')+tile('24','24 months',m24.med,m24.windows+' training windows')+tile('36','36 months',m36.med,m36.windows+' training windows')
+    +tile('dd','Detrended and deseasonalized',dd.med,'12 months, scaler off')+tile('nc','No model: no change',NX.noChange.med,'this month\'s change equals last year\'s');
+  $('flatNote').innerHTML=k==='12'?`<b>${pc(m12.med)}, and flat.</b> The forecast moves about ${Math.round(spread(m12.path)/10)*10} thousand passengers over the year; the real year moves ${spread(TRUTH)}. We have seen a flat forecast before, in Module 7. There, raw numbers jammed the network. Here the numbers are scaled, and the problem is <b>memory length</b>: 12 months (<code>input_size</code>, our Tx). Fed its own forecasts, the network loses the season within a few months.`
+    :k==='24'?`<b>${pc(m24.med)}: the season comes back.</b> With 24 months of memory the network keeps a full year of real data in view for longer. But every extra month of memory costs a training window: ${m12.windows} windows with 12 months, ${m24.windows} with 24.`
+    :k==='36'?`<b>${pc(m36.med)}: no better than 24 months.</b> Only ${m36.windows} training windows are left. With 132 months of data we cannot go much further. With a lot more data, a longer memory is the first thing to try.`
+    :`<b>${pc(dd.med)}. Flat no more.</b> Take away the trend and the season, and let the network learn the change. Adding back last year's months puts the season back. One condition: <code>scaler_type="identity"</code>. NeuralForecast rescales every input window on its own, and a detrended, deseasonalized series hovers around zero, so that rescaling breaks it. <b>One honest note:</b> on the same series, forecasting no change at all scores ${pc(NX.noChange.med)}. The network only just beats it, and the linear regression (${pc(lin)}) still wins.`;
+  $('flatCode').innerHTML=esc(k==='dd'?DIFF+NF(LSTM_(12,true,12,'identity'))+BACK:NF(LSTM_(12,true,FLAT[k].tx),'Tx = '+FLAT[k].tx)+'nf.fit(df=train)\nmulti_step = nf.predict()');
+  drawFlat();}
+
+function render(){renderBoard();renderDetail();drawMain();}
+[['oFam','fam'],['oOne','one_step'],['oMs','multi_step'],['oMo','multi_output']].forEach(([id,v])=>$(id).onclick=()=>{S.ord=v;renderBoard();});
+['12','24','36','dd'].forEach(k=>$('f'+k).onclick=()=>{if(k===S.flat)return;S.flatPrev=S.flat;S.flat=k;renderFlat();});
+$('ncBtn').onclick=()=>{S.nc=!S.nc;renderFlat();};
+const V=NX.versions;
+$('foot').textContent=`Data: Box and Jenkins monthly international airline passengers, 1949 to 1960, in thousands. Every model is fitted on January 1949 to December 1959 and scored on the 12 months of 1960; the errors are mean absolute percentage errors. Nothing is trained in your browser: these are the forecasts measured for the video, with statsforecast ${V.statsforecast}, mlforecast ${V.mlforecast}, neuralforecast ${V.neuralforecast} and utilsforecast ${V.utilsforecast}. The networks were trained 10 times each with different seeds; a cell shows the middle of the 10 errors and their range, and the chart draws one run from the middle. The machine learning models read lags 1 to 12 of the series after Differences([1, 12]): this month's change minus the same change a year earlier. "No change" forecasts that difference as zero. The code shown is shortened from the notebook, where every model and every horizon runs as written.`;
+DRAWS.push(renderBoard,drawMain,drawFlat);
+start();render();renderFlat();
+})();
+</script>
+
+<script src="/Interactive_tools/newsletter-signup.js?v=3" defer></script>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"0e2de75cdba1455c80ef84d688b526f3"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>
