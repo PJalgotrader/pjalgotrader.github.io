@@ -30,55 +30,6 @@
         .phil p:not(.section-label) { margin: 0 0 10px; font-size: 16px; line-height: 1.55; color: var(--ink); }
         .phil p:last-child { margin-bottom: 0; }
 
-        .hand { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 34px; }
-        /* Ledger cards (same system as styles.css): paper faces, each card's colour only as its top rule, top line, art and action bar. */
-        .pc { --c: #D0A63C; --c-ink: var(--c); --dark: var(--ink); position: relative; display: flex; min-width: 0; perspective: 1400px; transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
-        [data-theme="light"] .pc { --c-ink: color-mix(in srgb, var(--c) 60%, #0A1020); }
-        .c1 { --c: #D0A63C; }
-        .c2 { --c: #D0603F; }
-        .c3 { --c: #4FB3A5; }
-        .c4 { --c: #E9E4D4; }
-        [data-theme="light"] .c4 { --c: #1B2A4A; }
-        .c5 { --c: #7DA2E8; }
-        .pc:hover { transform: translateY(-5px); z-index: 2; }
-        .flipper { display: grid; flex: 1; min-width: 0; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.3, 0.9, 0.3, 1); }
-        .flipped .flipper { transform: rotateY(180deg); }
-        .face { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-top: 3px solid var(--c-ink); border-radius: 6px; background: var(--card); color: var(--ink); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-        .back { transform: rotateY(180deg); }
-        .inner { display: flex; flex-direction: column; flex: 1; gap: 7px; min-width: 0; padding: 15px 16px; }
-        .top { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; color: var(--c-ink); }
-        .back .top { white-space: normal; }
-        .back .top span:last-child { display: none; }
-        .pc .name { font-family: var(--serif); font-weight: 800; font-size: 21px; line-height: 1.06; letter-spacing: -0.01em; min-height: 67px; margin: 0; color: var(--dark); }
-        .window { display: flex; align-items: center; justify-content: center; height: 60px; padding: 7px; border-radius: 5px; background: var(--paper-deep); color: var(--c-ink); }
-        .window svg { display: block; width: 100%; height: auto; max-height: 46px; }
-        .ln { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-        .thin { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; opacity: 0.55; }
-        .dash { stroke-dasharray: 3 3; }
-        .solid { fill: currentColor; }
-        .pc .desc { margin: 0; font-size: 13px; line-height: 1.35; font-weight: 500; color: var(--dark); }
-        .pc .backdesc { display: none; }
-        .stats { display: flex; flex-direction: column; margin-top: auto; font-family: var(--mono); font-size: 12px; font-weight: 500; }
-        .sr { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line); }
-        .sr b { font-weight: 600; }
-        .go { appearance: none; border: 1px solid var(--c-ink); cursor: pointer; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; border-radius: 4px; background: transparent; color: var(--c-ink); transition: background-color 0.2s, color 0.2s; font-family: var(--mono); font-weight: 600; font-size: 13px; text-align: center; }
-        .go:hover { background: var(--c-ink); color: var(--card); }
-        .go:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-        .keyt { margin: 0; font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-ink); }
-        .keys { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; flex: 1; }
-        .keys li { font-size: 13px; line-height: 1.3; font-weight: 500; padding: 4px 0; border-top: 1px solid var(--line); color: var(--ink-soft); }
-        .acts { display: flex; gap: 6px; }
-        .acts .go { width: auto; flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; font-size: 12.5px; }
-        .acts .go.course { background: var(--c-ink); color: var(--card); text-decoration: none; }
-        .acts .go.course:hover { background: transparent; color: var(--c-ink); }
-        a.go { text-decoration: none; }
-        .acts .go.long { flex: 1 1 auto; white-space: normal; line-height: 1.25; padding: 6px 10px; }
-        .pc .name a { color: inherit; text-decoration: none; }
-        .pc .name a:hover { color: var(--c-ink); }
-        .pc .name a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-        .phoneonly { display: none; }
-        .spacer { min-height: 44px; }
-
         .row4, .row3 { display: grid; gap: 14px; }
         .row4 { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 34px; }
         .row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 44px; }
@@ -96,13 +47,81 @@
         .watch { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: auto; border-radius: 4px; background: var(--dark); color: #D0A63C; font-family: var(--mono); font-weight: 600; font-size: 13px; text-decoration: none; }
         .watch:focus-visible { outline: 3px solid var(--dark); outline-offset: 3px; }
 
-        @keyframes turn { from { transform: rotateY(90deg); } to { transform: none; } }
-        @media (prefers-reduced-motion: reduce) { .pc, .flipper { transition: none; } .pc.flipped .back { animation: none; } }
-        @media (max-width: 1180px) { .hand { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        /* Course cards (Dec 2026): two wide Ledger cards per row, grouped by row labels; Key areas swaps the picture and text for the list. */
+        .wgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 34px; }
+        .rowlab { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 10px 0 -4px; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); }
+        .rowlab:first-child { margin-top: 0; }
+        .rowlab::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+        .wc { --c: #D0A63C; --c-ink: var(--c); position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 15px 16px 16px; border: 1px solid var(--line); border-top: 3px solid var(--c-ink); border-radius: 6px; background: var(--card); color: var(--ink); transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
+        [data-theme="light"] .wc { --c-ink: color-mix(in srgb, var(--c) 60%, #0A1020); }
+        .wc:hover { transform: translateY(-3px); }
+        .wc.c1 { --c: #D0A63C; } .wc.c2 { --c: #D0603F; } .wc.c3 { --c: #4FB3A5; } .wc.c5 { --c: #7DA2E8; }
+        .wc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--c-ink); }
+        .wc-top .tag { padding: 2px 7px; border-radius: 3px; background: var(--c-ink); color: var(--card); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+        .wc-name { margin: -2px 0 0; font-family: var(--serif); font-weight: 800; font-size: 26px; line-height: 1.06; letter-spacing: -0.01em; color: var(--ink); }
+        .wc-name a { color: inherit; text-decoration: none; }
+        .wc-name a:hover { color: var(--c-ink); }
+        .wc-mid { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); gap: 14px; }
+        .wc-art { position: relative; min-height: 168px; border-radius: 5px; background: var(--paper-deep); color: var(--c-ink); overflow: hidden; transition: opacity 0.3s, transform 0.3s; }
+        .wc-art .art { position: absolute; inset: 6px 6px 30px; width: calc(100% - 12px); height: calc(100% - 36px); }
+        .wc-art .ln { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .wc-art .thin { fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; opacity: 0.55; }
+        .wc-art .grid { stroke: currentColor; stroke-width: 0.6; opacity: 0.16; }
+        .wc-art .dash { stroke-dasharray: 4 4; }
+        .wc-art .solid { fill: currentColor; }
+        .wc-art .fan { fill: currentColor; opacity: 0.1; }
+        .wc-art .bar { fill: currentColor; opacity: 0.2; }
+        .wc-art .draw { stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 2.4s ease-out 0.3s forwards; }
+        .wc-art .late { opacity: 0; animation: fade 0.8s ease-out 2.2s forwards; }
+        @keyframes draw { to { stroke-dashoffset: 0; } }
+        @keyframes fade { to { opacity: 1; } }
+        .chip { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 3px; background: var(--card); border: 1px solid color-mix(in srgb, var(--c-ink) 35%, transparent); color: var(--c-ink); font-family: var(--mono); font-size: 11px; font-weight: 600; white-space: nowrap; }
+        .wc-text { display: flex; flex-direction: column; gap: 10px; min-width: 0; transition: opacity 0.3s, transform 0.3s; }
+        .wc-desc { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+        .wc-inside { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding: 0; list-style: none; }
+        .wc-inside li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
+        .wc-inside i { color: var(--c-ink); font-size: 11px; }
+        .wc-mid .keys { position: absolute; inset: 0; margin: 0; padding: 2px 0 0; list-style: none; columns: 2; column-gap: 22px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.3s, transform 0.3s; }
+        .wc-mid .keys .kt { column-span: all; margin-bottom: 4px; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-ink); }
+        .wc-mid .keys li:not(.kt) { break-inside: avoid; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.3; font-weight: 500; color: var(--ink); }
+        .wc.show-keys .wc-art, .wc.show-keys .wc-text { opacity: 0; transform: scale(0.98); pointer-events: none; }
+        .wc.show-keys .keys { opacity: 1; transform: none; pointer-events: auto; }
+        .wc-meta { display: flex; justify-content: space-between; gap: 8px; padding-top: 7px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+        .wc-meta b { font-weight: 600; color: var(--ink); white-space: nowrap; text-align: right; }
+        .wc .acts { display: flex; gap: 6px; }
+        .wc .go { appearance: none; display: flex; align-items: center; justify-content: center; flex: 1 1 0; min-width: 0; min-height: 42px; padding: 0 8px; border: 1px solid var(--c-ink); border-radius: 4px; background: transparent; color: var(--c-ink); font-family: var(--mono); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+        .wc .go:hover { background: var(--c-ink); color: var(--card); }
+        .wc .go:focus-visible, .wc-name a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+        .wc .go.course { flex-grow: 1.6; background: var(--c-ink); color: var(--card); }
+        .wc .go.course:hover { background: transparent; color: var(--c-ink); }
+        .wc.wide { grid-column: 1 / -1; }
+        .wc.wide .wc-mid { grid-template-columns: minmax(0, 22fr) minmax(0, 78fr); }
+        .wc.wide .wc-mid .keys { columns: 3; }
+        .wc.wide .acts { max-width: 50%; }
+        .wc.wide .wc-art { min-height: 128px; }
+        .wc.wide .wc-inside { margin-top: 2px; }
+        @media (max-width: 1000px) {
+            .wc-mid, .wc.wide .wc-mid { grid-template-columns: 1fr; }
+            .wc-mid .keys, .wc.wide .wc-mid .keys { columns: 1; }
+            .wc.wide .acts { max-width: none; }
+        }
+        @media (max-width: 680px) {
+            .wgrid { grid-template-columns: 1fr; gap: 12px; }
+            .wc { padding: 12px 13px 13px; gap: 9px; }
+            .wc-art { min-height: 150px; }
+            .wc-name { font-size: 22px; }
+            .wc-desc { font-size: 13.5px; }
+            .wc .go { font-size: 12.5px; min-height: 40px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .wc, .wc-art, .wc-text, .wc-mid .keys { transition: none; }
+            .wc-art .draw { animation: none; stroke-dashoffset: 0; }
+            .wc-art .late { animation: none; opacity: 1; }
+        }
+
         @media (max-width: 1000px) {
             .intro { grid-template-columns: 1fr; gap: 18px; }
-            .hand, .row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .hand .pc:last-child { grid-column: 1 / -1; }
+            .row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 640px) {
             .teach-wrap { padding: 78px 16px 0; }
@@ -110,28 +129,6 @@
             .lede { font-size: 15px; }
             .phil p:not(.section-label) { font-size: 15px; line-height: 1.5; }
             .teach-wrap .section-label { font-size: 11.5px; margin-bottom: 9px; padding-bottom: 5px; }
-            .hand { gap: 8px; margin-bottom: 24px; align-items: start; }
-            /* One side at a time, so the longest key-area list can't stretch every card; a turn stands in for the 3D flip. */
-            .flipper, .flipped .flipper, .back { transform: none; transition: none; transform-style: flat; }
-            .pc:not(.flipped) .back, .pc.flipped .front { display: none; }
-            .pc.flipped .back { animation: turn 0.3s ease-out; }
-            .pc { transform: none; }
-            .inner { padding: 9px; gap: 6px; }
-            .top { font-size: 11px; }
-            .tno { display: none; }
-            .pc .name { font-size: 17px; min-height: 54px; }
-            .window { height: 66px; padding: 6px; }
-            .window svg { max-height: 52px; }
-            .front .desc { display: none; }
-            .pc .backdesc { display: block; font-size: 12.5px; }
-            .stats { display: none; }
-            .keys li { font-size: 12.5px; padding: 4px 0; }
-            .go { font-size: 12px; }
-            .acts { flex-direction: column; }
-            .acts .go { min-height: 40px; }
-            .acts .go.long { font-size: 11px; padding: 6px 4px; }
-            .phoneonly { display: flex; }
-            .spacer { display: none; }
             .row4, .row3 { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -16px 24px; padding: 0 16px 6px; }
             .tile { flex: 0 0 82%; scroll-snap-align: center; padding: 14px; }
         }
@@ -207,103 +204,15 @@
 
             <section aria-label="Courses taught">
                 <p class="section-label">&sect; 02 &middot; Courses taught</p>
-                <div class="hand">
-                    <article class="pc c1">
-                        <div class="flipper">
-                            <div class="face front"><div class="inner">
-                                <div class="top"><span class="tno">No. 01</span><span>DATA 5600</span></div>
-                                <h2 class="name"><a href="courses/machine-learning.html">Machine Learning</a></h2>
-                                <div class="window"><svg viewBox="0 0 220 110" aria-hidden="true"><path class="ln" d="M10 96C60 92 92 74 118 52S176 16 212 12"></path><circle class="solid" cx="28" cy="82" r="4.5"></circle><circle class="solid" cx="52" cy="96" r="4.5"></circle><circle class="solid" cx="74" cy="70" r="4.5"></circle><circle class="solid" cx="98" cy="78" r="4.5"></circle><circle class="solid" cx="116" cy="42" r="4.5"></circle><circle class="solid" cx="138" cy="56" r="4.5"></circle><circle class="solid" cx="160" cy="22" r="4.5"></circle><circle class="solid" cx="186" cy="32" r="4.5"></circle><circle class="solid" cx="204" cy="8" r="4.5"></circle></svg></div>
-                                <p class="desc">The foundational course of the Data Analytics track. Real-time coding sessions on Google Colab so concepts get applied, and tested, immediately.</p>
-                                <div class="stats"><div class="sr"><span>Status</span><b>Ongoing</b></div></div>
-                                <div class="acts"><a class="go course" href="courses/machine-learning.html">Course &rarr;</a><button class="go" type="button" data-flip aria-expanded="false">Key areas</button></div>
-                            </div></div>
-                            <div class="face back" inert><div class="inner">
-                                <div class="top"><span>Machine Learning</span><span>DATA 5600</span></div>
-                                <p class="desc backdesc">The foundational course of the Data Analytics track. Real-time coding sessions on Google Colab so concepts get applied, and tested, immediately.</p>
-                                <p class="keyt">Key areas</p>
-                                <ul class="keys"><li>Supervised and unsupervised learning</li><li>Model evaluation and validation</li><li>Feature engineering and selection</li><li>Practical implementation, end to end</li></ul>
-                                <div class="acts"><a class="go course" href="courses/machine-learning.html">Course &rarr;</a><button class="go" type="button" data-flip>&larr; Back</button></div>
-                            </div></div>
-                        </div>
-                    </article>
-                    <article class="pc c2">
-                        <div class="flipper">
-                            <div class="face front"><div class="inner">
-                                <div class="top"><span class="tno">No. 02</span><span>DATA 5610</span></div>
-                                <h2 class="name"><a href="courses/deep-learning.html">Deep Learning</a></h2>
-                                <div class="window"><svg viewBox="0 0 220 110" aria-hidden="true"><path class="thin" d="M30 25L110 15M30 25L110 55M30 25L110 95M30 55L110 15M30 55L110 55M30 55L110 95M30 85L110 15M30 85L110 55M30 85L110 95M110 15L190 40M110 55L190 40M110 95L190 40M110 15L190 70M110 55L190 70M110 95L190 70"></path><circle class="solid" cx="30" cy="25" r="7"></circle><circle class="solid" cx="30" cy="55" r="7"></circle><circle class="solid" cx="30" cy="85" r="7"></circle><circle class="solid" cx="110" cy="15" r="7"></circle><circle class="solid" cx="110" cy="55" r="7"></circle><circle class="solid" cx="110" cy="95" r="7"></circle><circle class="solid" cx="190" cy="40" r="7"></circle><circle class="solid" cx="190" cy="70" r="7"></circle></svg></div>
-                                <p class="desc">From fundamentals to the frontier: modern architectures for vision and sequence modeling, taught with working code.</p>
-                                <div class="stats"><div class="sr"><span>Status</span><b>Ongoing</b></div></div>
-                                <div class="acts"><a class="go course" href="courses/deep-learning.html">Course &rarr;</a><button class="go" type="button" data-flip aria-expanded="false">Key areas</button></div>
-                            </div></div>
-                            <div class="face back" inert><div class="inner">
-                                <div class="top"><span>Deep Learning</span><span>DATA 5610</span></div>
-                                <p class="desc backdesc">From fundamentals to the frontier: modern architectures for vision and sequence modeling, taught with working code.</p>
-                                <p class="keyt">Key areas</p>
-                                <ul class="keys"><li>Deep neural networks (NN, DNN)</li><li>Convolutional networks (CNN, R-CNN, YOLO, FCN)</li><li>Recurrent networks (RNN, LSTM)</li><li>Transformers and attention</li></ul>
-                                <div class="acts"><a class="go course" href="courses/deep-learning.html">Course &rarr;</a><button class="go" type="button" data-flip>&larr; Back</button></div>
-                            </div></div>
-                        </div>
-                    </article>
-                    <article class="pc c3">
-                        <div class="flipper">
-                            <div class="face front"><div class="inner">
-                                <div class="top"><span class="tno">No. 03</span><span>DATA 5630</span></div>
-                                <h2 class="name"><a href="courses/deep-forecasting.html">Deep Forecasting</a></h2>
-                                <div class="window"><svg viewBox="0 0 220 110" aria-hidden="true"><path class="thin dash" d="M128 52L214 12M128 52L214 88"></path><path class="ln" d="M6 82l14-10 12 8 14-16 12 7 14-15 12 6 14-18 12 7 18-9"></path><path class="ln dash" d="M128 52l14-7 12 6 14-11 12 5 14-9 20-4"></path><circle class="solid" cx="128" cy="52" r="4.5"></circle></svg></div>
-                                <p class="desc">Classical time series models meet modern machine learning and deep learning. Launched as a special topic; its success made it a permanent part of the curriculum.</p>
-                                <div class="stats"><div class="sr"><span>Status</span><b>Ongoing</b></div></div>
-                                <div class="acts"><a class="go course long" href="courses/advanced-time-series-forecasting.html">Advanced Time Series Forecasting &rarr;</a></div>
-                                <div class="acts"><a class="go" href="courses/deep-forecasting.html">Original &rarr;</a><button class="go" type="button" data-flip aria-expanded="false">Key areas</button></div>
-                            </div></div>
-                            <div class="face back" inert><div class="inner">
-                                <div class="top"><span>Deep Forecasting: Advanced Time Series</span><span>DATA 5630</span></div>
-                                <p class="desc backdesc">Classical time series models meet modern machine learning and deep learning. Launched as a special topic; its success made it a permanent part of the curriculum.</p>
-                                <p class="keyt">Key areas</p>
-                                <ul class="keys"><li>Time series fundamentals and stationarity</li><li>Exponential smoothing and ARIMA/SARIMA</li><li>Machine learning for time series</li><li>Deep sequence models (RNN/LSTM)</li><li>Prophet, NeuralProphet, and AutoML tools</li><li>Production-ready deployment</li></ul>
-                                <div class="acts"><a class="go course long" href="courses/advanced-time-series-forecasting.html">Advanced Time Series Forecasting &rarr;</a></div>
-                                <div class="acts"><a class="go" href="courses/deep-forecasting.html">Original &rarr;</a><button class="go" type="button" data-flip>&larr; Back</button></div>
-                            </div></div>
-                        </div>
-                    </article>
-                    <article class="pc c5">
-                        <div class="flipper">
-                            <div class="face front"><div class="inner">
-                                <div class="top"><span class="tno">No. 04</span><span>DATA 5650</span></div>
-                                <h2 class="name">Deep Quantitative Trading</h2>
-                                <div class="window"><svg viewBox="0 0 220 110" aria-hidden="true"><path class="ln" d="M26 44V88M56 36V78M86 50V94M116 28V72M146 18V60M176 30V66M200 14V50"></path><rect class="solid" x="18" y="54" width="16" height="24"></rect><rect class="solid" x="48" y="44" width="16" height="24"></rect><rect class="solid" x="78" y="58" width="16" height="26"></rect><rect class="solid" x="108" y="36" width="16" height="28"></rect><rect class="solid" x="138" y="26" width="16" height="24"></rect><rect class="solid" x="168" y="36" width="16" height="22"></rect><rect class="solid" x="192" y="20" width="16" height="22"></rect></svg></div>
-                                <p class="desc">Building trading strategies with machine learning and AI, without fooling yourself. One 100-ETF momentum case study runs from first signal to a paper-trading bot at Interactive Brokers.</p>
-                                <div class="stats"><div class="sr"><span>Status</span><b>Under development</b></div></div>
-                                <button class="go" type="button" data-flip aria-expanded="false">Key areas &rarr;</button>
-                            </div></div>
-                            <div class="face back" inert><div class="inner">
-                                <div class="top"><span>Deep Quantitative Trading</span><span>DATA 5650</span></div>
-                                <p class="desc backdesc">Building trading strategies with machine learning and AI, without fooling yourself. One 100-ETF momentum case study runs from first signal to a paper-trading bot at Interactive Brokers.</p>
-                                <p class="keyt">Key areas</p>
-                                <ul class="keys"><li>Data discipline, costs, and the feasibility gate</li><li>Momentum features, labels, and the IC</li><li>Leak-proof pipelines and boosting</li><li>Deep models vs. gradient boosting</li><li>Backtesting as falsification, sizing, and risk</li><li>Live on an Interactive Brokers paper account</li></ul>
-                                <button class="go" type="button" data-flip>&larr; Back</button>
-                            </div></div>
-                        </div>
-                    </article>
-                    <article class="pc c4">
-                        <div class="flipper">
-                            <div class="face front"><div class="inner">
-                                <div class="top"><span class="tno">No. 05</span><span>USU 1010</span></div>
-                                <h2 class="name">University Connections</h2>
-                                <div class="window"><svg viewBox="0 0 220 110" aria-hidden="true"><circle class="ln" cx="110" cy="55" r="44"></circle><circle class="thin" cx="110" cy="55" r="34"></circle><path class="thin" d="M110 11v9M110 90v9M66 55h9M145 55h9"></path><path class="solid" d="M132 31l-14 31-16-16z"></path><path class="ln" d="M88 79l14-33 16 16z"></path></svg></div>
-                                <p class="desc">Helping freshmen find their footing in college. Teaching this course keeps me close to the challenges new students actually face, and it shapes how I teach everything else.</p>
-                                <div class="stats"><div class="sr"><span>Type</span><b>First-year course</b></div><div class="sr"><span>Taught</span><b>Fall 2023</b></div></div>
-                                <span class="spacer"></span>
-                                <button class="go phoneonly" type="button" data-flip aria-expanded="false">About &rarr;</button>
-                            </div></div>
-                            <div class="face back" inert><div class="inner">
-                                <div class="top"><span>University Connections</span><span>USU 1010</span></div>
-                                <p class="desc backdesc">Helping freshmen find their footing in college. Teaching this course keeps me close to the challenges new students actually face, and it shapes how I teach everything else.</p>
-                                <button class="go phoneonly" type="button" data-flip style="margin-top: auto">&larr; Back</button>
-                            </div></div>
-                        </div>
-                    </article>
+                <div class="wgrid">
+                    <p class="rowlab">Time series forecasting</p>
+                    <article class="wc c3 "><div class="wc-top"><span>Explained visually</span><span class="tag">New</span></div><h2 class="wc-name"><a href="courses/advanced-time-series-forecasting.html">Advanced Time Series Forecasting</a></h2><div class="wc-mid"><div class="wc-art"><svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="late"><path class="fan" d="M236 78 L318 30 L318 132 Z"/><path class="thin dash" d="M236 78L318 30M236 78L318 132"/></g><path class="ln draw" d="M14 150 L40 132 L62 146 L88 117 L110 130 L136 103 L158 114 L184 81 L206 94 L236 78"/><path class="ln dash late" d="M236 78 L258 66 L278 76 L300 56"/><circle class="solid late" cx="236" cy="78" r="5"/><rect class="bar" x="14" y="182" width="292" height="4" rx="2"/><rect class="solid" x="14" y="182" width="150" height="4" rx="2"/><circle class="solid" cx="164" cy="184" r="6"/><g class="late"><circle class="solid" cx="284" cy="150" r="15"/><path d="M279 142 L293 150 L279 158 Z" fill="var(--card)"/></g></svg><span class="chip"><i class="fa-solid fa-play" aria-hidden="true"></i> Short animated videos</span></div><div class="wc-text"><p class="wc-desc">Deep Forecasting rebuilt as short animated videos, one module at a time. Every theory part comes with its slides, every Python part with a notebook you can open in Colab.</p><ul class="wc-inside"><li><i class="fa-solid fa-play" aria-hidden="true"></i>Videos</li><li><i class="fa-solid fa-file-lines" aria-hidden="true"></i>Slides</li><li><i class="fa-solid fa-code" aria-hidden="true"></i>Notebooks</li><li><i class="fa-solid fa-sliders" aria-hidden="true"></i>Tools</li></ul></div><ul class="keys" inert><li class="kt">Key areas</li><li>Time series basics: trend, seasonality, ACF, stationarity</li><li>One-step, multi-step and multi-output forecasts</li><li>The benchmarks every model has to beat</li><li>RNN, LSTM and GRU, theory and Python</li><li>Nixtla: StatsForecast, MLForecast, NeuralForecast</li></ul></div><div class="wc-meta"><span>Modules 1 and 7, plus Nixtla</span><b>More on the way</b></div><div class="acts"><a class="go course" href="courses/advanced-time-series-forecasting.html">Open the course &rarr;</a><button class="go" type="button" data-keys aria-expanded="false">Key areas</button></div></article>
+                    <article class="wc c3 "><div class="wc-top"><span>DATA 5630 &middot; The original</span><span></span></div><h2 class="wc-name"><a href="courses/deep-forecasting.html">Deep Forecasting</a></h2><div class="wc-mid"><div class="wc-art"><svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="grid" d="M0 20H320"/><path class="grid" d="M0 40H320"/><path class="grid" d="M0 60H320"/><path class="grid" d="M0 80H320"/><path class="grid" d="M0 100H320"/><path class="grid" d="M0 120H320"/><path class="grid" d="M0 140H320"/><path class="grid" d="M0 160H320"/><path class="grid" d="M0 180H320"/><path class="grid" d="M20 0V200"/><path class="grid" d="M40 0V200"/><path class="grid" d="M60 0V200"/><path class="grid" d="M80 0V200"/><path class="grid" d="M100 0V200"/><path class="grid" d="M120 0V200"/><path class="grid" d="M140 0V200"/><path class="grid" d="M160 0V200"/><path class="grid" d="M180 0V200"/><path class="grid" d="M200 0V200"/><path class="grid" d="M220 0V200"/><path class="grid" d="M240 0V200"/><path class="grid" d="M260 0V200"/><path class="grid" d="M280 0V200"/><path class="grid" d="M300 0V200"/><path class="fan" d="M236 78 L318 30 L318 132 Z"/><path class="thin dash" d="M236 78L318 30M236 78L318 132"/><path class="ln" d="M14 150 L40 132 L62 146 L88 117 L110 130 L136 103 L158 114 L184 81 L206 94 L236 78"/><path class="ln dash" d="M236 78 L258 66 L278 76 L300 56"/><circle class="solid" cx="236" cy="78" r="5"/></svg><span class="chip"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i> Full-length lectures</span></div><div class="wc-text"><p class="wc-desc">Classical time series models meet modern machine learning and deep learning, in full-length lectures with slides and notebooks for every module. Launched as a special topic; its success made it a permanent part of the curriculum.</p><ul class="wc-inside"><li><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>Lectures</li><li><i class="fa-solid fa-file-lines" aria-hidden="true"></i>Slides</li><li><i class="fa-solid fa-code" aria-hidden="true"></i>Notebooks</li><li><i class="fa-solid fa-sliders" aria-hidden="true"></i>Tools</li></ul></div><ul class="keys" inert><li class="kt">Key areas</li><li>Time series fundamentals and stationarity</li><li>Exponential smoothing and ARIMA/SARIMA</li><li>Machine learning for time series</li><li>Deep sequence models (RNN/LSTM)</li><li>Prophet, NeuralProphet, and AutoML tools</li><li>Production-ready deployment</li></ul></div><div class="wc-meta"><span>Modules 1 to 8</span><b>Ongoing</b></div><div class="acts"><a class="go course" href="courses/deep-forecasting.html">Open the course &rarr;</a><button class="go" type="button" data-keys aria-expanded="false">Key areas</button></div></article>
+                    <p class="rowlab">Machine learning and deep learning</p>
+                    <article class="wc c1 "><div class="wc-top"><span>DATA 5600</span><span></span></div><h2 class="wc-name"><a href="courses/machine-learning.html">Machine Learning</a></h2><div class="wc-mid"><div class="wc-art"><svg class="art" viewBox="0 0 320 200" aria-hidden="true"><g transform="translate(36 32) scale(1.15)"><path class="ln" vector-effect="non-scaling-stroke" d="M10 96C60 92 92 74 118 52S176 16 212 12"></path><circle class="solid" cx="28" cy="82" r="4.5"></circle><circle class="solid" cx="52" cy="96" r="4.5"></circle><circle class="solid" cx="74" cy="70" r="4.5"></circle><circle class="solid" cx="98" cy="78" r="4.5"></circle><circle class="solid" cx="116" cy="42" r="4.5"></circle><circle class="solid" cx="138" cy="56" r="4.5"></circle><circle class="solid" cx="160" cy="22" r="4.5"></circle><circle class="solid" cx="186" cy="32" r="4.5"></circle><circle class="solid" cx="204" cy="8" r="4.5"></circle></g></svg><span class="chip"><i class="fa-solid fa-laptop-code" aria-hidden="true"></i> Live coding in Colab</span></div><div class="wc-text"><p class="wc-desc">The foundational course of the Data Analytics track. Real-time coding sessions on Google Colab so concepts get applied, and tested, immediately.</p><ul class="wc-inside"><li><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>Lectures</li><li><i class="fa-solid fa-file-lines" aria-hidden="true"></i>Slides</li><li><i class="fa-solid fa-code" aria-hidden="true"></i>Notebooks</li><li><i class="fa-solid fa-sliders" aria-hidden="true"></i>Tools</li></ul></div><ul class="keys" inert><li class="kt">Key areas</li><li>Supervised and unsupervised learning</li><li>Model evaluation and validation</li><li>Feature engineering and selection</li><li>Practical implementation, end to end</li></ul></div><div class="wc-meta"><span>Modules 1 to 12, plus SVM</span><b>Ongoing</b></div><div class="acts"><a class="go course" href="courses/machine-learning.html">Open the course &rarr;</a><button class="go" type="button" data-keys aria-expanded="false">Key areas</button></div></article>
+                    <article class="wc c2 "><div class="wc-top"><span>DATA 5610</span><span></span></div><h2 class="wc-name"><a href="courses/deep-learning.html">Deep Learning</a></h2><div class="wc-mid"><div class="wc-art"><svg class="art" viewBox="0 0 320 200" aria-hidden="true"><g transform="translate(50 30) scale(1.0)"><path class="thin" d="M30 25L110 15M30 25L110 55M30 25L110 95M30 55L110 15M30 55L110 55M30 55L110 95M30 85L110 15M30 85L110 55M30 85L110 95M110 15L190 40M110 55L190 40M110 95L190 40M110 15L190 70M110 55L190 70M110 95L190 70"></path><circle class="solid" cx="30" cy="25" r="7"></circle><circle class="solid" cx="30" cy="55" r="7"></circle><circle class="solid" cx="30" cy="85" r="7"></circle><circle class="solid" cx="110" cy="15" r="7"></circle><circle class="solid" cx="110" cy="55" r="7"></circle><circle class="solid" cx="110" cy="95" r="7"></circle><circle class="solid" cx="190" cy="40" r="7"></circle><circle class="solid" cx="190" cy="70" r="7"></circle></g></svg><span class="chip"><i class="fa-solid fa-code" aria-hidden="true"></i> Taught with working code</span></div><div class="wc-text"><p class="wc-desc">From fundamentals to the frontier: modern architectures for vision and sequence modeling, taught with working code.</p><ul class="wc-inside"><li><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>Lectures</li><li><i class="fa-solid fa-file-lines" aria-hidden="true"></i>Slides</li><li><i class="fa-solid fa-code" aria-hidden="true"></i>Notebooks</li><li><i class="fa-solid fa-sliders" aria-hidden="true"></i>Tools</li></ul></div><ul class="keys" inert><li class="kt">Key areas</li><li>Deep neural networks (NN, DNN)</li><li>Convolutional networks (CNN, R-CNN, YOLO, FCN)</li><li>Recurrent networks (RNN, LSTM)</li><li>Transformers and attention</li></ul></div><div class="wc-meta"><span>Modules 1 to 7</span><b>Ongoing</b></div><div class="acts"><a class="go course" href="courses/deep-learning.html">Open the course &rarr;</a><button class="go" type="button" data-keys aria-expanded="false">Key areas</button></div></article>
+                    <p class="rowlab">Quantitative trading</p>
+                    <article class="wc c5 wide"><div class="wc-top"><span>DATA 5650</span><span class="tag">First run Fall 2027</span></div><h2 class="wc-name">Deep Quantitative Trading</h2><div class="wc-mid"><div class="wc-art"><svg class="art" viewBox="0 0 220 110" aria-hidden="true"><g transform="translate(0 4)"><path class="ln" d="M26 44V88M56 36V78M86 50V94M116 28V72M146 18V60M176 30V66M200 14V50"></path><rect class="solid" x="18" y="54" width="16" height="24"></rect><rect class="solid" x="48" y="44" width="16" height="24"></rect><rect class="solid" x="78" y="58" width="16" height="26"></rect><rect class="solid" x="108" y="36" width="16" height="28"></rect><rect class="solid" x="138" y="26" width="16" height="24"></rect><rect class="solid" x="168" y="36" width="16" height="22"></rect><rect class="solid" x="192" y="20" width="16" height="22"></rect></g></svg></div><div class="wc-text"><p class="wc-desc">Building trading strategies with machine learning and AI, without fooling yourself. One 100-ETF momentum case study runs from first signal to a paper-trading bot at Interactive Brokers.</p><ul class="wc-inside"><li><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Case study</li><li><i class="fa-solid fa-code" aria-hidden="true"></i>Notebooks</li><li><i class="fa-solid fa-robot" aria-hidden="true"></i>Paper-trading bot</li></ul></div><ul class="keys" inert><li class="kt">Key areas</li><li>Data discipline, costs, and the feasibility gate</li><li>Momentum features, labels, and the IC</li><li>Leak-proof pipelines and boosting</li><li>Deep models vs. gradient boosting</li><li>Backtesting as falsification, sizing, and risk</li><li>Live on an Interactive Brokers paper account</li></ul></div><div class="wc-meta"><span>Under development</span><b>Fall 2027</b></div><div class="acts"><button class="go" type="button" data-keys aria-expanded="false">Key areas</button></div></article>
                 </div>
             </section>
 
@@ -399,17 +308,16 @@
 
     <script src="script.js?v=6"></script>
     <script>
-    // Course cards flip to show their key areas; the hidden face stays out of the tab order.
-    document.querySelectorAll('[data-flip]').forEach(button => {
+    // Key areas swaps a card's picture and text for its list; the hidden part stays out of the tab order.
+    document.querySelectorAll('[data-keys]').forEach(button => {
         button.addEventListener('click', () => {
-            const card = button.closest('.pc');
-            const flipped = card.classList.toggle('flipped');
-            const front = card.querySelector('.front');
-            const back = card.querySelector('.back');
-            front.inert = flipped;
-            back.inert = !flipped;
-            front.querySelector('[data-flip]').setAttribute('aria-expanded', String(flipped));
-            (flipped ? back : front).querySelector('[data-flip]').focus({ preventScroll: true });
+            const card = button.closest('.wc');
+            const on = card.classList.toggle('show-keys');
+            card.querySelector('.keys').inert = !on;
+            card.querySelector('.wc-art').inert = on;
+            card.querySelector('.wc-text').inert = on;
+            button.setAttribute('aria-expanded', String(on));
+            button.textContent = on ? '\u2190 Back' : 'Key areas';
         });
     });
     </script>
