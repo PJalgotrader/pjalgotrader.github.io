@@ -71,7 +71,8 @@
         .acts .go { width: auto; flex: 1 1 0; min-width: 0; padding: 0 4px; white-space: nowrap; font-size: 12.5px; }
         .acts .go.course { background: var(--c-ink); color: var(--card); text-decoration: none; }
         .acts .go.course:hover { background: transparent; color: var(--c-ink); }
-        .sr a { color: var(--c-ink); text-underline-offset: 3px; }
+        a.go { text-decoration: none; }
+        .acts .go.long { flex: 1 1 auto; white-space: normal; line-height: 1.25; padding: 6px 10px; }
         .pc .name a { color: inherit; text-decoration: none; }
         .pc .name a:hover { color: var(--c-ink); }
         .pc .name a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -128,6 +129,7 @@
             .go { font-size: 12px; }
             .acts { flex-direction: column; }
             .acts .go { min-height: 40px; }
+            .acts .go.long { font-size: 11px; padding: 6px 4px; }
             .phoneonly { display: flex; }
             .spacer { display: none; }
             .row4, .row3 { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; margin: 0 -16px 24px; padding: 0 16px 6px; }
@@ -248,18 +250,20 @@
                         <div class="flipper">
                             <div class="face front"><div class="inner">
                                 <div class="top"><span class="tno">No. 03</span><span>DATA 5630</span></div>
-                                <h2 class="name"><a href="courses/advanced-time-series-forecasting.html">Deep Forecasting</a></h2>
+                                <h2 class="name"><a href="courses/deep-forecasting.html">Deep Forecasting</a></h2>
                                 <div class="window"><svg viewBox="0 0 220 110" aria-hidden="true"><path class="thin dash" d="M128 52L214 12M128 52L214 88"></path><path class="ln" d="M6 82l14-10 12 8 14-16 12 7 14-15 12 6 14-18 12 7 18-9"></path><path class="ln dash" d="M128 52l14-7 12 6 14-11 12 5 14-9 20-4"></path><circle class="solid" cx="128" cy="52" r="4.5"></circle></svg></div>
                                 <p class="desc">Classical time series models meet modern machine learning and deep learning. Launched as a special topic; its success made it a permanent part of the curriculum.</p>
-                                <div class="stats"><div class="sr"><span>Status</span><b>Ongoing</b></div><div class="sr"><span>Original</span><b><a href="courses/deep-forecasting.html">Full lectures &rarr;</a></b></div></div>
-                                <div class="acts"><a class="go course" href="courses/advanced-time-series-forecasting.html">Course &rarr;</a><button class="go" type="button" data-flip aria-expanded="false">Key areas</button></div>
+                                <div class="stats"><div class="sr"><span>Status</span><b>Ongoing</b></div></div>
+                                <div class="acts"><a class="go course long" href="courses/advanced-time-series-forecasting.html">Advanced Time Series Forecasting &rarr;</a></div>
+                                <div class="acts"><a class="go" href="courses/deep-forecasting.html">Original &rarr;</a><button class="go" type="button" data-flip aria-expanded="false">Key areas</button></div>
                             </div></div>
                             <div class="face back" inert><div class="inner">
                                 <div class="top"><span>Deep Forecasting: Advanced Time Series</span><span>DATA 5630</span></div>
                                 <p class="desc backdesc">Classical time series models meet modern machine learning and deep learning. Launched as a special topic; its success made it a permanent part of the curriculum.</p>
                                 <p class="keyt">Key areas</p>
                                 <ul class="keys"><li>Time series fundamentals and stationarity</li><li>Exponential smoothing and ARIMA/SARIMA</li><li>Machine learning for time series</li><li>Deep sequence models (RNN/LSTM)</li><li>Prophet, NeuralProphet, and AutoML tools</li><li>Production-ready deployment</li></ul>
-                                <div class="acts"><a class="go course" href="courses/advanced-time-series-forecasting.html">Course &rarr;</a><button class="go" type="button" data-flip>&larr; Back</button></div>
+                                <div class="acts"><a class="go course long" href="courses/advanced-time-series-forecasting.html">Advanced Time Series Forecasting &rarr;</a></div>
+                                <div class="acts"><a class="go" href="courses/deep-forecasting.html">Original &rarr;</a><button class="go" type="button" data-flip>&larr; Back</button></div>
                             </div></div>
                         </div>
                     </article>
