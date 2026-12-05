@@ -86,6 +86,9 @@ a.it:focus-visible, .nbl a:focus-visible { outline: 2px solid var(--ink); outlin
 .nbl a { padding: 2px 7px; border: 1px solid var(--line); border-radius: 3px; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--ink-soft); text-decoration: none; }
 .nbl a:hover { border-color: var(--c-ink); color: var(--c-ink); }
 .col.tools .it i { color: var(--c-ink); }
+.im.cs { color: var(--c-ink); font-weight: 600; }
+.cw span.it .fa-youtube { color: var(--ink-mute); }
+.mod-body:has(li.vs), .mod-body:has(li[data-slides]) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 
 .mod.soon { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 10px; padding: 15px 14px 15px 4px; border: 1px dashed var(--line); border-radius: 6px; }
 .mods > .mod.soon:last-child { border-bottom: 1px dashed var(--line); }
@@ -112,7 +115,7 @@ a.it:focus-visible, .nbl a:focus-visible { outline: 2px solid var(--ink); outlin
     .ms { font-size: 13px; }
     .mm { grid-column: 2; grid-row: 2; white-space: normal; font-size: 11px; }
     .chev { grid-column: 3; grid-row: 1; }
-    .mod-body { grid-template-columns: 1fr; gap: 0; padding: 0 0 16px 40px; }
+    .mod-body, .mod-body:has(li.vs), .mod-body:has(li[data-slides]) { grid-template-columns: 1fr; gap: 0; padding: 0 0 16px 40px; }
     .mod-body .stack:only-child { max-width: none; }
     .it { font-size: 13.5px; padding: 9px 0; }
     .mod.soon { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 13px 12px 13px 0; }
