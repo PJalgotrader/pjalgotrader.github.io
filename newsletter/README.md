@@ -20,6 +20,8 @@ For each of the 10 items:
 - Save as `XX-descriptive-name.webp` (e.g., `01-anthropic-agents.webp`)
 - If no suitable image exists, use a CSS placeholder (see item 09 in the first issue)
 
+**No plain images.** No item image should be plain text on a white or flat background, a bare logo or a title card. Use the source's og:image only if it is a real picture: a photo, a product screenshot, a chart or a colorful illustration. If it is text only, a logo or mostly empty, first look on the source page for a better figure or screenshot. If there is none, make one with your image model. Generated images: 1200x675, one clear subject tied to the story, calm and uncluttered, rich color on a dark or tinted background (navy, market green and gold suit the site). No words, no logos, no real people, and nothing that could pass for a real photo or a real product screen. Credit it as "Image: generated with <model name>", write alt text that says what it shows, and keep each file under 250 KB.
+
 **File naming:**
 - Use two-digit item numbers: `01`, `02`, ..., `10`
 - Use descriptive kebab-case names
