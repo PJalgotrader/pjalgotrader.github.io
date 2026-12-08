@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>(function(){try{if(localStorage.getItem('pj-theme')!=='dark')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
     <title>Eisenhour | Pedram Jahangiry</title>
-    <meta name="description" content="Eisenhour is a local-first iPhone planner: the Eisenhower matrix, time blocking beside your real calendars, a focus timer with a year-long heatmap, life-area targets and shareable cards. No account, no subscription, no tracking.">
+    <meta name="description" content="Eisenhour is a local-first planner for iPhone, iPad and the web: the Eisenhower matrix, time blocking beside your real calendars, Eisy the hourglass as the focus timer, life-area targets, and Eisenhour Cloud with sync and your own AI assistant through MCP.">
     <meta name="theme-color" content="#0A1020">
     <link rel="canonical" href="https://pedramjahangiry.com/projects/eisenhour.html">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A1020'/%3E%3Cpolyline points='5,23 11,16 15,19 21,9 27,13' fill='none' stroke='%23E8C468' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -48,7 +48,8 @@
                 <div class="detail-hero">
                     <div class="proj-mark"><img src="../images/projects/eisenhour-icon.png" alt="Eisenhour app icon: a clock set into the four quadrants of a matrix" width="256" height="256"></div>
                     <div>
-                        <p class="eyebrow">iPhone app &middot; Version 1.0.9 &middot; On the App Store since September 2026</p>
+                        <!-- LAUNCH CHECK (2026-12): this branch describes Eisenhour 2.0 with Cloud; push only on launch day. -->
+                        <p class="eyebrow">iPhone, iPad and web &middot; Version 2.0 &middot; On the App Store since September 2026</p>
                         <h1>Eisenhour</h1>
                     </div>
                 </div>
@@ -57,7 +58,7 @@
                     <a class="btn btn-primary" href="https://eisenhour.app" target="_blank" rel="noopener noreferrer">Open eisenhour.app <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
                     <a class="btn btn-secondary" href="https://apps.apple.com/app/apple-store/id6806672447?pt=129355168&amp;ct=personalsite&amp;mt=8" target="_blank" rel="noopener noreferrer">Get it on the App Store &#8599;</a>
                 </div>
-                <p class="detail-meta">Version 1.0.9 is live: a shorter task page with a Due box and a Focus box, a Focus tab that shows your time as charts, a week view of seven days side by side, and life areas as tiles with a ring. Since 1.0.7 you can type &ldquo;dentist tomorrow 3pm&rdquo; and the task gets its hour, and bring your Apple Reminders into the Inbox. You can still try all of Pro free for 7 days, with nothing to cancel. Pro is a one-time $19.99.</p>
+                <p class="detail-meta">Version 2.0 is live: Eisy the hourglass, Eisenhour Cloud on iPhone, iPad and the web, and your own AI assistant through MCP. Pro is a one-time $19.99; Cloud is $5.99 a month or $29.99 a year.</p>
                 <ul class="detail-links">
                     <li><a href="https://eisenhour.app" target="_blank" rel="noopener noreferrer">eisenhour.app &#8599;</a></li>
                     <li><a href="https://eisenhour.app/guides" target="_blank" rel="noopener noreferrer">Step-by-step guides &#8599;</a></li>
@@ -74,13 +75,13 @@
                 <p class="section-label">Watch it first</p>
                 <div class="content-grid cols-2">
                     <div class="content-card">
-                        <p class="card-label">A 42-second tour</p>
+                        <p class="card-label">A 39-second tour</p>
                         <h3>See the whole app move</h3>
                         <p>
-                            The tour walks the Matrix, Calendar, Focus, Areas and My cards with an invented
-                            person&rsquo;s data. The site behind it also has eight step-by-step guides with real
-                            screenshots, from sorting your first task to sharing a business card, and a public
-                            board where anyone can post an idea or a bug.
+                            The tour walks the matrix with Eisy, a task with steps inside steps, the calendar, a focus
+                            session with Eisy as the clock, and life areas, with an invented person&rsquo;s data. The site
+                            behind it also has step-by-step guides with real screenshots, and a public board where anyone
+                            can post an idea or a bug.
                         </p>
                         <p>
                             <a class="btn btn-primary" style="color:var(--paper)" href="https://eisenhour.app" target="_blank" rel="noopener noreferrer">Watch the tour on eisenhour.app <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
@@ -89,7 +90,7 @@
                     <div class="shots" style="grid-template-columns:1fr;max-width:17rem;margin:0 auto">
                         <figure>
                             <a href="https://eisenhour.app" target="_blank" rel="noopener noreferrer" aria-label="Watch the Eisenhour tour on eisenhour.app">
-                                <img src="../images/projects/eisenhour-tour.webp" alt="The Eisenhour matrix as four tiles, Do, Schedule, Delegate and Someday, with today's blocks beneath" width="1080" height="2346" loading="lazy">
+                                <img src="../images/projects/eisenhour-tour.webp" alt="The Eisenhour matrix as four tiles, Do, Schedule, Delegate and Someday, with Eisy and today's blocks" width="1080" height="2346" loading="lazy">
                             </a>
                             <figcaption><strong>Tap to watch</strong>The tour plays on <a style="color:var(--green)" href="https://eisenhour.app" target="_blank" rel="noopener noreferrer">eisenhour.app</a>.</figcaption>
                         </figure>
@@ -110,31 +111,33 @@
                             one of four quadrants: do it now, schedule it, delegate it, or question it. Then the
                             app does what matrix apps never do: it gives the decision a place on your day, in
                             fifteen-minute blocks, beside the Google, work and iCloud calendars already on your phone.
-                            Since 1.0.7 you can type a task the way you would say it: &ldquo;dentist tomorrow
-                            3pm&rdquo; gets an hour tomorrow at 3. And your open Apple Reminders come into the Inbox
-                            in one step, with nothing in Reminders changed.
+                            You can type a task the way you would say it: &ldquo;dentist tomorrow
+                            3pm&rdquo; gets an hour tomorrow at 3, and a task can hold steps inside steps, three levels deep.
+                            Your open Apple Reminders come into the Inbox in one step, with nothing in Reminders changed.
                         </p>
                         <p>
-                            A focus timer logs every session and rings on a locked phone; a year-long heatmap shows
+                            Eisy, the hourglass mascot, is the focus timer: her sand runs with the session, which also counts down on the Lock Screen; a year-long heatmap shows
                             where the hours went. Life areas carry weekly targets and streaks, so work stops quietly
                             winning. And a business card you can share as an image or a PDF with tappable links.
                         </p>
                     </div>
                     <div class="content-card">
                         <p class="card-label">The stance</p>
-                        <h3>Yours alone</h3>
+                        <h3>Local first, cloud by choice</h3>
                         <p>
-                            Local-first by design. Everything lives in a database on the phone and rides the normal
-                            iCloud backup. No account, no server, no analytics. The App Store privacy label reads
-                            &ldquo;Data Not Collected&rdquo; because there is nothing to collect.
+                            Local-first by design. Free and Pro keep everything in a database on the device, ride the normal
+                            iCloud backup, and need no account; there are no analytics. Eisenhour Cloud is the opt-in:
+                            sign in with Apple or Google, and your plan stays in step on iPhone, iPad and the web, and the AI
+                            assistant you already use can read it and propose changes through the Eisenhour MCP server, applied only
+                            when you say so.
                         </p>
                         <p>
                             The method is free forever. One purchase, Eisenhour Pro, unlocks planning any day,
                             unlimited areas and cards, the full year of focus history, reports, export and import,
-                            copying a block out to a real calendar, and the dark theme. No subscription.
-                            New users can try all of Pro free for seven days first, with nothing to cancel. Guides and a public feedback board live on <a href="https://eisenhour.app" target="_blank" rel="noopener noreferrer">eisenhour.app</a>.
+                            copying a block out to a real calendar, and the dark theme. No subscription for Pro; Cloud is the
+                            subscription and includes Pro while it runs. New users can try all of Pro free for seven days first, with nothing to cancel. Guides and a public feedback board live on <a href="https://eisenhour.app" target="_blank" rel="noopener noreferrer">eisenhour.app</a>.
                         </p>
-                        <p class="detail-meta">Expo &middot; React Native &middot; TypeScript &middot; SQLite on device &middot; EventKit &middot; StoreKit &middot; site on Cloudflare</p>
+                        <p class="detail-meta">Expo &middot; React Native &middot; TypeScript &middot; SQLite on device &middot; Reanimated and SVG for Eisy &middot; WidgetKit &middot; EventKit &middot; StoreKit &middot; Supabase &middot; an MCP server on Cloudflare Workers</p>
                     </div>
                 </div>
             </div>
@@ -145,19 +148,19 @@
                 <p class="section-label">&sect; 02 &middot; Screens, from the shipping app</p>
                 <div class="shots phones">
                     <figure>
-                        <img src="../images/projects/eisenhour-matrix.webp" alt="The matrix: four quadrants with counts, above a quick-add field and today's blocks" width="1080" height="2346" loading="lazy">
+                        <img src="../images/projects/eisenhour-matrix.webp" alt="The matrix: Eisy the hourglass in the top row, four quadrants with counts, and today's blocks" width="1080" height="2347" loading="lazy">
                         <figcaption><strong>The matrix</strong>Capture in seconds, triage later. The inbox holds what you have not decided about yet.</figcaption>
                     </figure>
                     <figure>
-                        <img src="../images/projects/eisenhour-calendar.webp" alt="The three-day view with Eisenhour blocks and calendar events side by side" width="1080" height="2346" loading="lazy">
+                        <img src="../images/projects/eisenhour-calendar.webp" alt="The month view of the calendar with Eisy at the top and each day's blocks" width="1080" height="2347" loading="lazy">
                         <figcaption><strong>The calendar</strong>Your blocks beside the events already on your phone. Day, three-day, week and month views.</figcaption>
                     </figure>
                     <figure>
-                        <img src="../images/projects/eisenhour-focus.webp" alt="The focus timer, a rounded square face reading 25:00, above the length picker and heatmap" width="1080" height="2346" loading="lazy">
-                        <figcaption><strong>Focus</strong>10, 25, 60 minutes or your own length. Five chimes, a lock-screen alarm, and a heatmap of the year.</figcaption>
+                        <img src="../images/projects/eisenhour-focus.webp" alt="A focus session running: Eisy the hourglass large with her sand falling, 24:49 left, the area Work" width="1080" height="2347" loading="lazy">
+                        <figcaption><strong>Focus</strong>Eisy is the clock: her sand runs with the session. A Lock Screen countdown, five chimes, and a heatmap of the year.</figcaption>
                     </figure>
                     <figure>
-                        <img src="../images/projects/eisenhour-areas.webp" alt="Life areas with weekly targets, progress bars and streaks" width="1080" height="2346" loading="lazy">
+                        <img src="../images/projects/eisenhour-areas.webp" alt="Life areas as tiles with rings toward weekly targets and streaks, Eisy at the top" width="1080" height="2347" loading="lazy">
                         <figcaption><strong>Areas</strong>A weekly target per part of your life, with progress and streaks.</figcaption>
                     </figure>
                     <figure>
@@ -165,7 +168,7 @@
                         <figcaption><strong>Cards</strong>Your details in a shape you can hand to someone: image, or PDF with tappable links.</figcaption>
                     </figure>
                     <figure>
-                        <img src="../images/projects/eisenhour-matrix-dark.webp" alt="The matrix in the navy dark theme" width="1080" height="2346" loading="lazy">
+                        <img src="../images/projects/eisenhour-matrix-dark.webp" alt="The matrix in the navy dark theme, with Eisy" width="1080" height="2347" loading="lazy">
                         <figcaption><strong>Dark theme</strong>Navy for the evenings, the same one the icon wears. Part of Pro.</figcaption>
                     </figure>
                 </div>
@@ -194,11 +197,11 @@
                         task, a status filter on the matrix, a way to delete logged time, and a set of Merge and
                         emoji fixes found in a full review of the code. Version 1.0.5, in November, finished that
                         review&rsquo;s list: calendar copies that retry and keep up, Restore on a new phone, and imports
-                        that cope with a hand-edited file. Version 1.0.6, on 7 November, brought a new design on every screen, a Done filter on the matrix and a shared matrix that follows the filters. Version 1.0.7, on 18 November, added quick add in plain words, a one-way import from Apple Reminders, repeats every few days or weeks, and a move to the newest Expo SDK. Version 1.0.9, on 6 December, shortened the task page to one card, redrew the Focus tab around one card and charts, drew the week as seven columns without the hour grid and turned life areas into ring tiles. The product site,
+                        that cope with a hand-edited file. Version 1.0.6, on 7 November, brought a new design on every screen, a Done filter on the matrix and a shared matrix that follows the filters. Version 1.0.7, on 18 November, added quick add in plain words, a one-way import from Apple Reminders, repeats every few days or weeks, and a move to the newest Expo SDK. Version 1.0.9, on 6 December, shortened the task page to one card, redrew the Focus tab around one card and charts, drew the week as seven columns without the hour grid and turned life areas into ring tiles. Version 2.0 is the second chapter: Eisy, a mascot drawn and animated entirely in code (a small physics simulation keeps her sand level as she moves), Eisenhour Cloud on Supabase with row-level security, a web app built from the same code base, a real iPad layout, a Home Screen widget, and an MCP server on a Cloudflare Worker so an assistant such as Claude can read the plan and propose changes that the phone applies. The product site,
                         <a href="https://eisenhour.app" target="_blank" rel="noopener noreferrer">eisenhour.app</a>,
                         is a static site on Cloudflare in the app&rsquo;s own palette. It has a running
                         <a href="https://eisenhour.app/whats-new" target="_blank" rel="noopener noreferrer">What&rsquo;s new</a>
-                        page, a 42-second tour, eight
+                        page, a 39-second tour, eight
                         <a href="https://eisenhour.app/guides" target="_blank" rel="noopener noreferrer">step-by-step guides</a>,
                         a public <a href="https://eisenhour.app/feedback" target="_blank" rel="noopener noreferrer">feedback board</a>
                         on a small Worker, and a roadmap shaped by seven thousand App Store reviews of planner apps.
