@@ -195,6 +195,9 @@ input[type=range]{accent-color:var(--air)}
 .eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
 .eq b{font-weight:600}
 @media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+.key.wide{grid-column:1/-1}
+.watch a.nb::before{display:none}
+.key.wide p{max-width:110ch}
 /* Layout: three switches, then the four stacked rows beside one season up close, then the two series side by side. */
 .controls.c3{grid-template-columns:repeat(3, minmax(0,1fr))}
 .bench.wide{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
@@ -214,7 +217,7 @@ input[type=range]{accent-color:var(--air)}
       <div class="eyebrow">Module 1 · Demystifying Time Series Data and Modeling</div>
       <h1>Take a Series Apart</h1>
       <p class="lede">Decomposition breaks a series into parts, so you can look at each one alone: the <b>trend</b>, the <b>seasonality</b>, and the <b>remainder</b>. Do it for the airline passengers and for the Apple stock price, and you see why one of them is easy to forecast and the other is not.</p>
-      <p class="watch">Explained in <a href="https://youtu.be/W0-jVcG94ws" target="_blank" rel="noopener">Part 1: time series basics</a></p>
+      <p class="watch"><span>Explained in <a href="https://youtu.be/W0-jVcG94ws" target="_blank" rel="noopener">Module 1, Part 1: time series basics</a></span><a href="https://youtu.be/wc0hSW5wao4" target="_blank" rel="noopener">Module 2, Part 7: the same in Python</a><a class="nb" href="https://github.com/PJalgotrader/advanced-timeseries-forecasting/blob/main/02-toolbox-and-python-setup/01_time_series_basics_nixtla.ipynb" target="_blank" rel="noopener">The notebook</a></p>
     </div>
     <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
       <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
@@ -298,6 +301,7 @@ input[type=range]{accent-color:var(--air)}
     <div class="panel key"><h3>2 · Additive or multiplicative?</h3><p>If the seasonal swings stay the same size as the series grows, add the parts. If they grow with the level, multiply them. With the airline, the additive remainder swings more in the later years. That is the sign: July is not 64 thousand above the trend, it is 23 percent above it.</p></div>
     <div class="panel key"><h3>3 · How the trend row is made</h3><p>Each point of the trend is the average of one full season around it: 6 months on each side for the airline. Averaging a whole season cancels the season. It is also why the trend has no value in the first and the last half season.</p></div>
     <div class="panel key"><h3>4 · A series lives in its order</h3><p>Press Shuffled. The numbers are the same, but the trend goes flat and the season disappears. A time series carries its information in the order of its values, like the words of a sentence. Next: how strongly is each value tied to the ones before it? See <a href="/Interactive_tools/m1_basics/acf-pacf-visualization.html">ACF and PACF, bar by bar</a>.</p></div>
+    <div class="panel key wide"><h3>5 · A season that grows, in Python</h3><p>Module 2 splits the airline passengers with <b>MSTL</b>, which lets the season change over the years. July is 41 thousand above the trend in 1949 and 99 thousand above it in 1960. The classical decomposition here keeps one July for every year, +64. Multiplying the parts says the same thing another way: the July effect grows with the level.</p></div>
   </section>
 
   <footer>Data: Box and Jenkins monthly international airline passengers, January 1949 to December 1960, in thousands; and the Apple closing price, adjusted for splits and dividends, for the 501 trading days of 2022 and 2023. Method: the classical decomposition. The trend is a centered moving average over one season, the seasonal effect is the average distance from the trend at each position in the season, and the remainder is what is left. The share explained by the season is 1 minus the variance of the remainder over the variance of season plus remainder. Everything is computed in your browser. Explained in Deep Forecasting, Module 1.</footer>

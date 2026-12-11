@@ -195,6 +195,9 @@ input[type=range]{accent-color:var(--air)}
 .eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
 .eq b{font-weight:600}
 @media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+.key.wide{grid-column:1/-1}
+.watch a.nb::before{display:none}
+.key.wide p{max-width:110ch}
 /* Layout: the strategy switch and the block diagram, then the same thing with numbers on 1960, then the table of who can do what. */
 .controls.c4{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr)}
 .plot.blocks{height:210px}
@@ -216,7 +219,7 @@ input[type=range]{accent-color:var(--air)}
       <div class="eyebrow">Module 1 · Demystifying Time Series Data and Modeling</div>
       <h1>One Step, Multi-Step, Multi-Output</h1>
       <p class="lede">Before you pick a model, name the horizon. <b>Tx values in, Ty values out, h steps ahead.</b> One step ahead uses real data at every step. Multi-step feeds its own forecasts back in. Multi-output forecasts the whole horizon in one shot. Step through all three, first as blocks, then with numbers.</p>
-      <p class="watch">Explained in <a href="https://youtu.be/VVd1EK2X7Kc" target="_blank" rel="noopener">Part 2: forecasting strategies</a></p>
+      <p class="watch"><span>Explained in <a href="https://youtu.be/VVd1EK2X7Kc" target="_blank" rel="noopener">Module 1, Part 2: forecasting strategies</a></span><a href="https://youtu.be/w9d9c7GiCCw" target="_blank" rel="noopener">Module 2, Part 8: benchmarks in Python</a><a class="nb" href="https://github.com/PJalgotrader/advanced-timeseries-forecasting/blob/main/02-toolbox-and-python-setup/02_benchmarks_and_scoring.ipynb" target="_blank" rel="noopener">The notebook</a></p>
     </div>
     <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
       <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>

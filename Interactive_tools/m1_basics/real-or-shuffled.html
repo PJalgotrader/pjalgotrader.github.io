@@ -195,6 +195,9 @@ input[type=range]{accent-color:var(--air)}
 .eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
 .eq b{font-weight:600}
 @media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+.key.wide{grid-column:1/-1}
+.watch a.nb::before{display:none}
+.key.wide p{max-width:110ch}
 /* Layout: the six charts, how the fakes are made, lines on a fake, the memory test, the scoreboard of 14 tests, the win rate. */
 .gamebar{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:14px 18px}
 .gamebar .score{font-family:var(--f-mono); font-size:13px; color:var(--muted)}

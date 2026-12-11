@@ -195,6 +195,9 @@ input[type=range]{accent-color:var(--air)}
 .eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
 .eq b{font-weight:600}
 @media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+.key.wide{grid-column:1/-1}
+.watch a.nb::before{display:none}
+.key.wide p{max-width:110ch}
 /* The Nixtla board: three packages in the film's family colours (classical teal, machine learning gold, deep learning purple). */
 :root{ --eco:var(--trend); --ml:var(--lag1); --dl:var(--season) }
 .c-eco{color:var(--eco)} .c-ml{color:var(--ml)} .c-dl{color:var(--dl)}
