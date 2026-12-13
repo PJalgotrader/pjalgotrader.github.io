@@ -494,7 +494,7 @@ function drawBell(){const{c,w,h}=setup($('bell')),R=xr(),top=ytop(),col=curveCol
   S.x.forEach((x,i)=>{if(x<R[0]||x>R[1])return;const X=f.X(x),Y=f.Y(pdf(x,S.mu,S.sg));
     path(c,[[X,f.y1],[X,Y]],lik,S.view==='wide'?1.4:2);dot(c,X,Y,S.view==='wide'?2.6:3.6,lik);});
   S.x.forEach(x=>{if(x<R[0]||x>R[1])return;dot(c,f.X(x),f.y1,S.view==='wide'?4:5.5,cssv('--obs'),cssv('--ring'));});
-  if(S.view==='wide'){const lo=Math.min(...S.x);label(c,'the five numbers →',f.X(lo)-12,f.y1-11,ink,{a:'right',z:11});}}
+}
 function bellDrag(){const cv=$('bell');let on=false;
   const at=e=>{if(!FB)return;const r=cv.getBoundingClientRect(),R=xr(),x=R[0]+(R[1]-R[0])*(e.clientX-r.left-FB.x0)/FB.pw;S.mu=clamp(Math.round(x*100)/100,1,13);render();};
   cv.addEventListener('pointerdown',e=>{on=true;stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}at(e);});
@@ -587,7 +587,7 @@ function drawErr(e){const{c,w,h}=setup($('err')),sig=cssv('--sig'),fill=cssv('--
   const ys=f.Y(pdf(S.es,0,S.es));path(c,[[f.X(0),ys],[f.X(Math.min(S.es,lim)),ys]],sig,2.2);label(c,'σ = '+S.es.toFixed(1),f.X(Math.min(S.es,lim))+7,ys,sig,{b:1,mono:1,z:12});
   label(c,'error: the month minus the level before it, in thousands',f.x0+f.pw/2,h-8,cssv('--muted'),{a:'center'});}
 function drawPa(){const{c,w,h}=setup($('pa')),lik=cssv('--lik'),sig=cssv('--sig'),mut=cssv('--muted'),half=(h-26)/2,cur=sse(errs(S.al)),curL=-0.5*N*(Math.log(TAU*cur/N)+1);
-  const xt=[0.2,0.4,0.6,0.8,1].map(v=>[v,'α = '+(v===1?'1':String(v))]);
+  const xt=[0.2,0.4,0.6,0.8,1].map(v=>[v,v===0.2?'α = 0.2':String(v)]);
   const ls=GRID.map(g=>g.l),lo=Math.min(...ls),hi=Math.max(...ls),f1=frame(c,w,h,{x:[0.05,1],y:[lo-(hi-lo)*0.08,hi+(hi-lo)*0.16],pad:{l:62,r:14,t:22,b:h-22-half+16},ny:3,yf:fTick});
   path(c,GRID.map(g=>[f1.X(g.a),f1.Y(g.l)]),lik,2.2);label(c,'log likelihood: higher is better',f1.x0+4,f1.y0-11,lik,{b:1,z:11.5});
   const ss=GRID.map(g=>g.s),slo=Math.min(...ss),shi=Math.max(...ss),f2=frame(c,w,h,{x:[0.05,1],y:[slo-(shi-slo)*0.16,shi+(shi-slo)*0.08],pad:{l:62,r:14,t:half+34,b:26},ny:3,yf:v=>comma(v/1000)+'k',xt});
