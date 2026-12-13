@@ -195,6 +195,9 @@ input[type=range]{accent-color:var(--air)}
 .eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
 .eq b{font-weight:600}
 @media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+.key.wide{grid-column:1/-1}
+.watch a.nb::before{display:none}
+.key.wide p{max-width:110ch}
 /* Layout: one slider, the two series side by side with their futures, then differencing by hand and on the Apple price. */
 .controls.c2{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 .plot.ser{height:clamp(230px, 24vw, 280px)}
@@ -227,7 +230,7 @@ input[type=range]{accent-color:var(--air)}
       <div class="eyebrow">Module 1 · Demystifying Time Series Data and Modeling</div>
       <h1>Stationary or Not?</h1>
       <p class="lede">A series is stationary when its statistical properties do not depend on time. Here are <b>two series driven by the same shocks</b>. One is pulled back to its level, the other never is. Compare their halves, look at their futures, and then use the simplest fix there is: <b>differencing</b>.</p>
-      <p class="watch">Explained in <a href="https://youtu.be/W0-jVcG94ws" target="_blank" rel="noopener">Part 1: time series basics</a></p>
+      <p class="watch"><span>Explained in <a href="https://youtu.be/W0-jVcG94ws" target="_blank" rel="noopener">Module 1, Part 1: time series basics</a></span><a href="https://youtu.be/wc0hSW5wao4" target="_blank" rel="noopener">Module 2, Part 7: the same in Python</a><a class="nb" href="https://github.com/PJalgotrader/advanced-timeseries-forecasting/blob/main/02-toolbox-and-python-setup/01_time_series_basics_nixtla.ipynb" target="_blank" rel="noopener">The notebook</a></p>
     </div>
     <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
       <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
@@ -324,6 +327,7 @@ input[type=range]{accent-color:var(--air)}
     <div class="panel key"><h3>2 · Stationary does not mean predictable</h3><p>Far ahead, the best forecast of A is simply its average. What stationarity buys you is that the uncertainty stops growing: the band of futures is about as wide after 100 steps as after 10. For B it keeps widening, with no limit.</p></div>
     <div class="panel key"><h3>3 · What differencing does, and does not do</h3><p>It removes a level that moves. It does not make the series easier to forecast: going from prices to daily changes leaves you with something very close to noise. See its bars in <a href="/Interactive_tools/m1_basics/acf-pacf-visualization.html">ACF and PACF, bar by bar</a>.</p></div>
     <div class="panel key"><h3>4 · Do not difference more than you need</h3><p>Each extra round adds noise. For Apple the daily change has a spread of 2.18 dollars. Difference it again and the spread is 3.15. One round was enough. And B itself is a random walk: more on that in <a href="/Interactive_tools/random-walk-teaching-tool.html">The market random walk</a>.</p></div>
+    <div class="panel key wide"><h3>5 · The same check in Python</h3><p>Module 2 runs the <b>Augmented Dickey-Fuller test</b> on the airline passengers. Its starting assumption is that the series wanders, so a small p-value is the evidence against that. The passengers score 0.99. After one difference, 0.054: the season is still in there. After the log, a difference of 12 and a difference of 1, 0.0002. The Apple price scores 0.90, its daily change 0.0000. The test says nothing about swings that grow, so look at the chart too.</p></div>
   </section>
 
   <footer>Series A and B are made up: 1,000 steps each, from the same 1,000 random shocks with a spread of 1. A keeps a share of its previous value and adds the shock; B keeps all of it. With the slider at 0.60 they are the two series of the video, and their futures are the video's 2,000 simulated paths; move the slider or press the button and new futures are simulated in your browser, so the widths change a little. Spread means standard deviation. The Apple data is the closing price, adjusted for splits and dividends, on 1,509 trading days from January 2, 2018 to December 29, 2023. This page replaces an earlier Stationarity Visualizer. Explained in Deep Forecasting, Module 1.</footer>

@@ -195,6 +195,9 @@ input[type=range]{accent-color:var(--air)}
 .eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
 .eq b{font-weight:600}
 @media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+.key.wide{grid-column:1/-1}
+.watch a.nb::before{display:none}
+.key.wide p{max-width:110ch}
 /* Layout: series, lag and order; one bar being built (table and scatter) beside the two bar charts; then the PACF by hand. */
 .controls.c3{grid-template-columns:minmax(0,1.25fr) minmax(0,1.2fr) minmax(0,1fr)}
 .bench.acf{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
@@ -224,7 +227,7 @@ input[type=range]{accent-color:var(--air)}
       <div class="eyebrow">Module 1 · Demystifying Time Series Data and Modeling</div>
       <h1>ACF and PACF, Bar by Bar</h1>
       <p class="lede">Autocorrelation is the correlation of a series with a shifted copy of itself. <b>Pick a lag</b>, and watch one bar being made: the column pushed down, the pairs on a scatter plot, the number. Then see what the PACF keeps: only the <b>direct</b> links.</p>
-      <p class="watch">Explained in <a href="https://youtu.be/W0-jVcG94ws" target="_blank" rel="noopener">Part 1: time series basics</a></p>
+      <p class="watch"><span>Explained in <a href="https://youtu.be/W0-jVcG94ws" target="_blank" rel="noopener">Module 1, Part 1: time series basics</a></span><a href="https://youtu.be/wc0hSW5wao4" target="_blank" rel="noopener">Module 2, Part 7: the same in Python</a><a class="nb" href="https://github.com/PJalgotrader/advanced-timeseries-forecasting/blob/main/02-toolbox-and-python-setup/01_time_series_basics_nixtla.ipynb" target="_blank" rel="noopener">The notebook</a></p>
     </div>
     <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
       <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>

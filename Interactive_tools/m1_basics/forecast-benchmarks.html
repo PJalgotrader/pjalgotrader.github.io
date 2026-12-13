@@ -195,6 +195,9 @@ input[type=range]{accent-color:var(--air)}
 .eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
 .eq b{font-weight:600}
 @media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+.key.wide{grid-column:1/-1}
+.watch a.nb::before{display:none}
+.key.wide p{max-width:110ch}
 /* Layout: series, horizon and test year; the chart beside the scoreboard; then the naive forecast further and further ahead. */
 .controls.c3{grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr)}
 .bench.wide{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
@@ -224,7 +227,7 @@ input[type=range]{accent-color:var(--air)}
       <div class="eyebrow">Module 1 · Demystifying Time Series Data and Modeling</div>
       <h1>Beat the Benchmark</h1>
       <p class="lede">You cannot report an error in a vacuum. 6 percent: is that good? It depends on what a forecast that <b>costs nothing</b> would have scored. Here are the classic benchmarks on the two series of the course. Change the horizon, move the start, and see which one your model has to beat.</p>
-      <p class="watch">Explained in <a href="https://youtu.be/VVd1EK2X7Kc" target="_blank" rel="noopener">Part 2: forecasting strategies</a></p>
+      <p class="watch"><span>Explained in <a href="https://youtu.be/VVd1EK2X7Kc" target="_blank" rel="noopener">Module 1, Part 2: forecasting strategies</a></span><a href="https://youtu.be/w9d9c7GiCCw" target="_blank" rel="noopener">Module 2, Part 8: benchmarks in Python</a><a class="nb" href="https://github.com/PJalgotrader/advanced-timeseries-forecasting/blob/main/02-toolbox-and-python-setup/02_benchmarks_and_scoring.ipynb" target="_blank" rel="noopener">The notebook</a></p>
     </div>
     <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
       <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
@@ -327,6 +330,7 @@ input[type=range]{accent-color:var(--air)}
     <div class="panel key"><h3>2 · One step ahead always looks good</h3><p>Switch to one step ahead and look at what the naive forecast draws: the data itself, shifted one step to the right. A shifted copy always hugs the original. That is why every one-step forecast chart looks impressive.</p></div>
     <div class="panel key"><h3>3 · Lost to a photocopier</h3><p>Copy 1959, scale it by the growth of the year before, and the whole of 1960 is within 3 percent. No model, no training. A model that scores 6 percent on this series has lost to a photocopier.</p></div>
     <div class="panel key"><h3>4 · Rankings change with the horizon</h3><p>The small 2-lag model beats the simple benchmarks one month ahead and loses to all of them over the year. How that happens, step by step: <a href="/Interactive_tools/m1_basics/forecast-horizons.html">One step, multi-step, multi-output</a>. And a forecast that beats the benchmark is still not a trading strategy.</p></div>
+    <div class="panel key wide"><h3>5 · The same scoreboard in Python</h3><p>Module 2 builds these benchmarks in StatsForecast and gets the same airline numbers: for 1960, 43.6, 14.3, 12.4 and 10.0 percent over the whole year, and naive at 9.5 one step ahead. Over five test years, 1956 to 1960, seasonal naive wins four and drift wins 1956: move the year above to see each one. For Apple the video fills market holidays with the last price, and each filled day has an error of exactly zero, so its scores come out a touch lower: 0.94 percent one day ahead, against 0.98 here on trading days only.</p></div>
   </section>
 
   <footer>Data: Box and Jenkins monthly international airline passengers, 1949 to 1960, in thousands; and the Apple closing price, adjusted for splits and dividends, on 1,509 trading days from 2018 to 2023. Each benchmark only uses data from before the year it forecasts. One step ahead, every forecast is made from the real value before it; for the whole year at once, everything is forecast from the last day before that year. The drift is the average change per step from the first value to the last one known. The growth is the total of the last 12 months over the total of the 12 before. The two linear models are regressions on the last 2 and the last 12 months, with their own forecasts fed back in for the whole year; for 1960 the 2-lag model is the rule worked in the video (17, 1.26, −0.32). Errors are mean absolute percentage errors, and in the last chart the median over all start days. Everything is computed in your browser. Explained in Deep Forecasting, Module 1.</footer>
