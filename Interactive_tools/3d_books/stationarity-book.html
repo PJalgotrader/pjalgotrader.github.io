@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stationarity, a 3D Book | Pedram Jahangiry</title>
+<meta name="description" content="An interactive 3D pop-up book on stationarity in time series: twenty worlds from one process with the distribution at each time as a fin, weak stationarity as a covariance surface over time and lag, strong stationarity with five shapes of the same mean and variance, and differencing. Press Guide on any page for labels.">
+<link rel="canonical" href="https://pedramjahangiry.com/Interactive_tools/3d_books/stationarity-book.html">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Libre+Caslon+Text:wght@700&family=STIX+Two+Text:ital,wght@0,600;1,600;1,700&family=Source+Serif+4:ital,wght@0,600;0,700;1,600&display=swap">
+<style>
+  /* Layout: one full-bleed WebGL desk scene (a single night-desk look, by choice) above a docked control bar. */
+  :root {
+    color-scheme: dark;
+    --desk: #120c08;
+    --panel: rgba(28, 20, 15, 0.94);
+    --panel-edge: rgba(240, 226, 204, 0.16);
+    --text: #f3e9d8;
+    --muted: #bfae94;
+    --lamp: #e8a640;
+    --lamp-ink: #1d1209;
+    --field: rgba(240, 226, 204, 0.09);
+    --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    background: var(--desk);
+    color: var(--text);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  #stage { position: fixed; inset: 0 0 var(--hud-h, 120px) 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .vignette {
+    position: fixed; inset: 0 0 var(--hud-h, 120px) 0; pointer-events: none;
+    background: radial-gradient(120% 95% at 45% 40%, transparent 60%, rgba(6, 4, 2, 0.5) 100%);
+  }
+  .hud {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 11px calc(11px + env(safe-area-inset-bottom, 0px));
+    background: var(--panel);
+    border-top: 1px solid var(--panel-edge);
+  }
+  .hud-inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 9px 20px; }
+  .group { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .label .sym { text-transform: none; letter-spacing: 0; font-size: 14px; }
+  select, button {
+    font: 500 14px var(--font-ui); color: var(--text);
+    background: var(--field); border: 1px solid var(--panel-edge);
+    border-radius: 6px; padding: 7px 12px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover:not(:disabled) { background: rgba(240, 226, 204, 0.16); }
+  button.primary, button[aria-pressed="true"] { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
+  button.primary { min-width: 82px; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  :is(select, button, input):focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  input[type="range"] { width: 150px; accent-color: var(--lamp); }
+  output { font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; min-width: 3.4em; }
+  .buttons { display: flex; gap: 8px; }
+  .seg { display: flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .pager { display: flex; align-items: center; gap: 10px; padding-right: 20px; border-right: 1px solid var(--panel-edge); }
+  .pagelabel { font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); min-width: 9em; text-align: center; }
+  .spacer { flex: 1 1 0; }
+  .hint { flex: 1 1 320px; margin: 0; font-size: 12.5px; color: var(--muted); }
+  .site { flex: 0 1 auto; min-width: 0; font: 600 12.5px/1.5 var(--font-mono); letter-spacing: 0.02em; color: var(--lamp); text-decoration: none; }
+  .site span { white-space: nowrap; }
+  .site:hover { text-decoration: underline; }
+  .site:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  .book-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-width: 0; }
+  .walkthrough { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; box-sizing: border-box; padding: 7px 12px; border: 1px solid var(--panel-edge); border-radius: 6px; color: var(--text); background: var(--field); text-decoration: none; font: 500 13px/1.35 var(--font-ui); }
+  .walkthrough svg { width: 25px; height: 18px; flex: none; }
+  .walkthrough:hover { border-color: var(--lamp); background: rgba(240, 226, 204, 0.12); }
+  .walkthrough:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+  @media (max-width: 700px) { .book-links { width: 100%; } .walkthrough { min-height: 44px; } }
+  .rowbreak { flex-basis: 100%; height: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fallback { position: fixed; inset: 0 0 var(--hud-h, 120px) 0; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; }
+  /* Guide: red-pen labels over the figure, with arrows to what they explain */
+  .guide-layer { position: fixed; inset: 0 0 var(--hud-h, 120px) 0; pointer-events: none; --g-red: #c8174f; }
+  .guide-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .g-label {
+    position: absolute; left: 0; top: 0; box-sizing: border-box; width: 262px; padding: 9px 12px 10px;
+    background: #fbf8f1; color: #1b1511; border-radius: 7px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    font: 400 14px/1.42 var(--font-ui); will-change: transform;
+  }
+  .g-label.wide { width: auto; max-width: 660px; white-space: nowrap; }
+  .g-label b { display: block; font-weight: 600; font-size: 15px; color: var(--g-red); margin-bottom: 2px; }
+  .g-list {
+    position: absolute; top: 8px; left: 16px; right: 16px; margin: 0; padding: 9px 12px; list-style: none;
+    background: #fbf8f1; color: #1b1511; border-radius: 7px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    font: 400 12.5px/1.36 var(--font-ui);
+    max-height: 42%; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;   /* long lists scroll, so the figure keeps most of the screen */
+  }
+  .g-list li { display: flex; gap: 8px; }
+  .g-list li + li { margin-top: 5px; }
+  .g-list b { font-weight: 600; color: var(--g-red); }
+  .g-num, .g-badge {
+    flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--g-red); color: #fff;
+    font: 600 12px/20px var(--font-ui); text-align: center;
+  }
+  .g-badge { position: absolute; left: 0; top: 0; width: 24px; height: 24px; line-height: 24px; font-size: 13px; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.4); }
+  .guide-layer.narrow .g-label, .guide-layer:not(.narrow) .g-list, .guide-layer:not(.narrow) .g-badge { display: none; }
+  .g-list::before { content: "Guide"; display: block; margin: -1px 0 10px; line-height: 26px; font: 600 12px/26px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--g-red); }
+  /* the Guide button floats beside the figure, so it is always in the same place relative to the picture */
+  .guide-fab {
+    position: fixed; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 7px;
+    min-height: 36px; padding: 6px 14px 6px 7px; border: 0; border-radius: 999px;
+    background: #fbf8f1; color: #1b1511; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    font: 600 14px var(--font-ui); will-change: transform;
+  }
+  .guide-fab .q { width: 23px; height: 23px; border-radius: 50%; background: #c8174f; color: #fff; font: 700 14px/23px var(--font-ui); text-align: center; }
+  .guide-fab:hover:not(:disabled) { background: #ffffff; }
+  .guide-fab[aria-pressed="true"], .guide-fab[aria-pressed="true"]:hover { background: #c8174f; color: #fff; }
+  .guide-fab[aria-pressed="true"] .q { background: #fff; color: #c8174f; }
+  .guide-fab:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+  @media (max-width: 700px) {
+    input[type="range"] { width: 112px; }
+    .hud-inner { gap: 9px 14px; }
+    .pager { border-right: 0; padding-right: 0; flex-basis: 100%; justify-content: space-between; }
+    .spacer { display: none; }
+  }
+</style>
+
+<div id="stage" role="img" aria-label="An open textbook on a desk about stationarity in time series. On every spread the left page explains one idea and a pop-up figure rises from the right page: a series drawn in many possible worlds with the distribution at each time standing up as a fin, and a surface of the covariance between every pair of times."></div>
+<div class="vignette"></div>
+<div id="guideLayer" class="guide-layer" hidden>
+  <svg id="guideSvg" aria-hidden="true"></svg>
+  <ol id="guideList" class="g-list" aria-label="Guide to the figure"></ol>
+</div>
+<button id="guideFab" class="guide-fab" aria-pressed="false" hidden title="Show labels that explain the figure"><span class="q" aria-hidden="true">?</span><span id="guideFabText">Guide</span></button>
+<p id="fallback" class="fallback" hidden>This page needs WebGL to draw the 3D book. Try a recent desktop browser.</p>
+
+<div class="hud" id="hud">
+  <div class="hud-inner">
+    <nav class="pager" aria-label="Book pages">
+      <button id="prev" aria-label="Previous pages">← Prev</button>
+      <span id="pageLabel" class="pagelabel">pp. 121–122 · 1 of 4</span>
+      <button id="next" aria-label="Next pages">Next →</button>
+    </nav>
+    <div class="group" data-spreads="0">
+      <span class="label" id="modeLbl">Series</span>
+      <div class="seg" role="group" aria-labelledby="modeLbl"><button data-mode="stat">Stationary</button><button data-mode="trend">Trend</button><button data-mode="spread">Growing spread</button></div>
+    </div>
+    <div class="group" data-spreads="1">
+      <span class="label" id="procLbl">Process</span>
+      <div class="seg" role="group" aria-labelledby="procLbl"><button data-proc="ar">AR(1)</button><button data-proc="rw">Random walk</button><button data-proc="chg">Changing</button></div>
+    </div>
+    <div class="group" data-spreads="1">
+      <label class="label" for="lag">Lag <span class="sym">k</span></label>
+      <input type="range" id="lag" min="0" max="10" step="1">
+      <output id="lagOut" for="lag">3</output>
+    </div>
+    <div class="group" data-spreads="2">
+      <span class="label" id="strongLbl">Distribution</span>
+      <div class="seg" role="group" aria-labelledby="strongLbl"><button data-strong="1">Same shape</button><button data-strong="0">Shape changes</button></div>
+    </div>
+    <div class="group" data-spreads="3">
+      <span class="label" id="serLbl">Series</span>
+      <div class="seg" role="group" aria-labelledby="serLbl"><button data-ser="rw">Random walk</button><button data-ser="trend">Trend</button></div>
+    </div>
+    <div class="group" data-spreads="3">
+      <span class="label" id="dLbl">Difference</span>
+      <div class="seg" role="group" aria-labelledby="dLbl"><button data-d="0">None</button><button data-d="1">Once</button><button data-d="2">Twice</button></div>
+    </div>
+    <div class="buttons">
+      <button id="play" class="primary">Play</button>
+      <button id="step">Step</button>
+      <button id="reset">Reset</button>
+      <button id="resample" data-spreads="0 2 3">New worlds</button>
+    </div>
+    <span class="spacer"></span>
+    <button id="light" aria-pressed="true" title="Switch the reading light on or off">Light</button>
+    <div class="seg" role="group" aria-label="Camera view">
+      <button id="viewBook" data-view="book" aria-pressed="true">Book</button>
+      <button id="viewText" data-view="text" aria-pressed="false">Text</button>
+      <button id="viewFigure" data-view="figure" aria-pressed="false">Figure</button>
+    </div>
+    <span class="rowbreak"></span>
+    <p class="hint" id="hint"></p>
+    <div class="book-links">
+      <a class="walkthrough" id="walkthrough" href="https://www.youtube.com/watch?v=XOIDDi4_pps" target="_blank" rel="noopener" aria-label="Watch the stationarity walkthrough on YouTube (opens in a new tab)">
+        <svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0033"/><path d="M11 5.5 19 10 11 14.5Z" fill="#fff"/></svg>
+        <span>Watch the walkthrough on YouTube</span>
+      </a>
+      <a class="site" href="https://pedramjahangiry.com/newsletter.html" target="_blank" rel="noopener">For more tools, sign up for the weekly newsletter at <span>pedramjahangiry.com &rarr;</span></a>
+    </div>
+  </div>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+
+/* ================= constants ================= */
+const W = 1.1, H = 1.45, BASE = 0.03, HS = 0.22, LIFT = 0.004, BEAD_R = 0.02;
+const CW = 1024, CH = 1350, SPLIT = 800;                       // page in logical px; the left page is static above SPLIT, live below
+const SCALE = Math.min(innerWidth, innerHeight) < 600 ? 1.5 : 2; // backing-store scale of the page canvases
+const MX0 = 112, MY0 = 150, MS = 800, DOM = 3;                  // figure box on right pages; the surface domain is [-3, 3]^2
+const X0 = 96, XR = 928, TW = XR - X0;                          // text column on left pages
+const FLIP_MS = 950, PAGE0 = 121;
+const INK = '#000000', INK_SOFT = '#1a2130', PAPER = '#ffffff';
+const AMBER = '#a85300', RED = '#a01a10', BLUE = '#1f44a8', HAND = '#1f44a8', GOLD = '#b58a1e';
+const FONT = {
+  head: '"Libre Caslon Text", Georgia, serif',
+  body: '"Source Serif 4", Georgia, serif',
+  math: '"STIX Two Text", "Cambria Math", "Times New Roman", serif',
+  mono: '"IBM Plex Mono", ui-monospace, monospace',
+  hand: 'Caveat, "Segoe Print", cursive',
+};
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const pageLift = d => 0.02 * (1 - Math.exp(-d / 0.08)) - 0.006 * (d / W);
+const pageY = d => BASE + pageLift(d);
+const toCanvas = (x, y) => [MX0 + ((x + DOM) / (2 * DOM)) * MS, MY0 + ((DOM - y) / (2 * DOM)) * MS];
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const gauss = rng => Math.sqrt(-2 * Math.log(rng() + 1e-12)) * Math.cos(2 * Math.PI * rng());
+const f2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace('-', '−');
+const num = v => (Number.isFinite(v) ? f2(v) : '–');
+
+/* ================= the series =================
+   Every distribution, mean, variance and covariance printed in this book is exact. Only the averages over the drawn
+   worlds are estimates: they are whatever the twenty drawn worlds give.
+   §6.1  Y_t = μ_t + σ_t Z_t, where Z is a unit-variance AR(1): Z_1 ~ N(0, 1), Z_t = 0.6 Z_{t−1} + √(1 − 0.85²) e_t.
+         Stationary: μ = 0, σ = 1.25. Trend: μ_t = 0.1 (t − 30). Growing spread: σ_t = 0.35 + 0.05 t.
+   §6.2  Cov(Y_t, Y_{t−k}) for t = 11 … 40 and k = 0 … 10, exact: AR(1) with φ = 0.8 and unit shocks, φ^|s−t| / (1 − φ²); random walk from 0, min(s, t);
+         "changing": Y_1 ~ N(0, 1), Y_t = φ_t Y_{t−1} + √(1 − φ_t²) e_t with φ_t falling from 0.9 at t = 1 to 0.1 at t = 40, so the mean is 0
+         and the variance 1 at every t, while Cov(Y_s, Y_t) = φ_{s+1} ⋯ φ_t moves with time.
+   §6.3  Independent draws, mean 0 and variance 1 at every t. Same shape: all normal. Shape changes: normal, skewed
+         (a standardized gamma with shape 2), two humps (0.5 N(±0.9, 0.19)), flat (uniform), peaked (Laplace), 12 steps each.
+   §6.4  Random walk Y_0 = 0, Y_t = Y_{t−1} + e_t; trend Y_t = 0.15 (t − 30) + e_t; e_t ~ N(0, 1), differenced 0, 1 or 2 times. */
+const T = 60, TT = Array.from({ length: T }, (_, i) => i + 1), FIN_T = [6, 18, 30, 42, 54], NF = FIN_T.length, WORLDS = 20;
+const SQ2PI = Math.sqrt(2 * Math.PI), npdf = z => Math.exp(-0.5 * z * z) / SQ2PI;
+const worldRng = (seed, w) => mulberry32(seed * 1009 + w * 101 + 7);
+const PHI = 0.85, SD_AR = 1.25;
+function arZ(r) { const z = [gauss(r)]; for (let t = 1; t < T; t++) z.push(PHI * z[t - 1] + Math.sqrt(1 - PHI * PHI) * gauss(r)); return z; }
+function gaussDesc(mean, sd, path, t0 = 1) { return { t0, mean, vari: t => sd(t) ** 2, pdf: (t, y) => npdf((y - mean(t)) / sd(t)) / sd(t), path }; }
+const MODES1 = {
+  stat: { name: 'stationary', mu: () => 0, sd: () => SD_AR },
+  trend: { name: 'trend', mu: t => 0.1 * (t - 30), sd: () => SD_AR },
+  spread: { name: 'growing spread', mu: () => 0, sd: t => 0.35 + 0.05 * t },
+};
+function desc1(mode) { const m = MODES1[mode]; return gaussDesc(m.mu, m.sd, (seed, w) => arZ(worldRng(seed, w)).map((z, i) => m.mu(i + 1) + m.sd(i + 1) * z)); }
+const SQ3 = Math.sqrt(3), BA = 0.9, BS = Math.sqrt(1 - BA * BA), LB = Math.SQRT1_2;
+const SHAPES = [
+  { short: 'normal', pdf: y => npdf(y), draw: r => gauss(r), skew: 0, kurt: 3 },
+  { short: 'skewed', pdf: y => { const x = Math.SQRT2 * y + 2; return x > 0 ? Math.SQRT2 * x * Math.exp(-x) : 0; }, draw: r => (-Math.log(r() + 1e-12) - Math.log(r() + 1e-12) - 2) / Math.SQRT2, skew: Math.SQRT2, kurt: 6 },
+  { short: '2 humps', pdf: y => (0.5 * (npdf((y - BA) / BS) + npdf((y + BA) / BS))) / BS, draw: r => (r() < 0.5 ? -BA : BA) + BS * gauss(r), skew: 0, kurt: BA ** 4 + 6 * BA * BA * BS * BS + 3 * BS ** 4 },
+  { short: 'flat', pdf: y => (Math.abs(y) <= SQ3 ? 1 / (2 * SQ3) : 0), draw: r => (2 * r() - 1) * SQ3, skew: 0, kurt: 1.8 },
+  { short: 'peaked', pdf: y => Math.exp(-Math.abs(y) / LB) / (2 * LB), draw: r => { const u = r() - 0.5; return -LB * Math.sign(u) * Math.log(1 - 2 * Math.abs(u) + 1e-12); }, skew: 0, kurt: 6 },
+];
+const shapeAt = (strong, t) => (strong ? 0 : Math.min(4, Math.floor((t - 1) / 12)));
+function desc3(strong) {
+  return { t0: 1, mean: () => 0, vari: () => 1, shape: t => SHAPES[shapeAt(strong, t)], pdf: (t, y) => SHAPES[shapeAt(strong, t)].pdf(y),
+    path: (seed, w) => { const r = worldRng(seed, w); return TT.map(t => SHAPES[shapeAt(strong, t)].draw(r)); } };
+}
+const SLOPE = 0.15;
+function desc4(ser, d) {
+  const rw = ser === 'rw';
+  const mean = t => (rw ? 0 : [SLOPE * (t - 30), SLOPE, 0][d]);
+  const vari = t => (rw ? [t, 1, 2][d] : [1, 2, 6][d]);
+  const path = (seed, w) => {
+    const r = worldRng(seed, w), e = Array.from({ length: T + 2 }, () => gauss(r));   // e[i] is the shock at t = i − 1, for t = −1 … T
+    let y;
+    if (rw) { let s = 0; y = e.map((v, i) => { const t = i - 1; if (t >= 1) s += v; return t >= 0 ? s : NaN; }); }
+    else y = e.map((v, i) => SLOPE * (i - 1 - 30) + v);
+    for (let k = 0; k < d; k++) { const p = y; y = p.map((v, i) => (i ? v - p[i - 1] : NaN)); }
+    return y.slice(2);
+  };
+  return gaussDesc(mean, t => Math.sqrt(vari(t)), path, rw ? Math.max(1, d) : 1);
+}
+const T2 = 40, TA = 11, KMAX = 10, PHI2 = 0.8, phiT = u => 0.9 - (0.8 * (u - 1)) / (T2 - 1);   // the surface shows t = 11 … 40 and lags 0 … 10
+const PROCS = {
+  ar: { name: 'AR(1)', cov: (s, t) => PHI2 ** Math.abs(s - t) / (1 - PHI2 * PHI2) },
+  rw: { name: 'random walk', cov: (s, t) => Math.min(s, t) },
+  chg: { name: 'changing', cov: (s, t) => { let p = 1; for (let u = Math.min(s, t) + 1; u <= Math.max(s, t); u++) p *= phiT(u); return p; } },
+};
+const COV = {};   // COV[p][k][t] = Cov(Y_t, Y_{t−k})
+for (const p in PROCS) COV[p] = Array.from({ length: KMAX + 1 }, (_, k) => Float64Array.from({ length: T2 + 1 }, (_, t) => (t - k >= 1 ? PROCS[p].cov(t - k, t) : NaN)));
+
+/* ================= page canvases ================= */
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function mk(w, h) { const canvas = makeCanvas(Math.round(w * SCALE), Math.round(h * SCALE)); return { canvas, ctx: canvas.getContext('2d') }; }
+const P = { top: mk(CW, SPLIT), live: mk(CW, CH - SPLIT), right: mk(CW, CH), front: mk(CW, CH), back: mk(CW, CH), card: mk(MS, MS) };
+
+function prep(c, dy = 0) { c.setTransform(SCALE, 0, 0, SCALE, 0, -dy * SCALE); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.setLineDash([]); }
+function paper(c, gutterRight, y0, y1) {
+  c.fillStyle = PAPER; c.fillRect(0, y0, CW, y1 - y0);
+  const g = c.createLinearGradient(gutterRight ? CW : 0, 0, gutterRight ? CW - 90 : 90, 0);   // a soft shadow in the gutter only: the rest stays pure white
+  g.addColorStop(0, 'rgba(20,24,32,0.22)'); g.addColorStop(1, 'rgba(20,24,32,0)');
+  c.fillStyle = g; c.fillRect(0, y0, CW, y1 - y0);
+}
+function wrap(c, text, x, y, maxW, lh) {
+  let line = '';
+  for (const w of text.split(' ')) {
+    const test = line ? line + ' ' + w : w;
+    if (c.measureText(test).width > maxW && line) { c.fillText(line, x, y); y += lh; line = w; } else line = test;
+  }
+  if (line) { c.fillText(line, x, y); y += lh; }
+  return y;
+}
+function spaced(c, text, x, y, sp) { if ('letterSpacing' in c) { c.letterSpacing = sp + 'px'; c.fillText(text, x, y); c.letterSpacing = '0px'; } else c.fillText(text, x, y); }
+function fitText(c, text, x, y, maxW, style, size, fam) {
+  let s = size; c.font = `${style} ${s}px ${fam}`;
+  while (c.measureText(text).width > maxW && s > 14) { s -= 1; c.font = `${style} ${s}px ${fam}`; }
+  c.fillText(text, x, y);
+}
+const LAYOUT = [];   // the y where each left page's text ended; checked against SPLIT
+function header(c, sec, title) {
+  c.fillStyle = INK_SOFT; c.font = `600 22px ${FONT.mono}`; spaced(c, `§ ${sec}  ·  TIME SERIES`, X0, 112, 3);
+  c.fillStyle = INK; fitText(c, title, X0, 196, TW, '700', 68, FONT.head);
+  c.fillRect(X0, 224, TW, 3);
+  return 290;
+}
+function para(c, text, y) { c.font = `600 32px ${FONT.body}`; c.fillStyle = INK; return wrap(c, text, X0, y, TW, 46) + 14; }
+// math: words, operators and digits upright, single letters italic; _x or _{…} is a subscript
+const UPRIGHT = /(Bias|Var|Cov|E(?=\[)|[∇Σ←√‖=+−~,()[\]²≠·…|→Δ/]+|\d+)/;
+function mathRuns(text, size) {
+  const runs = [];
+  for (const part of text.split(/(_\{[^}]*\}|_[^\s{])/).filter(Boolean)) {
+    const sub = part[0] === '_', body = sub ? part.replace(/^_\{?/, '').replace(/\}$/, '') : part, sz = sub ? size * 0.66 : size;
+    for (const p of body.split(UPRIGHT).filter(Boolean)) runs.push({ p, font: `${UPRIGHT.test(p) ? '' : 'italic '}600 ${sz}px ${FONT.math}`, dy: sub ? size * 0.26 : 0, gap: sz * 0.06 });
+  }
+  return runs;
+}
+function mathText(c, text, x, y, size, align) {
+  const runs = mathRuns(text, size); let wsum = 0;
+  for (const r of runs) { c.font = r.font; r.w = c.measureText(r.p).width; wsum += r.w + r.gap; }
+  let cx = x - (align === 'center' ? wsum / 2 : align === 'right' ? wsum : 0);
+  c.textAlign = 'left';
+  for (const r of runs) { c.font = r.font; c.fillText(r.p, cx, y + r.dy); cx += r.w + r.gap; }
+}
+function eqBox(c, lines, label, y) {
+  const top = y - 24, h = 36 + lines.length * 56;
+  c.fillStyle = 'rgba(8,16,34,0.07)'; c.fillRect(X0, top, TW, h);
+  c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(X0 + 0.75, top + 0.75, TW - 1.5, h - 1.5);
+  c.fillStyle = INK;
+  lines.forEach((l, i) => mathText(c, l, X0 + TW / 2 - 30, top + 58 + i * 56, 40, 'center'));
+  c.textAlign = 'right'; c.font = `600 25px ${FONT.body}`; c.fillStyle = INK_SOFT; c.fillText(label, XR - 18, top + h / 2 + 9);
+  c.textAlign = 'left';
+  return top + h + 54;
+}
+function liveHead(c, label) {
+  c.fillStyle = INK; c.fillRect(X0, 820, TW, 1.5);
+  c.fillStyle = INK_SOFT; c.font = `600 19px ${FONT.mono}`; spaced(c, label, X0, 852, 2.5);
+}
+function rows(c, list, x, y, w, pitch = 44) {
+  list.forEach(([k, v, col], i) => {
+    const ry = y + i * pitch;
+    c.font = `600 25px ${FONT.body}`; c.fillStyle = INK_SOFT; c.fillText(k, x, ry);
+    c.font = `600 24px ${FONT.mono}`; c.fillStyle = col || INK; c.textAlign = 'right'; c.fillText(v, x + w, ry); c.textAlign = 'left';
+    c.fillStyle = 'rgba(8,16,34,0.22)'; c.fillRect(x, ry + 13, w, 1.2);
+  });
+}
+function swatch(c, color, x, y, dash) {
+  if (dash) { c.strokeStyle = color; c.lineWidth = 4; c.setLineDash([7, 5]); c.beginPath(); c.moveTo(x, y - 8); c.lineTo(x + 34, y - 8); c.stroke(); c.setLineDash([]); }
+  else { c.fillStyle = color; c.fillRect(x, y - 11, 34, 6); }
+}
+function statusLine(c, text, color, y = 1106) { c.fillStyle = color || INK; fitText(c, text, X0, y, TW, '700', 28, FONT.body); }
+function note(c, text, y = 1176) {
+  c.save(); c.translate(X0 + 4, y); c.rotate(-0.022);
+  c.fillStyle = HAND; fitText(c, text, 0, 0, TW - 20, '700', 40, FONT.hand); c.restore();
+}
+function pageNum(c, n) {
+  c.font = `600 23px ${FONT.body}`; c.fillStyle = INK_SOFT; c.textAlign = 'center'; c.fillText(String(n), CW / 2, 1298);
+  c.font = `600 17px ${FONT.mono}`; c.textAlign = n % 2 ? 'left' : 'right'; spaced(c, 'pedramjahangiry.com', n % 2 ? X0 : XR, 1298, 1.5);   // running footer at the outer corner
+  c.textAlign = 'left';
+}
+function yStep(span) { for (const s of [0.25, 0.5, 1, 2, 4, 5, 10, 20]) if (span / s <= 7) return s; return 50; }
+const tickLab = v => String(+v.toFixed(2)).replace('-', '−').replace(/^0\./, '.').replace(/^−0\./, '−.');
+// a small line chart for the live part of the left page
+function chart(c, bx, by, bw, bh, o) {
+  c.font = `600 18px ${FONT.mono}`; c.fillStyle = INK_SOFT; spaced(c, o.title, bx, by + 14, 2);
+  const top = by + 40, bot = by + bh - 30;
+  const X = x => bx + 6 + ((x - o.x0) / (o.x1 - o.x0)) * (bw - 12), Y = v => bot - 3 - ((v - o.y0) / (o.y1 - o.y0)) * (bot - top - 6);
+  c.fillStyle = INK; c.fillRect(bx, bot, bw, 2); c.fillRect(bx, top - 4, 2, bot - top + 4);
+  if (o.y0 < 0 && o.y1 > 0) { c.fillStyle = 'rgba(8,16,34,0.25)'; c.fillRect(bx, Y(0) - 0.75, bw, 1.5); }
+  c.font = `600 16px ${FONT.mono}`; c.fillStyle = INK_SOFT; c.textAlign = 'center';
+  for (const [x, lab] of o.xticks) { c.fillRect(X(x) - 1, bot, 2, 7); c.fillText(lab, X(x), bot + 24); }
+  c.textAlign = 'right';
+  const ys = yStep(o.y1 - o.y0);
+  for (let v = Math.ceil(o.y0 / ys - 1e-9) * ys; v <= o.y1 + 1e-9; v += ys) { c.fillRect(bx - 7, Y(v) - 1, 7, 2); c.fillText(tickLab(v), bx - 11, Y(v) + 6); }
+  c.textAlign = 'left';
+  if (o.xlabel) mathText(c, o.xlabel, bx + bw + 8, bot + 6, 24);
+  c.save(); c.beginPath(); c.rect(bx + 2, top - 8, bw, bot - top + 8); c.clip();
+  for (const s of o.series) {
+    c.beginPath(); let pen = false;
+    s.v.forEach((v, i) => { if (!Number.isFinite(v)) { pen = false; return; } const px = X(s.xs[i]), py = Y(v); if (pen) c.lineTo(px, py); else c.moveTo(px, py); pen = true; });
+    c.strokeStyle = s.color; c.lineWidth = s.w || 3; c.lineJoin = 'round'; c.setLineDash(s.dash ? [8, 6] : []); c.stroke(); c.setLineDash([]);
+  }
+  c.restore();
+  for (const [x, v, col] of o.dots || []) { if (!Number.isFinite(v)) continue; c.beginPath(); c.arc(X(x), Y(v), 7, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.strokeStyle = PAPER; c.lineWidth = 2; c.stroke(); }
+}
+
+/* ================= figures printed on the right pages (and on the pop-up card) ================= */
+function frame(c) { c.fillStyle = PAPER; c.fillRect(0, 0, MS, MS); c.strokeStyle = INK; c.lineWidth = 2.5; c.strokeRect(1.25, 1.25, MS - 2.5, MS - 2.5); }
+// the time-series plot on the card: t from 1 to 60 across, y up
+const PX0 = 92, PX1 = 772, PY0 = 36, PY1 = 716;
+let YR = [-7, 7];
+const tX = t => PX0 + ((t - 1) / (T - 1)) * (PX1 - PX0), cY = y => PY1 - ((y - YR[0]) / (YR[1] - YR[0])) * (PY1 - PY0);
+const ppu = () => (PY1 - PY0) / (YR[1] - YR[0]);
+function plotAxesT(c) {
+  frame(c);
+  const ys = yStep(YR[1] - YR[0]);
+  c.strokeStyle = 'rgba(8,16,34,0.12)'; c.lineWidth = 1.2;
+  for (let y = Math.ceil(YR[0] / ys) * ys; y <= YR[1]; y += ys) { c.beginPath(); c.moveTo(PX0, cY(y)); c.lineTo(PX1, cY(y)); c.stroke(); }
+  c.fillStyle = INK; c.fillRect(PX0, PY1, PX1 - PX0, 2); c.fillRect(PX0 - 2, PY0, 2, PY1 - PY0 + 2);
+  c.font = `600 19px ${FONT.mono}`;
+  c.textAlign = 'center'; for (const t of [1, 10, 20, 30, 40, 50, 60]) { c.fillRect(tX(t) - 1, PY1, 2, 10); c.fillText(String(t), tX(t), PY1 + 33); }
+  c.textAlign = 'right'; for (let y = Math.ceil(YR[0] / ys) * ys; y <= YR[1]; y += ys) { c.fillRect(PX0 - 12, cY(y) - 1, 10, 2); c.fillText(tickLab(y), PX0 - 18, cY(y) + 7); }
+  c.textAlign = 'left'; c.font = `italic 600 27px ${FONT.math}`; c.fillText('t', PX1 + 8, PY1 + 34); c.fillText('y', PX0 - 50, PY0 + 10);
+}
+const finWidth = (sp, D, t, y) => Math.min(175, (sp.finC * D.pdf(t, y)) / ppu());   // card px; every fin has the same area
+function plotFins(c, sp, mode) {
+  YR = sp.yr; const D = sp.desc(sp.st), ts = TT.filter(t => t >= D.t0), sd = t => Math.sqrt(D.vari(t));
+  plotAxesT(c);
+  c.save(); c.beginPath(); c.rect(PX0, PY0, PX1 - PX0, PY1 - PY0); c.clip();
+  c.beginPath();   // a band two standard deviations either side of the mean
+  ts.forEach((t, i) => { const y = cY(D.mean(t) + 2 * sd(t)); if (i) c.lineTo(tX(t), y); else c.moveTo(tX(t), y); });
+  for (let i = ts.length - 1; i >= 0; i--) c.lineTo(tX(ts[i]), cY(D.mean(ts[i]) - 2 * sd(ts[i])));
+  c.closePath(); c.fillStyle = 'rgba(31,68,168,0.09)'; c.fill();
+  c.strokeStyle = 'rgba(8,16,34,0.5)'; c.lineWidth = 2; c.setLineDash([6, 6]);
+  for (const t of FIN_T) { c.beginPath(); c.moveTo(tX(t), PY0 + 44); c.lineTo(tX(t), PY1); c.stroke(); }
+  c.setLineDash([]);
+  if (mode === 'print') {   // the page as it lies flat during a page turn: worlds, and the fins folded down sideways
+    const P_ = worldPaths(sp);
+    for (let w = sp.st.k - 1; w >= 0; w--) {
+      c.beginPath(); let pen = false;
+      P_[w].forEach((v, i) => { if (!Number.isFinite(v)) { pen = false; return; } if (pen) c.lineTo(tX(i + 1), cY(v)); else c.moveTo(tX(i + 1), cY(v)); pen = true; });
+      c.strokeStyle = w ? 'rgba(58,102,214,0.4)' : INK; c.lineWidth = w ? 1.6 : 3.4; c.stroke();
+    }
+    for (const t of FIN_T) {
+      if (t < D.t0) continue;
+      c.beginPath(); c.moveTo(tX(t), PY1);
+      for (let i = 0; i <= 160; i++) { const y = YR[0] + (i / 160) * (YR[1] - YR[0]); c.lineTo(tX(t) + finWidth(sp, D, t, y), cY(y)); }
+      c.lineTo(tX(t), PY0); c.closePath(); c.fillStyle = 'rgba(157,179,234,0.6)'; c.fill(); c.strokeStyle = BLUE; c.lineWidth = 2.5; c.stroke();
+    }
+  }
+  c.beginPath(); ts.forEach((t, i) => (i ? c.lineTo(tX(t), cY(D.mean(t))) : c.moveTo(tX(t), cY(D.mean(t)))));
+  c.strokeStyle = AMBER; c.lineWidth = 5; c.lineJoin = 'round'; c.stroke();
+  c.restore();
+  c.fillStyle = INK; for (const t of FIN_T) mathText(c, `Y_{${t}}`, tX(t), PY0 + 30, 30, 'center');
+}
+
+// the covariance surface (§6.2): time t across, lag k away from you, height = Cov(Y_t, Y_{t−k})
+const sX = t => -DOM + ((t - TA) / (T2 - TA)) * 2 * DOM, sOf = x => TA + ((x + DOM) / (2 * DOM)) * (T2 - TA);
+const kY = k => DOM - (k / KMAX) * 2 * DOM, kOf = y => ((DOM - y) / (2 * DOM)) * KMAX;   // lag 0 at the far edge
+let SM = COV.ar, SLO = 0, SHI = 1;
+const hNorm = v => (v - SLO) / (SHI - SLO);
+const SURF = {
+  hOf(x, y) {
+    const t = clamp(sOf(x), TA, T2), k = clamp(kOf(y), 0, KMAX), t0 = Math.min(Math.floor(t), T2 - 1), k0 = Math.min(Math.floor(k), KMAX - 1), a = t - t0, b = k - k0;
+    return hNorm(lerp(lerp(SM[k0][t0], SM[k0][t0 + 1], a), lerp(SM[k0 + 1][t0], SM[k0 + 1][t0 + 1], a), b));
+  },
+  map: (() => { const c = document.createElement('canvas'); c.width = c.height = 900; return c; })(),
+};
+const STOPS = [[0, 18, 44, 110], [0.3, 62, 108, 186], [0.65, 160, 188, 224], [1, 238, 232, 216]];
+function drawSurfMap() {
+  const R = SURF.map.width, hA = new Float32Array(R * R);
+  for (let py = 0; py < R; py++) { const y = DOM - ((py + 0.5) / R) * 2 * DOM; for (let px = 0; px < R; px++) hA[py * R + px] = SURF.hOf(-DOM + ((px + 0.5) / R) * 2 * DOM, y); }
+  const ctx = SURF.map.getContext('2d'), img = ctx.createImageData(R, R), d = img.data, STEP = 0.1, lw = (R / 800) * 0.9, h0 = SLO < 0 ? hNorm(0) : -1;
+  for (let py = 0; py < R; py++) for (let px = 0; px < R; px++) {
+    const i = py * R + px, h = hA[i];
+    const gx = (hA[py * R + Math.min(px + 1, R - 1)] - hA[py * R + Math.max(px - 1, 0)]) * 0.5;
+    const gy = (hA[Math.min(py + 1, R - 1) * R + px] - hA[Math.max(py - 1, 0) * R + px]) * 0.5;
+    const gm = Math.hypot(gx, gy);
+    let line = 0;
+    if (gm > 1e-6) {
+      const t = h / STEP, fr = t - Math.floor(t); line = clamp(lw + 0.5 - (Math.min(fr, 1 - fr) * STEP) / gm, 0, 1) * 0.6;
+    }
+    if (h0 > 0) { const sg = h > h0, nb = [hA[py * R + Math.min(px + 1, R - 1)], hA[Math.min(py + 1, R - 1) * R + px], hA[py * R + Math.max(px - 1, 0)], hA[Math.max(py - 1, 0) * R + px]];
+      if (nb.some(v => (v > h0) !== sg)) line = 1; }   // the zero level, heavier
+    let k = 1; while (k < STOPS.length - 1 && h > STOPS[k][0]) k++;
+    const a = STOPS[k - 1], b = STOPS[k], u = clamp((h - a[0]) / (b[0] - a[0]), 0, 1), p = i * 4;
+    d[p] = lerp(lerp(a[1], b[1], u) * 0.84 + 39, 12, line);
+    d[p + 1] = lerp(lerp(a[2], b[2], u) * 0.84 + 38, 24, line);
+    d[p + 2] = lerp(lerp(a[3], b[3], u) * 0.84 + 36, 66, line);
+    d[p + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function plotSurfaceMap(c, sst) {
+  c.drawImage(SURF.map, 0, 0, MS, MS);
+  c.strokeStyle = INK; c.lineWidth = 2.5; c.strokeRect(0, 0, MS, MS);
+  c.font = `600 19px ${FONT.mono}`; c.fillStyle = INK;
+  for (const t of [TA, 20, 30, 40]) { const X = ((sX(t) + DOM) / (2 * DOM)) * MS; c.fillRect(X - 1, MS, 2, 10); c.textAlign = 'center'; c.fillText(String(t), X, MS + 33); }
+  for (const k of [0, 5, 10]) { const Y = ((DOM - kY(k)) / (2 * DOM)) * MS; c.fillRect(-10, Y - 1, 10, 2); c.textAlign = 'right'; c.fillText(String(k), -16, Y + 7); }
+  c.textAlign = 'left'; c.font = `italic 600 27px ${FONT.math}`; c.fillText('t', MS + 14, MS + 8); c.fillText('k', -66, MS + 8);
+  if (!sst) return;
+  const P2 = (t, k) => [((sX(t) + DOM) / (2 * DOM)) * MS, ((DOM - kY(k)) / (2 * DOM)) * MS];
+  c.lineWidth = 5; c.strokeStyle = GOLD; c.beginPath(); c.moveTo(...P2(TA, 0)); c.lineTo(...P2(T2, 0)); c.stroke();
+  if (sst.lag) { c.strokeStyle = INK; c.beginPath(); c.moveTo(...P2(TA, sst.lag)); c.lineTo(...P2(T2, sst.lag)); c.stroke(); }
+  const [bx, by] = P2(sst.t, sst.lag); c.beginPath(); c.arc(bx, by, 12, 0, Math.PI * 2); c.fillStyle = '#c9973a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+}
+
+/* ================= simulation state ================= */
+let spread = 0, cfg = null, st = null, playing = false, busy = false, acc = 0, liveDirty = true, cardDirty = true;
+const sim = { status: 'ready', t0: 0 };
+const pop = { rise: 0 };
+let HL = null;   // the video's highlighter: { sp, i } marks one line of a left page (unused in the book itself)
+function hlBand(c, sp, i, y0, h) {
+  if (!HL || HL.sp !== sp || HL.i !== i) return;
+  c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(255,208,40,0.62)'; c.fillRect(X0 + 8, y0, TW - 16, h); c.restore();
+}
+function setMark(sp, i) { HL = sp == null ? null : { sp, i }; if (sp === spread || sp == null) { drawLeftTop(); TX.top.needsUpdate = true; } }
+const PATHS = new Map();
+function worldPaths(sp) {   // the twenty worlds of a fins spread in its current setting, computed once each
+  const key = `${SPREADS.indexOf(sp)}|${sp.key(sp.st)}|${sp.st.seed}`;
+  if (!PATHS.has(key)) { const D = sp.desc(sp.st); PATHS.set(key, Array.from({ length: WORLDS }, (_, w) => D.path(sp.st.seed, w).map((v, i) => (i + 1 >= D.t0 ? v : NaN)))); }
+  return PATHS.get(key);
+}
+const finsSpread = (props) => ({
+  kind: 'fins', stepMs: 240,
+  reset(st) { st.k = 0; },
+  step(st) { if (st.k < WORLDS) st.k++; return st.k >= WORLDS; },
+  done: st => st.k >= WORLDS,
+  plot(c, mode) { plotFins(c, this, mode); },
+  ...props,
+});
+const acrossWorlds = (P_, k, t) => (k ? P_.slice(0, k).reduce((s, p) => s + p[t - 1], 0) / k : NaN);
+
+/* ================= spreads: copy, figures, live read-outs ================= */
+const SPREADS = [
+  finsSpread({
+    st: { mode: 'stat', seed: 1, k: 0 }, yr: [-7, 7],
+    desc: st => desc1(st.mode), key: st => st.mode, all: () => Object.keys(MODES1).map(desc1),
+    hint: 'Press Play to draw twenty worlds from the same process. The black line is the one series you get to see. Each fin is the distribution of Y at one time. Switch the series to see what breaks stationarity. Drag to orbit. Press ? Guide for labels.',
+    static(c) {
+      let y = header(c, '6.1', 'One Series, Many Worlds');
+      y = para(c, 'The series we observe is one realization: one path out of all that could have happened. At each time t, Y is a random variable.', y);
+      y = eqBox(c, ['μ_t = E[Y_t]', 'ȳ = (1/T) Σ y_t'], '(6.1)', y);
+      return para(c, 'The mean at time t is a conditional average: freeze t, average over repeated samples. It is not ȳ, the average along your one line.', y);
+    },
+    live(c) {
+      const D = cfg.desc(st), P_ = worldPaths(cfg), k = st.k, across = t => acrossWorlds(P_, k, t);
+      liveHead(c, 'WORLD LOG');
+      rows(c, [['worlds drawn', `${k} of ${WORLDS}`], ['across worlds, t = 6', num(across(6)), AMBER], ['across worlds, t = 54', num(across(54)), AMBER],
+        ['exact, t = 6 · 54', `${f2(D.mean(6))} · ${f2(D.mean(54))}`], ['along your one series', num(k ? P_[0].reduce((s, v) => s + v, 0) / T : NaN)]], X0, 892, 420, 40);
+      chart(c, 556, 838, 372, 250, { title: 'YOUR SERIES AND THE MEAN', x0: 1, x1: T, y0: -7, y1: 7, xticks: [[1, '1'], [30, '30'], [60, '60']], xlabel: 't',
+        series: [{ xs: TT, v: k ? P_[0] : [], color: INK, w: 2.2 }, { xs: TT, v: TT.map(D.mean), color: AMBER, w: 2, dash: true }, { xs: TT, v: k > 1 ? TT.map(across) : [], color: AMBER, w: 4 }] });
+      statusLine(c, ...status0(), 1146);
+      note(c, 'freeze the time, then average across the worlds', 1214);
+      pageNum(c, PAGE0);
+    },
+    fig: () => ({ num: '6.1', title: 'Twenty worlds, one series', caption: 'The black line is the series you observe. The blue wires are other worlds the same process could have produced. Each fin is the distribution of Y at one time, and the amber curve joins the means.', legend: [['your series', INK], ['other worlds', BLUE], ['mean at each t', AMBER]] }),
+  }),
+  {
+    kind: 'surface', stepMs: 150,
+    st: { proc: 'ar', lag: 3, t: TA, seed: 1 },
+    hint: 'Height is the covariance of Y at time t with Y k steps earlier. Press Play: the bead walks along one lag, left to right in time. If its height never changes, the covariance depends only on the lag. Pick a process, move the lag, or click the surface. Press ? Guide for labels.',
+    reset(st) { st.t = TA; },
+    step(st) { if (st.t < T2) st.t++; return st.t >= T2; },
+    done: st => st.t >= T2,
+    static(c) {
+      let y = header(c, '6.2', 'Weak Stationarity');
+      y = para(c, 'Also called covariance stationary. Three conditions, at every time t:', y);
+      const eqTop = y - 24;
+      y = eqBox(c, ['E[Y_t] = μ', 'Var(Y_t) = σ²', 'Cov(Y_t, Y_{t−k}) = γ_k'], '(6.2)', y);
+      [0, 1, 2].forEach(i => hlBand(c, 1, i, eqTop + 58 + i * 56 - 40, 54));
+      y = para(c, 'The covariance may depend on the lag k, but not on where the two points sit in time:', y);
+      mathText(c, 'Cov(Y_{12}, Y_9) = Cov(Y_5, Y_2)', X0 + TW / 2, y + 8, 38, 'center');
+      hlBand(c, 1, 3, y - 32, 54);
+      return y + 40;
+    },
+    live(c) {
+      const k = st.lag, M = COV[st.proc], ts = TT.slice(TA - 1, T2);
+      liveHead(c, 'COVARIANCE LOG');
+      rows(c, [['process', PROCS[st.proc].name], ['lag k', String(k)], ['bead at time', `t = ${st.t}`], ['covariance here', f2(M[k][st.t]), INK], ['variance at t', f2(M[0][st.t]), GOLD]], X0, 892, 420, 40);
+      const cv = ts.map(t => M[k][t]), vr = ts.map(t => M[0][t]), all = cv.concat(vr).filter(Number.isFinite);
+      const lo = Math.min(0, ...all), hi = Math.max(...all), pad = (hi - lo) * 0.08;
+      chart(c, 556, 838, 372, 250, { title: `LAG ${k} ALONG TIME`, x0: TA, x1: T2, y0: lo - (lo < 0 ? pad : 0), y1: hi + pad, xticks: [[TA, String(TA)], [25, '25'], [40, '40']], xlabel: 't',
+        series: [{ xs: ts, v: vr, color: GOLD, w: 2.5, dash: true }, { xs: ts, v: cv, color: INK, w: 4 }], dots: [[st.t, M[k][st.t], INK]] });
+      statusLine(c, ...status1(), 1146);
+      note(c, 'flat along time, at every lag = weakly stationary', 1214);
+      pageNum(c, PAGE0 + 2);
+    },
+    fig: () => ({ num: '6.2', title: 'Covariance by time and lag', caption: 'Height is the covariance of Y at time t with Y k steps earlier, scaled to the tallest point. The far edge, lag 0, is the variance (gold). The black line is one lag, and the bead walks along it in time.', legend: [['variance', GOLD], ['lag k', INK]] }),
+    plot(c, mode) { plotSurfaceMap(c, mode === 'print' ? this.st : null); },
+  },
+  finsSpread({
+    st: { strong: 1, seed: 1, k: 0 }, yr: [-4, 4], stepMs: 200,
+    desc: st => desc3(st.strong), key: st => st.strong, all: () => [desc3(1), desc3(0)],
+    hint: 'Same shape: every time has the same normal distribution. Shape changes: the mean and variance stay 0 and 1, but the shape does not. Press Play to draw the worlds. Press ? Guide for labels.',
+    static(c) {
+      let y = header(c, '6.3', 'Strong Stationarity');
+      y = para(c, 'Strong, or strict, stationarity asks for much more: the whole joint distribution stays the same when you shift it in time.', y);
+      hlBand(c, 2, 0, y - 24 + 58 - 40, 54);
+      y = eqBox(c, ['(Y_t, Y_{t+1}, …) ~ (Y_{t+h}, Y_{t+h+1}, …)'], '(6.3)', y);
+      return para(c, 'So every moment is constant: mean, variance, skewness, kurtosis. Real data almost never pass; white noise does. When people say stationary, they mean weakly stationary.', y);
+    },
+    live(c) {
+      const D = cfg.desc(st), cols = FIN_T.map(t => D.shape(t)), cx = j => X0 + 262 + j * 114 + 57, base = SHAPES[0];
+      liveHead(c, 'MOMENTS OF Y, EXACT, AT EACH FIN');
+      c.font = `600 21px ${FONT.mono}`; c.textAlign = 'center'; c.fillStyle = INK_SOFT;
+      FIN_T.forEach((t, j) => c.fillText(`t=${t}`, cx(j), 898));
+      const R = [['shape', s => s.short], ['mean', () => '0'], ['variance', () => '1'], ['skewness', s => f2(s.skew), 'skew'], ['kurtosis', s => f2(s.kurt), 'kurt']];
+      R.forEach(([lab, fn, m], i) => {
+        const y = 946 + i * 44;
+        c.textAlign = 'left'; c.font = `600 25px ${FONT.body}`; c.fillStyle = INK_SOFT; c.fillText(lab, X0, y);
+        c.textAlign = 'center'; c.font = `600 22px ${FONT.mono}`;
+        cols.forEach((s, j) => { c.fillStyle = m && Math.abs(s[m] - base[m]) > 1e-9 ? RED : INK; c.fillText(fn(s), cx(j), y); });
+        c.fillStyle = 'rgba(8,16,34,0.22)'; c.fillRect(X0, y + 13, TW, 1.2);
+      });
+      c.textAlign = 'left';
+      statusLine(c, st.strong ? 'Strongly stationary: the whole distribution is fixed in time' : 'Weakly stationary only: same mean and variance, new shapes', INK, 1186);
+      note(c, 'same mean and variance is not the same distribution', 1248);
+      pageNum(c, PAGE0 + 4);
+    },
+    fig: st => ({ num: '6.3', title: st.strong ? 'One shape at every time' : 'Same mean and variance, five shapes', caption: 'Each fin is the exact distribution of Y at one time, and the wires are twenty worlds drawn from them. Every fin has mean 0 and variance 1; what can change is the shape.', legend: [['your series', INK], ['other worlds', BLUE], ['mean', AMBER]] }),
+  }),
+  finsSpread({
+    st: { ser: 'rw', d: 0, seed: 1, k: 0 }, yr: [-16, 16], stepMs: 200,
+    desc: st => desc4(st.ser, st.d), key: st => `${st.ser}${st.d}`, all: () => ['rw', 'trend'].flatMap(s => [0, 1, 2].map(d => desc4(s, d))),
+    hint: 'A random walk spreads out with time. Difference it once and every fin is the same: stationary. Twice adds noise. Try the trend too. Press ? Guide for labels.',
+    static(c) {
+      let y = header(c, '6.4', 'Differencing');
+      y = para(c, 'A random walk adds a new shock at every step, so its variance grows with time: not stationary. Take the change from one step to the next:', y);
+      y = eqBox(c, ['Δy_t = y_t − y_{t−1}'], '(6.4)', y);
+      return para(c, 'For example 10, 12, 8, 14, 7 becomes 2, −4, 6, −7, and again −6, 10, −13. Once is usually enough. A second difference only adds noise.', y);
+    },
+    live(c) {
+      const D = cfg.desc(st), ts = TT.filter(t => t >= D.t0), vs = ts.map(D.vari), hi = Math.max(...vs);
+      liveHead(c, 'DIFFERENCING LOG');
+      rows(c, [['series', st.ser === 'rw' ? 'random walk' : 'trend'], ['differenced', ['not yet', 'once', 'twice'][st.d]], ['variance at t = 6', f2(D.vari(6)), BLUE], ['variance at t = 54', f2(D.vari(54)), BLUE], ['mean at t = 6 · 54', `${f2(D.mean(6))} · ${f2(D.mean(54))}`, AMBER]], X0, 892, 420, 40);
+      chart(c, 556, 838, 372, 250, { title: 'VARIANCE OVER TIME', x0: 1, x1: T, y0: 0, y1: Math.max(2.4, hi * 1.08), xticks: [[1, '1'], [30, '30'], [60, '60']], xlabel: 't',
+        series: [{ xs: ts, v: vs, color: BLUE, w: 4 }], dots: FIN_T.map(t => [t, D.vari(t), BLUE]) });
+      statusLine(c, status3(), INK, 1146);
+      note(c, 'difference until it is stationary, then stop', 1214);
+      pageNum(c, PAGE0 + 6);
+    },
+    fig: st => ({ num: '6.4', title: `${st.ser === 'rw' ? 'A random walk' : 'A trend'}${['', ', differenced once', ', differenced twice'][st.d]}`, caption: 'The same twenty worlds before and after differencing. Each fin is the exact distribution of the series at one time; the shaded band reaches two standard deviations either side of the mean.', legend: [['your series', INK], ['other worlds', BLUE], ['mean', AMBER]] }),
+  }),
+];
+function status0() {
+  if (!st.k) return ['Ready: press Play to draw the worlds', INK];
+  if (st.k === 1) return ['One world: the only series you ever get to see', INK];
+  return [{ stat: 'Stationary: the mean is the same at every time', trend: 'Not stationary: the mean at each time climbs', spread: 'Not stationary: same mean, but the spread grows' }[st.mode], INK];
+}
+function status1() {
+  return [{ ar: 'Weakly stationary: at every lag, the height is flat in time', rw: 'Not stationary: the variance and covariances grow with t', chg: 'Not stationary: same mean and variance, but the covariance moves' }[st.proc], INK];
+}
+function status3() {
+  return st.ser === 'rw' ? ['Not stationary: the spread grows with time', 'Stationary: differenced once, it is just the shocks', 'Still stationary, but noisier: variance 2 instead of 1'][st.d]
+    : ['Not stationary: the mean climbs with time', 'Stationary: the mean is now a constant 0.15', 'Stationary, but over-differenced: variance 6'][st.d];
+}
+
+function drawLeftTop() { const c = P.top.ctx; prep(c); paper(c, true, 0, SPLIT); LAYOUT[spread] = cfg.static(c, st); }
+function drawLeftLive() { const c = P.live.ctx; prep(c, SPLIT); paper(c, true, SPLIT, CH); cfg.live(c); }
+function drawLeftFull(c) { prep(c); paper(c, true, 0, CH); cfg.static(c, st); cfg.live(c); }
+function drawRight(c, i, print) {
+  const sp = SPREADS[i], fg = sp.fig(sp.st);
+  prep(c); paper(c, false, 0, CH);
+  c.fillStyle = INK_SOFT; c.font = `600 22px ${FONT.mono}`; spaced(c, `FIG. ${fg.num}`, MX0, MY0 + MS + 92, 3);
+  c.fillStyle = INK; fitText(c, fg.title, MX0 + 160, MY0 + MS + 92, MS - 160, 'italic 600', 33, FONT.body);
+  c.save(); c.translate(MX0, MY0); sp.plot(c, print && i === spread ? 'print' : 'blank'); c.restore();
+  c.font = `600 25px ${FONT.body}`; c.fillStyle = INK; wrap(c, fg.caption, MX0, MY0 + MS + 138, MS, 35);
+  let lx = MX0;
+  for (const [name, col, dash] of fg.legend || []) { swatch(c, col, lx, 1240, dash); c.font = `600 24px ${FONT.body}`; c.fillStyle = INK; c.fillText(name, lx + 46, 1240); lx += 46 + c.measureText(name).width + 44; }
+  pageNum(c, PAGE0 + 1 + 2 * i);
+}
+function drawCard() { const c = P.card.ctx; prep(c); if (cfg.kind === 'fins') cfg.plot(c, 'card'); TX.card.needsUpdate = true; cardDirty = false; }
+// every fin of a spread has the same area; the widest fin over all its settings reaches 118 px
+for (const sp of SPREADS) if (sp.kind === 'fins') {
+  YR = sp.yr; let mx = 0;
+  for (const D of sp.all()) for (const t of FIN_T) for (let i = 0; i <= 400; i++) mx = Math.max(mx, D.pdf(t, YR[0] + (i / 400) * (YR[1] - YR[0])) / ppu());
+  sp.finC = 118 / mx;
+}
+
+/* ================= three.js scene ================= */
+const stage = $('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+catch (e) { $('fallback').hidden = false; throw e; }
+renderer.setPixelRatio(2);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NoToneMapping;
+stage.appendChild(renderer.domElement);
+renderer.domElement.setAttribute('aria-hidden', 'true');
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#120c08');
+scene.fog = new THREE.Fog('#120c08', 5, 11);
+const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 50);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 0.7; controls.maxDistance = 6.5; controls.maxPolarAngle = 1.4;
+
+// Light budget: with the reading light on, a flat page receives almost exactly 1.0, so white paper renders as
+// pure white. With it off only a dim room light is left: dark, but the page can still be read.
+const LIGHT = { key: 2.63, roomOn: 0.75, roomOff: 0.36, fillOn: 0.25, fillOff: 0.12 };
+const room = new THREE.HemisphereLight(0xffffff, 0x241a14, LIGHT.roomOn); scene.add(room);
+const lamp = new THREE.SpotLight(0xffffff, LIGHT.key, 0, 0.8, 0.45, 0);
+lamp.position.set(1.4, 2.9, 0.5); lamp.target.position.set(0, 0, 0.05);
+lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0003; lamp.shadow.normalBias = 0.01;
+lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 7;
+scene.add(lamp, lamp.target);
+const fill = new THREE.DirectionalLight(0xffffff, LIGHT.fillOn); fill.position.set(-2.2, 1.6, 2.6); scene.add(fill);
+
+function canvasTex(canvas, mirror) {
+  const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  if (mirror) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; }
+  return t;
+}
+
+// desk
+(() => {
+  const c = makeCanvas(1024, 1024), g = c.getContext('2d');
+  g.fillStyle = '#3a2416'; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 280; i++) {
+    const y = Math.random() * 1100 - 40, amp = 3 + Math.random() * 12, fr = 0.002 + Math.random() * 0.006, ph = Math.random() * 6;
+    g.strokeStyle = Math.random() < 0.5 ? `rgba(18,9,4,${0.12 + Math.random() * 0.25})` : `rgba(100,66,38,${0.1 + Math.random() * 0.22})`;
+    g.lineWidth = 1 + Math.random() * 3; g.beginPath();
+    for (let x = 0; x <= 1024; x += 16) { const yy = y + Math.sin(x * fr + ph) * amp; x ? g.lineTo(x, yy) : g.moveTo(x, yy); }
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }));
+  desk.rotation.x = -Math.PI / 2; desk.position.y = -0.022; desk.receiveShadow = true; scene.add(desk);
+})();
+
+// book: cloth cover, two page blocks with visible page edges, a ribbon
+const cover = new THREE.Mesh(new THREE.BoxGeometry(2 * W + 0.12, 0.022, H + 0.1), new THREE.MeshStandardMaterial({ color: 0x4d525b, roughness: 0.9 }));
+cover.position.y = -0.011; cover.castShadow = cover.receiveShadow = true; scene.add(cover);
+function stripeTex(alongU) {
+  const c = makeCanvas(alongU ? 128 : 4, alongU ? 4 : 128), g = c.getContext('2d');
+  for (let i = 0; i < 128; i++) { const v = 206 + Math.random() * 44; g.fillStyle = `rgb(${v},${v},${v})`; alongU ? g.fillRect(i, 0, 1, 4) : g.fillRect(0, i, 4, 1); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  alongU ? t.repeat.set(9, 1) : t.repeat.set(1, 9); return t;
+}
+const blockMats = [new THREE.MeshStandardMaterial({ map: stripeTex(false), roughness: 1 }), new THREE.MeshStandardMaterial({ map: stripeTex(true), roughness: 1 })];
+for (const side of [-1, 1]) {
+  const sh = new THREE.Shape(); sh.moveTo(0, 0);
+  for (let i = 0; i <= 40; i++) { const d = (i / 40) * W; sh.lineTo(side * d, pageY(d) - 0.0004); }
+  sh.lineTo(side * W, 0); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: H, bevelEnabled: false }); g.translate(0, 0, -H / 2);
+  const m = new THREE.Mesh(g, blockMats); m.castShadow = m.receiveShadow = true; scene.add(m);
+}
+(() => {
+  const z = H / 2, curve = new THREE.CatmullRomCurve3([[0, 0.016, z - 0.004], [0.003, 0.009, z + 0.02], [0.008, 0.004, z + 0.053], [0.015, -0.012, z + 0.07], [0.03, -0.0205, z + 0.11], [0.07, -0.021, z + 0.21]].map(p => new THREE.Vector3(...p)));
+  const pts = curve.getPoints(28), pos = [], idx = [];
+  pts.forEach((p, i) => { pos.push(p.x - 0.011, p.y, p.z, p.x + 0.011, p.y, p.z); if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x9a1f1a, roughness: 0.55, side: THREE.DoubleSide })); m.castShadow = true; scene.add(m);
+})();
+
+// Page textures are sampled one notch sharper than the default, so small text holds up when the book is far away.
+function crisp(mat) {
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor *= texture2D( map, vMapUv, -0.65 );\n#endif'); };
+  return mat;
+}
+function gridGeo(nu, nv) {
+  const uv = [], idx = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) uv.push(i / nu, 1 - j / nv);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((nu + 1) * (nv + 1) * 3), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+function pageSheet(side, tex, v0, v1) {
+  const nu = 56, nv = 2, g = gridGeo(nu, nv), a = g.attributes.position.array;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const u = i / nu, d = side > 0 ? u * W : (1 - u) * W, k = (j * (nu + 1) + i) * 3;
+    a[k] = side * d; a[k + 1] = pageY(d) + 0.0006; a[k + 2] = -H / 2 + lerp(v0, v1, j / nv) * H;
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, crisp(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }))); m.receiveShadow = true; scene.add(m); return m;
+}
+const TX = { top: canvasTex(P.top.canvas), live: canvasTex(P.live.canvas), right: canvasTex(P.right.canvas), front: canvasTex(P.front.canvas), back: canvasTex(P.back.canvas, true), card: canvasTex(P.card.canvas) };
+pageSheet(-1, TX.top, 0, SPLIT / CH); pageSheet(-1, TX.live, SPLIT / CH, 1); pageSheet(1, TX.right, 0, 1);
+
+// the turning leaf: its front carries the old right page, its back the new left page
+const FNU = 44, FNV = 2, flipGeo = gridGeo(FNU, FNV), flipper = new THREE.Group();
+for (const [tex, sideMode] of [[TX.front, THREE.FrontSide], [TX.back, THREE.BackSide]]) {
+  const m = new THREE.Mesh(flipGeo, crisp(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, side: sideMode })));
+  m.castShadow = m.receiveShadow = true; m.frustumCulled = false; flipper.add(m);
+}
+flipper.visible = false; scene.add(flipper);
+function setFlip(phi, dir) {
+  const a = flipGeo.attributes.position.array, D = W / FNU, xs = [0], ys = [0];
+  let x = 0, y = 0;
+  for (let i = 1; i <= FNU; i++) {
+    const ang = clamp(phi - dir * 0.85 * Math.sin(phi) * Math.pow(((i - 0.5) * D) / W, 1.3), 0, Math.PI);
+    x += Math.cos(ang) * D; y += Math.sin(ang) * D; xs.push(x); ys.push(y);
+  }
+  for (let j = 0; j <= FNV; j++) for (let i = 0; i <= FNU; i++) {
+    const k = (j * (FNU + 1) + i) * 3;
+    a[k] = xs[i]; a[k + 1] = BASE + ys[i] + (1 - Math.sin(phi)) * pageLift(i * D) + 0.0016; a[k + 2] = -H / 2 + (j / FNV) * H;
+  }
+  flipGeo.attributes.position.needsUpdate = true; flipGeo.computeVertexNormals();
+}
+
+// reading light: a desk lamp to the right of the book. Click it (or the Light button) to switch it on and off.
+const lampModel = new THREE.Group();
+const lampGlow = { bulb: new THREE.MeshBasicMaterial({ color: 0xfff4dc }), inner: new THREE.MeshBasicMaterial({ color: 0xffe3ad, side: THREE.BackSide }) };
+(() => {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3b3f47, roughness: 0.42, metalness: 0.25 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb98a3c, roughness: 0.35, metalness: 0.35 });
+  const rod = (p, q, r, mat) => { const d = q.clone().sub(p), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 14), mat); m.position.copy(p).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); return m; };
+  const ball = (p, r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat); m.position.copy(p); return m; };
+  const foot = V(1.46, -0.022, -0.12), elbow = V(1.57, 0.42, -0.32), head = V(1.27, 0.62, -0.14), aimAt = V(0.62, 0, 0.1);
+  const dir = aimAt.clone().sub(head).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), dir);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.108, 0.024, 40), dark); base.position.copy(foot).add(V(0, 0.012, 0));
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.03, 20), brass); collar.position.copy(foot).add(V(0, 0.038, 0));
+  const shadeGeo = new THREE.CylinderGeometry(0.032, 0.1, 0.15, 40, 1, true);
+  const shade = new THREE.Mesh(shadeGeo, dark), inner = new THREE.Mesh(shadeGeo, lampGlow.inner);
+  for (const m of [shade, inner]) { m.position.copy(head).addScaledVector(dir, 0.075); m.quaternion.copy(q); }
+  inner.scale.setScalar(0.985);
+  lampModel.add(base, collar, rod(foot.clone().add(V(0, 0.04, 0)), elbow, 0.0085, brass), rod(elbow, head, 0.0085, brass),
+    ball(elbow, 0.017, dark), ball(head, 0.034, dark), shade, inner, ball(head.clone().addScaledVector(dir, 0.1), 0.03, lampGlow.bulb));
+  base.receiveShadow = true;
+  scene.add(lampModel);
+})();
+let lampOn = true, lampLevel = 1;
+function setLampLevel(k) {
+  lampLevel = k; lamp.intensity = LIGHT.key * k; room.intensity = lerp(LIGHT.roomOff, LIGHT.roomOn, k); fill.intensity = lerp(LIGHT.fillOff, LIGHT.fillOn, k);
+  lampGlow.bulb.color.set(0x57534c).lerp(new THREE.Color(0xfff4dc), k); lampGlow.inner.color.set(0x25262a).lerp(new THREE.Color(0xffe3ad), k);
+}
+function setLamp(on, instant) {
+  lampOn = !!on; $('light').setAttribute('aria-pressed', String(lampOn));
+  if (!instant) sfx.lamp(lampOn);
+  const from = lampLevel, to = lampOn ? 1 : 0;
+  if (instant) setLampLevel(to); else tween(260, p => setLampLevel(lerp(from, to, p)));
+  $('live').textContent = lampOn ? 'Reading light on' : 'Reading light off';
+}
+
+/* ================= pop-up 1: a card that stands up off the right page, with the fins standing out of it ================= */
+const popRoot = new THREE.Group(); scene.add(popRoot);
+const CARD = { w: (MS / CW) * W, h: (MS / CH) * H }, ALPHA = THREE.MathUtils.degToRad(40), CARD_Y = 0.0032;
+const HINGE = new THREE.Vector3(((MX0 + MS / 2) / CW) * W, pageY(((MX0 + MS / 2) / CW) * W) + LIFT, -H / 2 + ((MY0 + MS) / CH) * H);
+const easel = new THREE.Group(); easel.position.copy(HINGE); popRoot.add(easel);
+const paperMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.95 });
+(() => {
+  const back = new THREE.Mesh(new THREE.BoxGeometry(CARD.w, 0.003, CARD.h), paperMat); back.position.set(0, 0.0015, -CARD.h / 2);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w, CARD.h), crisp(new THREE.MeshStandardMaterial({ map: TX.card, roughness: 0.95 })));
+  face.rotation.x = -Math.PI / 2; face.position.set(0, CARD_Y, -CARD.h / 2);
+  back.receiveShadow = face.receiveShadow = true;   // no cast shadow: a standing card would darken the left page
+  easel.add(back, face);
+})();
+const cardLocal = (px, py, off, out) => (out || new THREE.Vector3()).set((px / MS - 0.5) * CARD.w, CARD_Y + (off || 0), -(1 - py / MS) * CARD.h);
+function cardWorld(px, py, off) { easel.updateMatrixWorld(); return easel.localToWorld(cardLocal(px, py, off)); }
+const lineRes = new THREE.Vector2(800, 600), LINE_MATS = [];
+const lineMat = (color, width, extra) => { const m = new LineMaterial({ color, linewidth: width, ...extra }); m.resolution.copy(lineRes); LINE_MATS.push(m); return m; };
+function setLine(l, pts) { l.geometry.dispose(); const g = new LineGeometry(); g.setPositions(pts); l.geometry = g; }
+const _v = new THREE.Vector3(), _m4 = new THREE.Matrix4();
+// fins: the distribution of Y at five times, folded out of the card like pop-up flaps
+const FIN_N = 140, FIN_ANG = THREE.MathUtils.degToRad(42), PXW = CARD.w / MS;
+const finsG = new THREE.Group(); easel.add(finsG);
+const finMat = new THREE.MeshStandardMaterial({ color: 0xa9bdf0, emissive: 0x30509e, emissiveIntensity: 0.55, roughness: 0.85, transparent: true, opacity: 0.66, side: THREE.DoubleSide, depthWrite: false });
+const finEdgeMat = lineMat(0x1f44a8, 2.6);
+const fins = FIN_T.map(() => {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array((FIN_N + 1) * 6), idx = [];
+  for (let i = 0; i < FIN_N; i++) { const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, finMat); mesh.frustumCulled = false; mesh.renderOrder = 2; finsG.add(mesh);
+  const edge = new Line2(new LineGeometry(), finEdgeMat); edge.frustumCulled = false; finsG.add(edge);
+  return { g, pos, mesh, edge, peak: 0 };
+});
+let finOpen = 1;
+const FIN_OFF = 0.0016;
+function buildFinGeo() {
+  if (cfg.kind !== 'fins') return;
+  YR = cfg.yr; const D = cfg.desc(st), ang = FIN_ANG * finOpen, ca = Math.cos(ang), sa = Math.sin(ang);
+  fins.forEach((f, j) => {
+    const t = FIN_T[j], on = t >= D.t0; f.mesh.visible = f.edge.visible = on; if (!on) return;
+    const X = (tX(t) / MS - 0.5) * CARD.w, pts = []; let best = -1;
+    for (let i = 0; i <= FIN_N; i++) {
+      const y = YR[0] + (i / FIN_N) * (YR[1] - YR[0]), wpx = finWidth(cfg, D, t, y), w = wpx * PXW, z = -(1 - cY(y) / MS) * CARD.h, k = i * 6;
+      if (wpx > best) { best = wpx; f.peak = i; }
+      f.pos[k] = X; f.pos[k + 1] = CARD_Y + FIN_OFF; f.pos[k + 2] = z;
+      f.pos[k + 3] = X + w * ca; f.pos[k + 4] = CARD_Y + FIN_OFF + w * sa; f.pos[k + 5] = z;
+      if (wpx > 0.6) pts.push(X + w * ca, CARD_Y + FIN_OFF + w * sa, z);
+    }
+    f.g.attributes.position.needsUpdate = true; f.g.computeVertexNormals(); f.g.computeBoundingSphere();
+    if (pts.length >= 6) setLine(f.edge, pts); else f.edge.visible = false;
+  });
+  FIN_T.forEach((t, j) => { cardLocal(tX(t), cY(clamp(D.mean(t), YR[0], YR[1])), 0.004, _v); _m4.makeTranslation(_v.x, _v.y, _v.z); meanDots.setMatrixAt(j, _m4); });
+  meanDots.instanceMatrix.needsUpdate = true;
+}
+const finPeak = (j, out) => { const f = fins[j], k = f.peak * 6; return easel.localToWorld(out.set(f.pos[k + 3], f.pos[k + 4], f.pos[k + 5])); };
+// the worlds: one wire per world, each on its own thin layer in front of the card
+const worldsG = new THREE.Group(); easel.add(worldsG);
+const obsMat = lineMat(0x000000, 3.4), otherMat = lineMat(0x3a66d6, 1.6, { transparent: true, opacity: 0.42 });
+const wires = Array.from({ length: WORLDS }, (_, i) => { const l = new LineSegments2(new LineSegmentsGeometry(), i ? otherMat : obsMat); l.frustumCulled = false; l.visible = false; l.renderOrder = i ? 1 : 3; worldsG.add(l); return l; });
+const wOff = i => (i ? 0.0052 + i * 0.0016 : 0.0034);
+function pathSegs(vals, off) {   // clipped to the plot box
+  const out = [], a = new THREE.Vector3(), b = new THREE.Vector3(), [lo, hi] = YR;
+  for (let i = 1; i < vals.length; i++) {
+    let y0 = vals[i - 1], y1 = vals[i], x0 = i, x1 = i + 1;
+    if (!Number.isFinite(y0) || !Number.isFinite(y1) || (y0 < lo && y1 < lo) || (y0 > hi && y1 > hi)) continue;
+    const cut = (y, ya, yb, xa, xb) => xa + ((y - ya) / (yb - ya)) * (xb - xa), Y0 = y0, Y1 = y1;
+    if (y0 < lo) { x0 = cut(lo, Y0, Y1, i, i + 1); y0 = lo; } else if (y0 > hi) { x0 = cut(hi, Y0, Y1, i, i + 1); y0 = hi; }
+    if (y1 < lo) { x1 = cut(lo, Y0, Y1, i, i + 1); y1 = lo; } else if (y1 > hi) { x1 = cut(hi, Y0, Y1, i, i + 1); y1 = hi; }
+    cardLocal(tX(x0), cY(y0), off, a); cardLocal(tX(x1), cY(y1), off, b);
+    out.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  }
+  return out;
+}
+function setWire(l, vals, off) { l.geometry.dispose(); const g = new LineSegmentsGeometry(); const s = pathSegs(vals, off); if (s.length) g.setPositions(s); l.geometry = g; l.visible = s.length > 0; }
+// dots: each world drops one value into each fin; amber dots mark the means
+const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0062, 12, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), NF * WORLDS);
+dots.frustumCulled = false; worldsG.add(dots);
+const meanDots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0105, 16, 10), new THREE.MeshStandardMaterial({ color: 0xc2660a, roughness: 0.45 }), NF);
+meanDots.frustumCulled = false; finsG.add(meanDots);
+const C_OBS = new THREE.Color(0x0b0d12), C_OTHER = new THREE.Color(0x2f5fd0), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+function buildWorlds() {
+  if (cfg.kind !== 'fins') return;
+  YR = cfg.yr; const P_ = worldPaths(cfg);
+  wires.forEach((l, i) => { if (i < st.k) setWire(l, P_[i], wOff(i)); else l.visible = false; });
+  for (let w = 0; w < WORLDS; w++) FIN_T.forEach((t, j) => {
+    const v = P_[w][t - 1], n = w * NF + j;
+    if (w < st.k && Number.isFinite(v) && v >= YR[0] && v <= YR[1]) { cardLocal(tX(t), cY(v), FIN_OFF + 0.003, _v); _m4.makeTranslation(_v.x, _v.y, _v.z); dots.setMatrixAt(n, _m4); }
+    else dots.setMatrixAt(n, ZERO);
+    dots.setColorAt(n, w ? C_OTHER : C_OBS);
+  });
+  dots.instanceMatrix.needsUpdate = true; if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
+}
+const pathPt = (w, t, out) => { const v = worldPaths(cfg)[w][t - 1]; return easel.localToWorld(cardLocal(tX(t), cY(clamp(v, YR[0], YR[1])), wOff(w), out)); };
+const meanPt = (t, out) => easel.localToWorld(cardLocal(tX(t), cY(clamp(cfg.desc(st).mean(t), YR[0], YR[1])), 0.004, out));
+
+/* ================= pop-up 2: the covariance surface (§6.2) ================= */
+function d2w(x, y, lift, out) {
+  const [X, Y] = toCanvas(x, y), d = (X / CW) * W;
+  return (out || new THREE.Vector3()).set(d, pageY(d) + LIFT + HS * pop.rise * SURF.hOf(x, y) + (lift || 0), -H / 2 + (Y / CH) * H);
+}
+function w2d(p) { const X = (p.x / W) * CW, Y = ((p.z + H / 2) / H) * CH; return [((X - MX0) / MS) * 2 * DOM - DOM, DOM - ((Y - MY0) / MS) * 2 * DOM]; }
+const surfG = new THREE.Group(); popRoot.add(surfG);
+SURF.tex = canvasTex(SURF.map);
+const NS = 117, NV = (NS + 1) * (NS + 1);
+const surfGeo = gridGeo(NS, NS), sPos = surfGeo.attributes.position.array, sBase = new Float32Array(NV), sH = new Float32Array(NV), sXY = new Float32Array(NV * 2);
+for (let j = 0; j <= NS; j++) for (let i = 0; i <= NS; i++) {
+  const k = j * (NS + 1) + i, x = -DOM + (i / NS) * 2 * DOM, y = DOM - (j / NS) * 2 * DOM, [X, Y] = toCanvas(x, y), d = (X / CW) * W;
+  sPos[3 * k] = d; sPos[3 * k + 2] = -H / 2 + (Y / CH) * H; sBase[k] = pageY(d) + LIFT; sXY[2 * k] = x; sXY[2 * k + 1] = y;
+}
+const surfMesh = new THREE.Mesh(surfGeo, new THREE.MeshStandardMaterial({ map: SURF.tex, roughness: 0.9, side: THREE.DoubleSide }));
+surfMesh.castShadow = surfMesh.receiveShadow = true; surfG.add(surfMesh);
+const EDGE = []; { const M = 96; for (let i = 0; i <= M; i++) EDGE.push([-DOM + (i / M) * 2 * DOM, DOM]); for (let i = 1; i <= M; i++) EDGE.push([DOM, DOM - (i / M) * 2 * DOM]); for (let i = 1; i <= M; i++) EDGE.push([DOM - (i / M) * 2 * DOM, -DOM]); for (let i = 1; i <= M; i++) EDGE.push([-DOM, -DOM + (i / M) * 2 * DOM]); }
+const skGeo = new THREE.BufferGeometry(), skPos = new Float32Array(EDGE.length * 6), skBase = new Float32Array(EDGE.length), skH = new Float32Array(EDGE.length), rimPos = new Float32Array(EDGE.length * 3);
+{ const idx = []; EDGE.forEach(([x, y], k) => {
+    const [X, Y] = toCanvas(x, y), d = (X / CW) * W, z = -H / 2 + (Y / CH) * H;
+    skPos[6 * k] = skPos[6 * k + 3] = rimPos[3 * k] = d; skPos[6 * k + 2] = skPos[6 * k + 5] = rimPos[3 * k + 2] = z;
+    skPos[6 * k + 4] = pageY(d) + 0.0008; skBase[k] = pageY(d) + LIFT;
+    if (k) { const a = (k - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  });
+  skGeo.setAttribute('position', new THREE.BufferAttribute(skPos, 3)); skGeo.setIndex(idx); }
+const skirt = new THREE.Mesh(skGeo, new THREE.MeshStandardMaterial({ color: 0xf0f0ee, roughness: 1, side: THREE.DoubleSide })); skirt.castShadow = true; skirt.frustumCulled = false; surfG.add(skirt);
+const rimGeo = new THREE.BufferGeometry(); rimGeo.setAttribute('position', new THREE.BufferAttribute(rimPos, 3));
+const rim = new THREE.Line(rimGeo, new THREE.LineBasicMaterial({ color: 0x0a1630 })); rim.frustumCulled = false; surfG.add(rim);
+const bead = new THREE.Mesh(new THREE.SphereGeometry(BEAD_R, 32, 16), new THREE.MeshStandardMaterial({ color: 0xc9973a, metalness: 0.75, roughness: 0.3 }));
+bead.castShadow = true; surfG.add(bead);
+const diagLine = new Line2(new LineGeometry(), lineMat(0xd9a92e, 3.4)), lagLine = new Line2(new LineGeometry(), lineMat(0x0b0d12, 3.2));
+diagLine.frustumCulled = lagLine.frustumCulled = false; surfG.add(diagLine, lagLine);
+let surfProc = null;
+function setSurfProc(p) {
+  if (p === surfProc) return; surfProc = p;
+  SM = COV[p]; let lo = 0, hi = -Infinity;
+  for (let k = 0; k <= KMAX; k++) for (let t = TA; t <= T2; t++) { lo = Math.min(lo, SM[k][t]); hi = Math.max(hi, SM[k][t]); }
+  SLO = lo; SHI = hi;
+  for (let k = 0; k < NV; k++) sH[k] = SURF.hOf(sXY[2 * k], sXY[2 * k + 1]);
+  EDGE.forEach(([x, y], k) => { skH[k] = SURF.hOf(x, y); });
+  drawSurfMap(); SURF.tex.needsUpdate = true;
+}
+const beadAt = { t: TA, k: 3 };
+function surfOverlay() {
+  const dp = [], lp = [], k = SPREADS[1].st.lag;
+  for (let i = 0; i <= 120; i++) { const t = TA + (i / 120) * (T2 - TA); d2w(sX(t), kY(0) - 0.02, 0.005, _v); dp.push(_v.x, _v.y, _v.z); }
+  setLine(diagLine, dp);
+  lagLine.visible = k > 0;
+  if (k > 0) { for (let i = 0; i <= 120; i++) { const t = TA + (i / 120) * (T2 - TA); d2w(sX(t), kY(k), 0.004, _v); lp.push(_v.x, _v.y, _v.z); } setLine(lagLine, lp); }
+}
+function placeBead() { d2w(sX(beadAt.t), kY(beadAt.k), BEAD_R * 0.85, _v); bead.position.copy(_v); }
+const surfAt = (t, k, lift, out) => d2w(sX(t), kY(k), lift, out);
+
+function applyRise(r) {
+  pop.rise = r;
+  if (cfg.kind === 'surface') {
+    for (let k = 0; k < NV; k++) sPos[3 * k + 1] = sBase[k] + HS * r * sH[k];
+    surfGeo.attributes.position.needsUpdate = true; surfGeo.computeVertexNormals(); surfGeo.computeBoundingSphere();
+    for (let k = 0; k < EDGE.length; k++) { const y = skBase[k] + HS * r * skH[k]; skPos[6 * k + 1] = y; rimPos[3 * k + 1] = y + 0.0006; }
+    skGeo.attributes.position.needsUpdate = true; skGeo.computeVertexNormals(); rimGeo.attributes.position.needsUpdate = true;
+    surfOverlay(); placeBead();
+  } else { easel.rotation.x = ALPHA * r; finOpen = clamp((r - 0.15) / 0.85, 0, 1.08); buildFinGeo(); }
+}
+function showPop() { easel.visible = cfg.kind !== 'surface'; surfG.visible = cfg.kind === 'surface'; }
+
+/* ================= tweens, camera views ================= */
+const tweens = [];
+function tween(dur, fn, done) { if (reduced || dur <= 0) { fn(1); if (done) done(); return; } tweens.push({ t0: performance.now(), dur, fn, done }); }
+const easeOut = t => 1 - Math.pow(1 - t, 3), easeIO = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeBack = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+let view = 'book', camTween = null, lastW = 0;
+const BOOKX = 0.12, BOOKW = 2.9;
+function viewPose(name) {
+  const vf = THREE.MathUtils.degToRad(camera.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+  const cardC = [HINGE.x, HINGE.y + Math.sin(ALPHA) * CARD.h * 0.5, HINGE.z - Math.cos(ALPHA) * CARD.h * 0.5];
+  const fig = cfg.kind === 'surface' ? [[W / 2, 0.08, 0.03], [0.12, 1, 0.85], 1.22, 1.42] : [cardC, [0, Math.cos(ALPHA), Math.sin(ALPHA)], 1.2, 1.18];
+  let V = { book: [[BOOKX, 0.05, 0.04], [0, 1.35, 1], BOOKW, 1.72], text: [[-W / 2 - 0.01, 0.03, 0], [0, 1, 0.38], 1.2, 1.5], figure: fig, guide: fig }[name], lower = 0;
+  if (name === 'guide') {
+    // wide screens: the figure in the middle with a column of labels on each side; narrow ones: the list on top, the figure below it
+    // the surface is seen straight from the front, as in the Book view, so the wall doesn't hide the data axis;
+    // a card is seen square on, as in the Figure view
+    const w = stage.clientWidth, surf = cfg.kind === 'surface', dir = surf ? [0, 1.35, 1] : fig[1];
+    if (guideNarrow) {
+      lower = clamp((gList.offsetHeight + 16) / Math.max(1, stage.clientHeight), 0, 0.6);
+      V = [surf ? [W / 2, 0.08, -0.09] : fig[0], dir, surf ? 1.02 : 0.96, (surf ? 1.12 : 0.98) / (1 - lower)];
+    } else V = [fig[0], dir, Math.max(fig[2], (0.98 * w) / Math.max(w - 2 * (GUIDE_W + 64), 240)), fig[3] * 1.06];
+  }
+  const target = new THREE.Vector3(...V[0]), dist = Math.max(V[2] / 2 / Math.tan(hf / 2), V[3] / 2 / Math.tan(vf / 2));
+  const dir = new THREE.Vector3(...V[1]).normalize();
+  if (lower) target.addScaledVector(new THREE.Vector3(0, 1, 0).addScaledVector(dir, -dir.y).normalize(), lower * dist * Math.tan(vf / 2));
+  return { target, pos: target.clone().addScaledVector(dir, dist) };
+}
+function setView(name, instant) {
+  if (name !== 'guide' && guideOn) { guideOn = false; markGuide(false); gLayer.hidden = true; fadeDarts(false); }
+  view = name; const v = viewPose(name);
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
+  if (instant || reduced) { camTween = null; camera.position.copy(v.pos); controls.target.copy(v.target); controls.update(); }
+  else camTween = { p0: camera.position.clone(), q0: controls.target.clone(), p1: v.pos, q1: v.target, t0: performance.now() };
+}
+controls.addEventListener('start', () => { camTween = null; });
+function resize() {
+  const w = stage.clientWidth, h = Math.max(1, stage.clientHeight);
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  lineRes.set(w, h); for (const m of LINE_MATS) m.resolution.copy(lineRes);
+  if (guideOn) { guideNarrow = isNarrow(); gLayer.classList.toggle('narrow', guideNarrow); }
+  if (w !== lastW) { if (!lastW && w / h < 0.95) view = 'figure'; setView(view, true); lastW = w; }
+}
+
+/* ================= guide: red-pen labels that explain each figure (the Guide button) ================= */
+// Wide screens get a column of labels on each side of the figure with arrows to what they explain; narrow ones get
+// numbered badges on the figure and the same text as a list above it. The arrows follow the figure when you orbit.
+const GUIDE_W = 262, gLayer = $('guideLayer'), gSvg = $('guideSvg'), gList = $('guideList'), PEN = '#c8174f';
+let guideOn = false, guideNarrow = false, viewBeforeGuide = 'book', G = [];
+const isNarrow = () => stage.clientWidth < 900 || stage.clientWidth / Math.max(1, stage.clientHeight) < 1.15;
+const pageAt = (x, y, out) => { const [X, Y] = toCanvas(x, y), d = (X / CW) * W; return out.set(d, pageY(d) + LIFT + 0.002, -H / 2 + (Y / CH) * H); };
+const cardAt = (px, py, off, out) => easel.localToWorld(cardLocal(px, py, off, out));
+const AXL = -DOM - 0.62, AXB = -DOM - 0.52;   // the two direction arrows of §5.3 lie on the page, just outside the tick numbers
+const MODE_MEAN = { stat: 'It is flat: stationary.', trend: 'It climbs with t: not stationary.', spread: 'Flat, yet the fins widen: still not stationary.' };
+const BLACK_G = { head: 'Black line = your series', col: 'left', slot: 0.02, when: () => st.k > 0, body: () => 'The one realization you get to see. History only ran once.', at: v => pathPt(0, 13, v) };
+const BLUE_G = { head: 'Blue wires = other worlds', col: 'left', slot: 0.5, when: () => st.k > 1, body: () => 'Repeated samples: what the same process could have produced instead.', at: v => pathPt(1, 38, v) };
+const GUIDES = {
+  0: [
+    BLACK_G, BLUE_G,
+    { head: 'Fins = the distribution at one time', col: 'right', slot: 0, body: () => 'Freeze t and look across every world: Y at that time is a random variable with this distribution.', at: v => finPeak(3, v) },
+    { head: 'Amber = the mean at each time', col: 'right', slot: 0.4, body: () => `E[Yₜ], a conditional average: fixed t, averaged across worlds. ${MODE_MEAN[st.mode]}`, at: v => meanPt(48, v) },
+    { head: 'Dots = one value per world', col: 'right', slot: 0.76, when: () => st.k > 0, body: () => 'Each world drops one value into every fin. Average a fin’s dots and you estimate its mean.', at: v => { const P_ = worldPaths(cfg); return easel.localToWorld(cardLocal(tX(18), cY(clamp(P_[0][17], YR[0], YR[1])), 0.006, v)); } },
+  ],
+  1: [
+    { head: 'Height = covariance', col: 'left', slot: 0, body: () => `Of Y at time t with Y k steps earlier, scaled so the tallest point is ${f2(SHI)}.`, at: v => surfAt(16, 6, 0, v) },
+    { head: 'Toward you = lag k', col: 'left', slot: 0.55, body: () => `How far apart the two points are: ${KMAX} at the near edge, 0 at the far edge.`, axis: (a, b) => { pageAt(AXL, DOM - 0.1, a); pageAt(AXL, -DOM, b); } },
+    { head: 'Left to right = time t', col: 'bottom', body: () => `Where the pair sits in time, from t = ${TA} to ${T2}.`, axis: (a, b) => { pageAt(-DOM + 0.05, AXB, a); pageAt(DOM, AXB, b); } },
+    { head: 'Gold far edge = variance', col: 'right', slot: 0, body: () => 'Lag 0: each Y with itself. Weakly stationary means it is flat in time.', at: v => surfAt(36, 0, 0.006, v) },
+    { head: 'Black line = lag k', col: 'right', slot: 0.42, when: () => st.lag > 0, body: () => `Every pair ${st.lag} steps apart, at every time. The bead walks along it: if its height never changes, the covariance depends only on the lag.`, at: v => surfAt(34, st.lag, 0.004, v) },
+  ],
+  2: [
+    BLACK_G, BLUE_G,
+    { head: 'Fins = the distribution at five times', col: 'right', slot: 0, body: () => (st.strong ? 'The same normal curve at every time: the whole distribution is fixed.' : 'Normal, skewed, two humps, flat, peaked: five shapes, one mean, one variance.'), at: v => finPeak(1, v) },
+    { head: 'Amber = the mean', col: 'right', slot: 0.5, body: () => 'Zero at every time, and every fin has variance 1. Weak stationarity checks only these, so it passes either way.', at: v => meanPt(36, v) },
+  ],
+  3: [
+    BLACK_G, BLUE_G,
+    { head: 'Fins = the distribution at five times', col: 'right', slot: 0, body: () => (st.d === 0 ? (st.ser === 'rw' ? 'They flatten and widen as time goes on: the variance grows, so not stationary.' : 'They slide upward with the trend: not stationary.') : 'Every fin is the same: stationary.'), at: v => finPeak(st.d ? 2 : 1, v) },
+    { head: 'Amber = the mean', col: 'right', slot: 0.5, body: () => (st.ser === 'rw' || st.d ? 'Constant over time.' : 'It climbs 0.15 per step.'), at: v => meanPt(48, v) },
+  ],
+};
+function buildGuide(list) {
+  gSvg.replaceChildren(); gList.replaceChildren(); gLayer.querySelectorAll('.g-label, .g-badge').forEach(e => e.remove());
+  const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); gSvg.appendChild(e); return e; };
+  const make = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
+  G = list.map((g0, i) => {
+    const g = { ...g0 };
+    g.halo = svgEl('path', { fill: 'none', stroke: 'rgba(255,255,255,0.82)', 'stroke-width': g.axis ? 8 : 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    g.line = svgEl('path', { fill: 'none', stroke: PEN, 'stroke-width': g.axis ? 4 : 3, 'stroke-linecap': 'round' });
+    g.headEl = svgEl('path', { fill: PEN });
+    g.el = make('div', 'g-label' + (g.col === 'bottom' ? ' wide' : ''), gLayer);
+    make('b', '', g.el).textContent = g.head; g.bodyEl = make('span', '', g.el);
+    g.badge = make('div', 'g-badge', gLayer); g.badge.textContent = String(i + 1); g.badge.setAttribute('aria-hidden', 'true');
+    g.li = make('li', '', gList); const num = make('span', 'g-num', g.li), txt = make('span', '', g.li);
+    num.textContent = String(i + 1); num.setAttribute('aria-hidden', 'true');
+    make('b', '', txt).textContent = g.head + '. '; g.liBody = make('span', '', txt);
+    g.a = new THREE.Vector3(); g.b = new THREE.Vector3(); g.txt = ''; g.on = null;
+    return g;
+  });
+}
+const _gp = new THREE.Vector3(), _gb = new THREE.Vector3();
+let gW = 1, gH = 1;
+const scr = v => { _gp.copy(v).project(camera); return [((_gp.x + 1) / 2) * gW, ((1 - _gp.y) / 2) * gH]; };
+const f1 = v => v.toFixed(1);
+function arrowD(x0, y0, x1, y1, L, hw) {
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / len, uy = (y1 - y0) / len, bx = x1 - ux * L, by = y1 - uy * L;
+  const line = `M${f1(x0)} ${f1(y0)}L${f1(bx)} ${f1(by)}`, head = `M${f1(x1)} ${f1(y1)}L${f1(bx - uy * hw)} ${f1(by + ux * hw)}L${f1(bx + uy * hw)} ${f1(by - ux * hw)}Z`;
+  return [line, head];
+}
+function drawArrow(g, x0, y0, x1, y1) {
+  if (!g.axis) { const len = Math.hypot(x1 - x0, y1 - y0) || 1; x1 -= ((x1 - x0) / len) * 6; y1 -= ((y1 - y0) / len) * 6; }   // stop just short, so the target stays visible
+  const [line, head] = arrowD(x0, y0, x1, y1, g.axis ? 20 : 16, g.axis ? 9 : 7.5);
+  g.line.setAttribute('d', line); g.headEl.setAttribute('d', head); g.halo.setAttribute('d', line + head);
+}
+const clearArrow = g => { for (const e of [g.line, g.headEl, g.halo]) e.setAttribute('d', ''); };
+function guideTexts() {   // which labels apply right now, and their current wording
+  for (const g of G) {
+    const on = !g.when || g.when();
+    if (on !== g.on) { g.on = on; g.el.style.display = g.badge.style.display = on ? '' : 'none'; g.li.hidden = !on; if (!on) clearArrow(g); }
+    if (!on) continue;
+    const t = g.body(); if (t !== g.txt) { g.txt = t; g.bodyEl.textContent = t; g.liBody.textContent = t; }
+  }
+}
+function fadeDarts() {}
+// the figure's box on screen: the card's corners, or the surface corners on the page and at their heights plus the wall
+const gBox = [0, 0, 0, 0];
+const grow = v => { const p = scr(v); gBox[0] = Math.min(gBox[0], p[0]); gBox[2] = Math.max(gBox[2], p[0]); gBox[1] = Math.min(gBox[1], p[1]); gBox[3] = Math.max(gBox[3], p[1]); return p; };
+function figBox() {
+  gBox[0] = gBox[1] = Infinity; gBox[2] = gBox[3] = -Infinity;
+  if (cfg.kind === 'surface') {
+    for (const t of [TA, T2]) for (const k of [0, KMAX]) { grow(surfAt(t, k, 0, _gb)); grow(pageAt(sX(t), kY(k), _gb)); }
+  } else for (const px of [0, MS]) for (const py of [0, MS]) grow(cardAt(px, py, 0, _gb));
+}
+const fab = $('guideFab');
+function markGuide(on) {
+  fab.setAttribute('aria-pressed', String(on)); $('guideFabText').textContent = on ? 'Hide guide' : 'Guide';
+  fab.title = on ? 'Hide the labels' : 'Show labels that explain the figure';
+}
+function placeFab(ready) {   // just above the figure's top-right corner; with the phone list showing, in the list's header
+  const [x0, y0, x1, y1] = gBox, ok = ready && x1 > 0 && x0 < gW && y1 > 0 && y0 < gH;
+  if (fab.hidden === ok) fab.hidden = !ok;
+  if (!ok) return;
+  const w = fab.offsetWidth, h = fab.offsetHeight;
+  let x = x1 - w, y = y0 - h - 12;
+  if (guideOn && guideNarrow) { const r = gList.getBoundingClientRect(); x = r.right - w - 6; y = r.top + 5; }
+  else if (y < 8) { x = x1 + 12; y = y0; }
+  fab.style.transform = `translate(${f1(clamp(x, 8, gW - w - 8))}px, ${f1(clamp(y, 8, gH - h - 8))}px)`;
+}
+function guideFrame() {
+  gW = stage.clientWidth; gH = stage.clientHeight;
+  const ready = !!GUIDES[spread] && !busy && pop.rise > 0.97 && popRoot.visible, show = guideOn && ready;
+  if (ready) figBox();
+  if (gLayer.hidden === show) gLayer.hidden = !show;
+  if (show) drawGuide();
+  placeFab(ready);
+}
+function drawGuide() {
+  guideTexts();
+  const V = G.filter(g => g.on);
+  for (const g of V) { if (g.axis) { g.axis(g.a, g.b); g.pa = grow(g.a); g.pb = grow(g.b); } else g.pa = scr(g.at(g.a)); }
+  const [x0, y0, x1, y1] = gBox;
+  if (guideNarrow) {
+    const ps = V.map(g => (g.axis ? [(g.pa[0] + g.pb[0]) / 2, (g.pa[1] + g.pb[1]) / 2] : [...g.pa]));
+    for (let j = 1; j < ps.length; j++) for (let i = 0; i < j; i++) {   // badges that land on the same spot step apart
+      const dx = ps[j][0] - ps[i][0], dy = ps[j][1] - ps[i][1], dd = Math.hypot(dx, dy);
+      if (dd < 28) { const ux = dd > 0.5 ? dx / dd : 0, uy = dd > 0.5 ? dy / dd : -1; ps[j][0] += ux * (28 - dd); ps[j][1] += uy * (28 - dd); }
+    }
+    V.forEach((g, i) => {
+      g.badge.style.transform = `translate(${f1(ps[i][0] - 12)}px, ${f1(ps[i][1] - 12)}px)`;
+      if (g.axis) drawArrow(g, ...g.pa, ...g.pb); else clearArrow(g);
+    });
+    return;
+  }
+  for (const g of V) { g.h = g.el.offsetHeight; g.w = g.el.offsetWidth; }   // read every size before moving anything
+  for (const side of ['left', 'right']) {
+    const items = V.filter(g => g.col === side).sort((a, b) => a.slot - b.slot);
+    let floor = 8;
+    for (const g of items) { g.ly = Math.max(y0 + g.slot * (y1 - y0) - 12, floor); floor = g.ly + g.h + 12; }
+    const over = floor - 12 - (gH - 8); if (over > 0) for (const g of items) g.ly = Math.max(8, g.ly - over);
+    const x = side === 'left' ? clamp(x0 - 34 - GUIDE_W, 8, gW - GUIDE_W - 8) : clamp(x1 + 34, 8, gW - GUIDE_W - 8);
+    for (const g of items) g.lx = x;
+  }
+  for (const g of V) if (g.col === 'bottom') {
+    g.lx = clamp((g.pa[0] + g.pb[0]) / 2 - g.w / 2, 8, gW - g.w - 8); g.ly = clamp(Math.max(g.pa[1], g.pb[1]) + 16, 8, gH - g.h - 8);
+  }
+  for (const g of V) {
+    g.el.style.transform = `translate(${f1(g.lx)}px, ${f1(g.ly)}px)`;
+    if (g.axis) drawArrow(g, ...g.pa, ...g.pb);
+    else drawArrow(g, g.col === 'left' ? g.lx + g.w + 2 : g.lx - 2, g.ly + 19, ...g.pa);
+  }
+}
+function setGuide(on) {
+  on = !!on && !!GUIDES[spread];
+  if (on === guideOn) return;
+  if (on) {
+    buildGuide(GUIDES[spread]);
+    guideOn = true; markGuide(true);
+    if (sim.status === 'ready' && cfg.kind !== 'surface') { play(); stepSim(); }   // an empty board or plot has nothing to label yet
+    guideNarrow = isNarrow(); gLayer.classList.toggle('narrow', guideNarrow);
+    guideTexts(); gLayer.hidden = false;         // filled and shown first, so the list can be measured for the camera
+    if (view !== 'guide') viewBeforeGuide = view;
+    setView('guide'); fadeDarts(cfg.kind === 'darts');
+  } else setView(viewBeforeGuide);              // any other view switches the guide off
+}
+
+/* ================= sound: page turns and the lamp switch ================= */
+// Synthesised with Web Audio, no files. Browsers allow sound only after a click or key press, so the darts thrown when
+// the page first opens are silent; everything after the first click is heard.
+let soundOn = true, actx = null, master = null, noiseBuf = null;
+function unlockAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  actx = new AC(); master = actx.createGain(); master.gain.value = 0.6; master.connect(actx.destination);
+  noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+addEventListener('pointerdown', unlockAudio, true); addEventListener('keydown', unlockAudio, true);
+const sfxReady = () => soundOn && actx && actx.state !== 'closed';
+function noise(t, dur, filters, env, out = master) {   // a noise burst through a filter chain, with a gain envelope [[time, level], ...]
+  const src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  let node = src; for (const [type, f, q, f2] of filters) {
+    const b = actx.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, t); b.Q.value = q;
+    if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + dur); node.connect(b); node = b;
+  }
+  const g = actx.createGain(); g.gain.setValueAtTime(0, t); for (const [dt, v] of env) g.gain.linearRampToValueAtTime(v, t + dt);
+  node.connect(g); g.connect(out); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+  return g;
+}
+function tone(t, f0, f1, dur, level, type = 'sine') {
+  const o = actx.createOscillator(), g = actx.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+// one soft click: a short, rounded blip with the faintest tick on top, nothing harsh
+function click(t, f, level) {
+  tone(t, f, f * 0.7, 0.045, level);
+  noise(t, 0.012, [['bandpass', f * 2, 1.2], ['lowpass', 4000, 0.7]], [[0.002, level * 0.35], [0.012, 0]]);
+}
+const sfx = {
+  page() { if (sfxReady()) click(actx.currentTime + 0.01, 900, 0.16); },                        // a soft click as the page turns
+  lamp(on) { if (sfxReady()) click(actx.currentTime + 0.005, on ? 1400 : 1100, 0.16); },        // on a little higher than off
+};
+async function renderSfx(name, arg) {   // testing: renders one effect offline and returns its peak and loudness per 50 ms
+  const save = [actx, master, noiseBuf, soundOn], R = 48000, off = new OfflineAudioContext(1, R * 1.4, R);
+  actx = off; master = off.createGain(); master.gain.value = 0.6; master.connect(off.destination);
+  noiseBuf = off.createBuffer(1, R, R); const d = noiseBuf.getChannelData(0); for (let i = 0; i < R; i++) d[i] = Math.random() * 2 - 1;
+  soundOn = true; sfx[name](arg); [actx, master, noiseBuf, soundOn] = save;
+  const ch = (await off.startRendering()).getChannelData(0), bins = [];
+  for (let i = 0; i < ch.length; i += R / 20) { let p = 0; for (let j = i; j < i + R / 20 && j < ch.length; j++) p = Math.max(p, Math.abs(ch[j])); bins.push(+p.toFixed(2)); }
+  return { peak: Math.max(...bins), bins };
+}
+
+/* ================= control flow ================= */
+const playBtn = $('play'), stepBtn = $('step'), liveEl = $('live');
+let lastLiveDraw = 0;
+function updateButtons() { playBtn.textContent = playing ? 'Pause' : sim.status === 'done' ? 'Replay' : 'Play'; stepBtn.disabled = sim.status === 'done'; }
+const SEGS = [['mode', 0, v => v], ['proc', 1, v => v], ['strong', 2, Number], ['ser', 3, v => v], ['d', 3, Number]];
+function syncHud() {
+  document.querySelectorAll('[data-spreads]').forEach(el => { el.hidden = !el.dataset.spreads.split(' ').includes(String(spread)); });
+  $('pageLabel').textContent = `pp. ${PAGE0 + 2 * spread}–${PAGE0 + 1 + 2 * spread} · ${spread + 1} of ${SPREADS.length}`;
+  $('prev').disabled = spread === 0; $('next').disabled = spread === SPREADS.length - 1;
+  $('hint').textContent = cfg.hint;
+  for (const [key, sp] of SEGS) if (sp === spread) document.querySelectorAll(`[data-${key}]`).forEach(b => b.setAttribute('aria-pressed', String(String(st[key]) === b.dataset[key])));
+  if (spread === 1) { $('lag').value = st.lag; $('lagOut').textContent = String(st.lag); }
+  updateButtons();
+  document.documentElement.style.setProperty('--hud-h', $('hud').offsetHeight + 'px');
+}
+function resetSim() {
+  sim.status = 'ready'; playing = false;
+  cfg.reset(st);
+  if (cfg.kind === 'fins') { buildFinGeo(); buildWorlds(); } else { beadAt.t = st.t; beadAt.k = st.lag; surfOverlay(); placeBead(); }
+  cardDirty = true; liveDirty = true; updateButtons();
+}
+function enterSpread() { cfg = SPREADS[spread]; st = cfg.st; if (cfg.kind === 'surface') setSurfProc(st.proc); else YR = cfg.yr; showPop(); resetSim(); }
+function stepSim() {
+  if (sim.status === 'done') return;
+  const fin = cfg.step(st); sim.t0 = performance.now();
+  if (cfg.kind === 'fins') buildWorlds();
+  liveDirty = true;
+  if (fin) { sim.status = 'done'; playing = false; }
+}
+function play() { if (busy) return; if (sim.status === 'done') resetSim(); playing = true; sim.status = 'running'; acc = cfg.stepMs; updateButtons(); liveDirty = true; }
+function pause() { playing = false; if (sim.status === 'running') sim.status = 'paused'; updateButtons(); liveDirty = true; }
+function restart() { if (busy) return; resetSim(); play(); }
+function refreshTex(...keys) { for (const k of keys) TX[k].needsUpdate = true; }
+function redrawAll() { drawLeftTop(); drawLeftLive(); drawRight(P.right.ctx, spread, false); drawCard(); refreshTex('top', 'live', 'right'); liveDirty = false; }
+const riseUp = then => tween(cfg.kind === 'surface' ? 850 : 1000, p => applyRise(easeBack(p)), () => { applyRise(1); if (then) then(); });
+// a setting changed: the same worlds (same seeds) are redrawn under the new setting, so the change itself is what you see
+function setParam(key, v) {
+  if (busy) return;
+  const sp = SEGS.find(s => s[0] === key)[1]; if (sp !== spread) return;
+  st[key] = v; syncHud();
+  if (key === 'proc') { setSurfProc(v); applyRise(pop.rise); redrawAll(); restart(); return; }
+  buildFinGeo(); buildWorlds(); cardDirty = true; liveDirty = true;
+  drawRight(P.right.ctx, spread, false); refreshTex('right');
+  if (guideOn) gCache++;
+  if (sim.status === 'ready') play();
+}
+let gCache = 0;
+function setLag(k) {
+  if (spread !== 1) return;
+  pause(); st.lag = clamp(k, 0, KMAX); syncHud(); surfOverlay(); liveDirty = true;
+}
+
+function goTo(n) {
+  if (busy || n < 0 || n >= SPREADS.length || n === spread) return;
+  setGuide(false); busy = true; pause();
+  drawLeftLive(); drawRight(P.right.ctx, spread, true); refreshTex('live', 'right');   // print the live figure before the pop-up folds flat
+  tween(cfg.kind === 'surface' ? 240 : 320, p => applyRise(1 - p * p), () => startFlip(n));
+}
+function startFlip(n) {
+  sfx.page();
+  const dir = n > spread ? 1 : -1, raw = c => c.setTransform(1, 0, 0, 1, 0, 0);
+  popRoot.visible = false;
+  if (dir > 0) { raw(P.front.ctx); P.front.ctx.drawImage(P.right.canvas, 0, 0); }
+  else { raw(P.back.ctx); P.back.ctx.drawImage(P.top.canvas, 0, 0); P.back.ctx.drawImage(P.live.canvas, 0, Math.round(SPLIT * SCALE)); }
+  spread = n; enterSpread(); applyRise(0);
+  if (dir > 0) { drawLeftFull(P.back.ctx); drawRight(P.right.ctx, n, false); }
+  else { drawRight(P.front.ctx, n, false); drawLeftTop(); drawLeftLive(); }
+  if (dir > 0) refreshTex('right', 'front', 'back'); else refreshTex('top', 'live', 'front', 'back');
+  syncHud(); liveEl.textContent = `Pages ${PAGE0 + 2 * n} and ${PAGE0 + 1 + 2 * n}`;
+  if (view === 'figure') setView('figure');
+  setFlip(dir > 0 ? 0 : Math.PI, dir); flipper.visible = true;
+  tween(FLIP_MS, p => { const e = easeIO(p); setFlip(dir > 0 ? e * Math.PI : (1 - e) * Math.PI, dir); }, () => {
+    flipper.visible = false; redrawAll();
+    popRoot.visible = true; busy = false;
+    riseUp(() => { if (!reduced && autoplay) play(); });
+  });
+}
+
+$('prev').addEventListener('click', () => goTo(spread - 1));
+$('next').addEventListener('click', () => goTo(spread + 1));
+addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') goTo(spread + 1);
+  else if (e.key === 'ArrowLeft') goTo(spread - 1);
+  else if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); }
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && guideOn) setGuide(false); });
+playBtn.addEventListener('click', () => (playing ? pause() : play()));
+stepBtn.addEventListener('click', () => { if (busy) return; playing = false; stepSim(); if (sim.status !== 'done') sim.status = 'paused'; updateButtons(); });
+$('reset').addEventListener('click', () => { if (busy) return; resetSim(); });
+$('resample').addEventListener('click', () => { if (busy || cfg.kind !== 'fins') return; st.seed++; restart(); });
+for (const [key, , conv] of SEGS) document.querySelectorAll(`[data-${key}]`).forEach(b => b.addEventListener('click', () => setParam(key, conv(b.dataset[key]))));
+$('lag').addEventListener('input', e => setLag(+e.target.value));
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+$('light').addEventListener('click', () => setLamp(!lampOn));
+$('guideFab').addEventListener('click', () => { if (!busy) setGuide(!guideOn); });
+
+// pointer: click the surface to move the bead, click a page edge to turn, double-click the text to read it
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), cv = renderer.domElement;
+function aim(e) { const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function pickSurface() { if (busy || cfg.kind !== 'surface' || pop.rise < 0.9 || !popRoot.visible) return null; const hit = ray.intersectObject(surfMesh)[0]; return hit ? w2d(hit.point) : null; }
+const pickLamp = () => ray.intersectObject(lampModel, true).length > 0;
+function pickPage() { const t = (BASE + 0.012 - ray.ray.origin.y) / ray.ray.direction.y; if (!(t > 0)) return null; const p = ray.ray.at(t, _v); return Math.abs(p.z) <= H / 2 && Math.abs(p.x) <= W ? p.x : null; }
+const edgeOf = x => (x === null ? 0 : x > W * 0.87 ? 1 : x < -W * 0.87 ? -1 : 0);
+let down = null, hoverT = 0;
+cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+cv.addEventListener('pointerup', e => {
+  if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), quick = performance.now() - down.t < 450; down = null;
+  if (moved > 6 || !quick) return;
+  aim(e); if (pickLamp()) { setLamp(!lampOn); return; }
+  const p = pickSurface();
+  if (p) { setLag(Math.round(kOf(p[1]))); st.t = clamp(Math.round(sOf(p[0])), TA, T2); liveDirty = true; return; }
+  const edge = edgeOf(pickPage()); if (edge) goTo(spread + edge);
+});
+cv.addEventListener('dblclick', e => { aim(e); if (pickLamp() || pickSurface()) return; const x = pickPage(); if (x !== null && x < 0) setView(view === 'text' ? 'book' : 'text'); else if (x === null) setView('book'); });
+cv.addEventListener('pointermove', e => {
+  if (e.buttons || performance.now() - hoverT < 60) return; hoverT = performance.now();
+  aim(e); cv.style.cursor = pickLamp() ? 'pointer' : pickSurface() ? 'crosshair' : edgeOf(pickPage()) ? 'pointer' : 'grab';
+});
+
+new ResizeObserver(() => { document.documentElement.style.setProperty('--hud-h', $('hud').offsetHeight + 'px'); resize(); }).observe($('hud'));
+addEventListener('resize', resize);
+
+/* ================= frame loop ================= */
+let prevT = performance.now();
+function tick(now) {
+  const dt = Math.min(100, now - prevT); prevT = now;
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i], p = clamp((now - tw.t0) / tw.dur, 0, 1); tw.fn(p);
+    if (p >= 1) { tweens.splice(i, 1); if (tw.done) tw.done(); }
+  }
+  if (playing && !busy) {
+    acc += dt; let k = 0;
+    while (acc >= cfg.stepMs && playing && k < 4) { acc -= cfg.stepMs; stepSim(); k++; }
+    if (!playing) updateButtons();
+  }
+  if (cfg.kind === 'surface') {   // the bead glides to its place
+    const a = reduced ? 1 : 1 - Math.exp(-dt / 70);
+    beadAt.t = lerp(beadAt.t, st.t, a); beadAt.k = lerp(beadAt.k, st.lag, a); placeBead();
+  }
+  if (cardDirty && !busy) drawCard();
+  if (liveDirty && !busy && now - lastLiveDraw > 90) { drawLeftLive(); TX.live.needsUpdate = true; lastLiveDraw = now; liveDirty = false; }
+  if (camTween) {
+    const p = clamp((now - camTween.t0) / 700, 0, 1), e = easeIO(p);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, e); controls.target.lerpVectors(camTween.q0, camTween.q1, e);
+    if (p >= 1) camTween = null;
+  }
+  controls.update(); renderer.render(scene, camera);
+  guideFrame();
+  requestAnimationFrame(tick);
+}
+
+/* ================= start ================= */
+let autoplay = true;
+enterSpread(); syncHud(); resize(); redrawAll(); applyRise(0);
+requestAnimationFrame(tick);
+// scripting hook, used for testing and for recording walkthrough videos
+window.__book = {
+  P, sim, SPREADS, LAYOUT, MODEL: { desc1, desc3, desc4, COV, PROCS, SHAPES, worldPaths, FIN_T, T, T2, TA, KMAX },
+  goTo, camera, controls, d2w, cardWorld, surfAt, finPeak, pathPt, meanPt, applyRise, play, pause, restart, resetSim, setParam, setLag,
+  easel, HINGE, CARD, ALPHA,
+  setMark, setLamp, get lampOn() { return lampOn; }, setGuide, get guideOn() { return guideOn; }, sfx, renderSfx, get audioState() { return actx ? actx.state : 'none'; },
+  get spread() { return spread; }, get busy() { return busy; }, get st() { return st; },
+  get autoplay() { return autoplay; }, set autoplay(v) { autoplay = v; },
+};
+Promise.all([
+  `700 68px "Libre Caslon Text"`, `600 30px "Source Serif 4"`, `700 30px "Source Serif 4"`, `italic 600 33px "Source Serif 4"`, `600 22px "IBM Plex Mono"`, `700 40px Caveat`,
+].map(f => document.fonts.load(f, 'Aaμσγȳ')).concat(document.fonts.load(`italic 600 40px "STIX Two Text"`, 'μσγyYtkȳ'), document.fonts.load(`600 40px "STIX Two Text"`, 'CovVarE[]()=+−~²Σ…Δ')))
+  .catch(() => {}).then(() => document.fonts.ready).catch(() => {}).then(() => {
+    redrawAll();
+    riseUp(() => { if (!reduced && autoplay) setTimeout(() => { if (sim.status === 'ready' && !busy && autoplay) play(); }, 350); });
+  });
+</script>
+
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"0e2de75cdba1455c80ef84d688b526f3"}'></script>
+<!-- End Cloudflare Web Analytics -->
