@@ -551,18 +551,22 @@
                     <h4>Test RMSE</h4>
                     <div class="value" id="testRMSE">-</div>
                 </div>
+                <div class="info-card">
+                    <h4>Test MAPE</h4>
+                    <div class="value" id="testMAPE">-</div>
+                </div>
             </div>
         </div>
 
         <div class="bf-explain">
             <h3>⭐ What does "Find the Best Fit" do?</h3>
-            <p>It asks one question: which value of α make the one-step-ahead forecasts fit the training months best? For every candidate it runs the same recursion you watch in the animation across the 115 training months, adds up the squared errors between each forecast ŷ<sub>t</sub> and the actual y<sub>t</sub>, and keeps the candidate with the smallest total (the SSE). That is exactly the criterion <code>statsmodels</code> and R's <code>ets()</code> use when errors are additive, so the answer you get here is the answer you would get in Python or R.</p>
+            <p>It asks one question: which value of α make the one-step-ahead forecasts fit the training months best? For every candidate it runs the same recursion you watch in the animation across the 132 training months (1949 to 1959), adds up the squared errors between each forecast ŷ<sub>t</sub> and the actual y<sub>t</sub>, and keeps the candidate with the smallest total (the SSE). That is exactly the criterion <code>statsmodels</code> and R's <code>ets()</code> use when errors are additive, so the answer you get here is the answer you would get in Python or R.</p>
             <ul>
                 <li><strong>Starting values.</strong> By default the initial level ℓ<sub>0</sub> is estimated as well, not just the smoothing parameters. This needs no extra searching because the forecasts depend linearly on the starting values, so for any candidate α the best starting values are an ordinary least-squares solution. Tick "keep my starting values fixed" to search only over the smoothing parameters and keep the sliders where you set them.</li>
                 <li><strong>Allowed region.</strong> The search uses the same parameter region as <code>statsmodels</code>: 0 ≤ α ≤ 1. With α = 1 the level is simply the last observation and the forecast becomes the naive "tomorrow = today" rule; with α = 0 the level never moves. Results are snapped to the sliders' 0.01 grid.</li>
                 <li><strong>Training only.</strong> The test months play no part in the search. A lower training RMSE does not guarantee a lower test RMSE, and comparing the two after clicking the button is the point of the exercise.</li>
             </ul>
-            <p><strong>What to look for.</strong> On the airline data the best training fit is α = 1. That is the naive forecast, and it is a sign that a level-only model is missing the trend and the seasonality rather than a recommendation to use it. Compare its test RMSE with a hand-picked α such as 0.3, then move on to Holt and Holt-Winters, where the optimizer has something better to find.</p>
+            <p><strong>What to look for.</strong> On the airline data the best training fit is α = 1. That is the naive forecast (405, the December 1959 value, for every month of 1960, 14.3% off), and it is a sign that a level-only model is missing the trend and the seasonality rather than a recommendation to use it. Compare its test error with a hand-picked α such as 0.3 (12.4%), then move on to Holt and Holt-Winters, where the optimizer has something better to find.</p>
         </div>
     </div>
     
@@ -586,8 +590,8 @@
         // Create time index
         const timeIndex = Array.from({length: airlineData.length}, (_, i) => i + 1);
         
-        // Split data into train and test (80/20 split)
-        const splitIndex = Math.floor(airlineData.length * 0.8);
+        // Train on 1949 to 1959 (132 months), test on 1960 (12 months), the split the course videos use
+        const splitIndex = 132;
         const trainData = airlineData.slice(0, splitIndex);
         const testData = airlineData.slice(splitIndex);
         const trainTime = timeIndex.slice(0, splitIndex);
@@ -846,6 +850,8 @@
                 const testErrors = testForecastsToShow.map((f, i) => Math.pow(testData[i] - f, 2));
                 const testRMSE = Math.sqrt(testErrors.reduce((a, b) => a + b, 0) / testErrors.length);
                 document.getElementById('testRMSE').textContent = testRMSE.toFixed(1);
+                const testMAPE = testForecastsToShow.reduce((a, f, i) => a + Math.abs(testData[i] - f) / testData[i], 0) / testForecastsToShow.length * 100;
+                document.getElementById('testMAPE').textContent = testMAPE.toFixed(1) + '%';
             }
         }
         
@@ -1037,6 +1043,7 @@
             document.getElementById('currentLevel').textContent = '-';
             document.getElementById('trainRMSE').textContent = '-';
             document.getElementById('testRMSE').textContent = '-';
+            document.getElementById('testMAPE').textContent = '-';
             document.getElementById('iterationInfo').style.display = 'none';
             initializeCharts();
         }
@@ -1085,6 +1092,8 @@
                 const testErrors = testForecasts.map((f, i) => Math.pow(testData[i] - f, 2));
                 const testRMSE = Math.sqrt(testErrors.reduce((a, b) => a + b, 0) / testErrors.length);
                 document.getElementById('testRMSE').textContent = testRMSE.toFixed(1);
+                const testMAPE = testForecasts.reduce((a, f, i) => a + Math.abs(testData[i] - f) / testData[i], 0) / testForecasts.length * 100;
+                document.getElementById('testMAPE').textContent = testMAPE.toFixed(1) + '%';
             }
             
             document.getElementById('currentStep').textContent = currentIteration;

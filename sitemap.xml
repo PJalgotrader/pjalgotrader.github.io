@@ -7,7 +7,7 @@
   </url>
   <url>
     <loc>https://pedramjahangiry.com/visualizations.html</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
@@ -41,33 +41,38 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://pedramjahangiry.com/Interactive_tools/3d_books/stationarity-book.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://pedramjahangiry.com/Interactive_tools/random-walk-teaching-tool.html</loc>
     <lastmod>2026-09-22</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://pedramjahangiry.com/Interactive_tools/stationarity-visualizer.html</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://pedramjahangiry.com/Interactive_tools/m1_basics/time-series-decomposition.html</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://pedramjahangiry.com/Interactive_tools/m1_basics/acf-pacf-visualization.html</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://pedramjahangiry.com/Interactive_tools/m1_basics/forecast-horizons.html</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://pedramjahangiry.com/Interactive_tools/m1_basics/forecast-benchmarks.html</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
@@ -82,17 +87,22 @@
   </url>
   <url>
     <loc>https://pedramjahangiry.com/Interactive_tools/m3_ets/ses/ses_interactive_visualization.html</loc>
-    <lastmod>2026-09-24</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://pedramjahangiry.com/Interactive_tools/m3_ets/holt_linear_trend/holt_linear_trend_visualization.html</loc>
-    <lastmod>2026-09-24</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://pedramjahangiry.com/Interactive_tools/m3_ets/holt_winter/holt_winters_visualization.html</loc>
-    <lastmod>2026-09-24</lastmod>
+    <lastmod>2026-12-13</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://pedramjahangiry.com/Interactive_tools/m3_ets/mle/maximum-likelihood-by-hand.html</loc>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
@@ -192,12 +202,12 @@
   </url>
   <url>
     <loc>https://pedramjahangiry.com/courses/deep-forecasting.html</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://pedramjahangiry.com/courses/advanced-time-series-forecasting.html</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <priority>0.7</priority>
   </url>
   <url>

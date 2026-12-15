@@ -664,11 +664,11 @@
                 <div class="seasonal-inputs">
                     <div class="seasonal-input">
                         <label>s<sub>-11</sub> (Jan)</label>
-                        <input type="number" id="s_minus11" value="-20" step="1">
+                        <input type="number" id="s_minus11" value="-15" step="1">
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>-10</sub> (Feb)</label>
-                        <input type="number" id="s_minus10" value="-15" step="1">
+                        <input type="number" id="s_minus10" value="-9" step="1">
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>-9</sub> (Mar)</label>
@@ -676,39 +676,39 @@
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>-8</sub> (Apr)</label>
-                        <input type="number" id="s_minus8" value="10" step="1">
+                        <input type="number" id="s_minus8" value="2" step="1">
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>-7</sub> (May)</label>
-                        <input type="number" id="s_minus7" value="8" step="1">
+                        <input type="number" id="s_minus7" value="-6" step="1">
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>-6</sub> (Jun)</label>
-                        <input type="number" id="s_minus6" value="15" step="1">
+                        <input type="number" id="s_minus6" value="8" step="1">
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>-5</sub> (Jul)</label>
-                        <input type="number" id="s_minus5" value="30" step="1">
+                        <input type="number" id="s_minus5" value="21" step="1">
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>-4</sub> (Aug)</label>
-                        <input type="number" id="s_minus4" value="35" step="1">
+                        <input type="number" id="s_minus4" value="21" step="1">
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>-3</sub> (Sep)</label>
-                        <input type="number" id="s_minus3" value="20" step="1">
+                        <input type="number" id="s_minus3" value="9" step="1">
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>-2</sub> (Oct)</label>
-                        <input type="number" id="s_minus2" value="0" step="1">
+                        <input type="number" id="s_minus2" value="-8" step="1">
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>-1</sub> (Nov)</label>
-                        <input type="number" id="s_minus1" value="-15" step="1">
+                        <input type="number" id="s_minus1" value="-23" step="1">
                     </div>
                     <div class="seasonal-input">
                         <label>s<sub>0</sub> (Dec)</label>
-                        <input type="number" id="s_0" value="-10" step="1">
+                        <input type="number" id="s_0" value="-9" step="1">
                     </div>
                 </div>
                 <button class="btn-info" onclick="estimateInitialSeasonals()" style="margin-top: 10px;">
@@ -781,12 +781,16 @@
                     <h4>Test RMSE</h4>
                     <div class="value" id="testRMSE">-</div>
                 </div>
+                <div class="info-card">
+                    <h4>Test MAPE</h4>
+                    <div class="value" id="testMAPE">-</div>
+                </div>
             </div>
         </div>
 
         <div class="bf-explain">
             <h3>⭐ What does "Find the Best Fit" do?</h3>
-            <p>It asks one question: which values of α, β*, and γ make the one-step-ahead forecasts fit the training months best? For every candidate it runs the same recursion you watch in the animation across the 115 training months, adds up the squared errors between each forecast ŷ<sub>t</sub> and the actual y<sub>t</sub>, and keeps the candidate with the smallest total (the SSE). That is exactly the criterion <code>statsmodels</code> and R's <code>ets()</code> use when errors are additive, and the search below keeps to statsmodels' default parameter region, so the answer you get here is the answer you would get in Python.</p>
+            <p>It asks one question: which values of α, β*, and γ make the one-step-ahead forecasts fit the training months best? For every candidate it runs the same recursion you watch in the animation across the 132 training months (1949 to 1959), adds up the squared errors between each forecast ŷ<sub>t</sub> and the actual y<sub>t</sub>, and keeps the candidate with the smallest total (the SSE). That is exactly the criterion <code>statsmodels</code> and R's <code>ets()</code> use when errors are additive, and the search below keeps to statsmodels' default parameter region, so the answer you get here is the answer you would get in Python.</p>
             <ul>
                 <li><strong>Starting values.</strong> By default the initial level ℓ<sub>0</sub>, the initial trend b<sub>0</sub>, and the twelve initial seasonal indices are estimated as well, not just the smoothing parameters. This needs no extra searching because the forecasts depend linearly on the starting values, so for any candidate α, β*, γ the best starting values are an ordinary least-squares solution. The seasonal indices are constrained to sum to zero, otherwise a constant could be moved freely between the level and the seasonals and the answer would not be unique. Tick "keep my starting values fixed" to search only over the smoothing parameters and keep the sliders where you set them.</li>
                 <li><strong>Allowed region.</strong> The search uses the default parameter region of <code>statsmodels</code>: 0 ≤ α ≤ 1, 0 ≤ β* ≤ α, and 0 ≤ γ ≤ 1 − α. The cap on γ keeps the seasonal update from double-counting a surprise the level has already absorbed, and Hyndman's usual region has it too. The cap on β* is a statsmodels default rather than a textbook rule (Hyndman's usual region only asks for 0 ≤ β* ≤ 1). Results are snapped to the sliders' 0.01 grid.</li>
@@ -817,8 +821,8 @@
         const timeIndex = Array.from({length: airlineData.length}, (_, i) => i + 1);
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         
-        // Split data into train and test (80/20 split)
-        const splitIndex = Math.floor(airlineData.length * 0.8);
+        // Train on 1949 to 1959 (132 months), test on 1960 (12 months), the split the course videos use
+        const splitIndex = 132;
         const trainData = airlineData.slice(0, splitIndex);
         const testData = airlineData.slice(splitIndex);
         const trainTime = timeIndex.slice(0, splitIndex);
@@ -1410,6 +1414,8 @@
                 const testErrors = testForecastsToShow.map((f, i) => Math.pow(testData[i] - f, 2));
                 const testRMSE = Math.sqrt(testErrors.reduce((a, b) => a + b, 0) / testErrors.length);
                 document.getElementById('testRMSE').textContent = testRMSE.toFixed(1);
+                const testMAPE = testForecastsToShow.reduce((a, f, i) => a + Math.abs(testData[i] - f) / testData[i], 0) / testForecastsToShow.length * 100;
+                document.getElementById('testMAPE').textContent = testMAPE.toFixed(1) + '%';
             }
         }
         
@@ -1628,6 +1634,7 @@
             document.getElementById('trendIndicator').textContent = '';
             document.getElementById('trainRMSE').textContent = '-';
             document.getElementById('testRMSE').textContent = '-';
+            document.getElementById('testMAPE').textContent = '-';
             document.getElementById('iterationInfo').style.display = 'none';
             
             initializeCharts();
@@ -1733,6 +1740,8 @@
                 const testErrors = testForecasts.map((f, i) => Math.pow(testData[i] - f, 2));
                 const testRMSE = Math.sqrt(testErrors.reduce((a, b) => a + b, 0) / testErrors.length);
                 document.getElementById('testRMSE').textContent = testRMSE.toFixed(1);
+                const testMAPE = testForecasts.reduce((a, f, i) => a + Math.abs(testData[i] - f) / testData[i], 0) / testForecasts.length * 100;
+                document.getElementById('testMAPE').textContent = testMAPE.toFixed(1) + '%';
             }
         }
         

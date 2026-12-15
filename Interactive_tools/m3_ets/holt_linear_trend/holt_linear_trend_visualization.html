@@ -658,18 +658,22 @@
                     <h4>Test RMSE</h4>
                     <div class="value" id="testRMSE">-</div>
                 </div>
+                <div class="info-card">
+                    <h4>Test MAPE</h4>
+                    <div class="value" id="testMAPE">-</div>
+                </div>
             </div>
         </div>
 
         <div class="bf-explain">
             <h3>⭐ What does "Find the Best Fit" do?</h3>
-            <p>It asks one question: which values of α and β* make the one-step-ahead forecasts fit the training months best? For every candidate it runs the same recursion you watch in the animation across the 115 training months, adds up the squared errors between each forecast ŷ<sub>t</sub> and the actual y<sub>t</sub>, and keeps the candidate with the smallest total (the SSE). That is exactly the criterion <code>statsmodels</code> and R's <code>ets()</code> use when errors are additive, and the search below keeps to statsmodels' default parameter region, so the answer you get here is the answer you would get in Python.</p>
+            <p>It asks one question: which values of α and β* make the one-step-ahead forecasts fit the training months best? For every candidate it runs the same recursion you watch in the animation across the 132 training months (1949 to 1959), adds up the squared errors between each forecast ŷ<sub>t</sub> and the actual y<sub>t</sub>, and keeps the candidate with the smallest total (the SSE). That is exactly the criterion <code>statsmodels</code> and R's <code>ets()</code> use when errors are additive, and the search below keeps to statsmodels' default parameter region, so the answer you get here is the answer you would get in Python.</p>
             <ul>
                 <li><strong>Starting values.</strong> By default the initial level ℓ<sub>0</sub> and initial trend b<sub>0</sub> are estimated as well, not just the smoothing parameters. This needs no extra searching because the forecasts depend linearly on the starting values, so for any candidate α and β* the best starting values are an ordinary least-squares solution. Tick "keep my starting values fixed" to search only over the smoothing parameters and keep the sliders where you set them.</li>
                 <li><strong>Allowed region.</strong> The search uses the default parameter region of <code>statsmodels</code>: 0 ≤ α ≤ 1 and 0 ≤ β* ≤ α. The cap on β* is a statsmodels default rather than a textbook rule (Hyndman's usual region only asks for 0 ≤ β* ≤ 1). On the airline data it makes no difference: the best fit has β* = 0 either way. Results are snapped to the sliders' 0.01 grid.</li>
                 <li><strong>Training only.</strong> The test months play no part in the search. A lower training RMSE does not guarantee a lower test RMSE, and comparing the two after clicking the button is the point of the exercise.</li>
             </ul>
-            <p><strong>What to look for.</strong> On the airline data the best training fit is α = 1 and β* = 0: the level is the last observation and the trend is frozen at its estimated starting slope. The result extrapolates a straight line through the seasonal swings, and its test RMSE is far worse than the default settings. Answers that sit on the edge of the allowed region are common and worth a discussion: they mean the data are pushing against the model's assumptions, here the missing seasonality.</p>
+            <p><strong>What to look for.</strong> On the airline data the best training fit is α = 1 and β* = 0: the level is the last observation and the trend is frozen at its estimated starting slope. The result extrapolates a straight line through the seasonal swings, close to the drift forecast (407.2 for January 1960, 12.4% off over the year), and it does worse on the test year than the default settings (11.6%). Answers that sit on the edge of the allowed region are common and worth a discussion: they mean the data are pushing against the model's assumptions, here the missing seasonality.</p>
         </div>
     </div>
     
@@ -693,8 +697,8 @@
         // Create time index
         const timeIndex = Array.from({length: airlineData.length}, (_, i) => i + 1);
         
-        // Split data into train and test (80/20 split)
-        const splitIndex = Math.floor(airlineData.length * 0.8);
+        // Train on 1949 to 1959 (132 months), test on 1960 (12 months), the split the course videos use
+        const splitIndex = 132;
         const trainData = airlineData.slice(0, splitIndex);
         const testData = airlineData.slice(splitIndex);
         const trainTime = timeIndex.slice(0, splitIndex);
@@ -1119,6 +1123,8 @@
                 const testErrors = testForecastsToShow.map((f, i) => Math.pow(testData[i] - f, 2));
                 const testRMSE = Math.sqrt(testErrors.reduce((a, b) => a + b, 0) / testErrors.length);
                 document.getElementById('testRMSE').textContent = testRMSE.toFixed(1);
+                const testMAPE = testForecastsToShow.reduce((a, f, i) => a + Math.abs(testData[i] - f) / testData[i], 0) / testForecastsToShow.length * 100;
+                document.getElementById('testMAPE').textContent = testMAPE.toFixed(1) + '%';
             }
         }
         
@@ -1318,6 +1324,7 @@
             document.getElementById('trendIndicator').textContent = '';
             document.getElementById('trainRMSE').textContent = '-';
             document.getElementById('testRMSE').textContent = '-';
+            document.getElementById('testMAPE').textContent = '-';
             document.getElementById('iterationInfo').style.display = 'none';
             initializeCharts();
         }
@@ -1382,6 +1389,8 @@
                 const testErrors = testForecasts.map((f, i) => Math.pow(testData[i] - f, 2));
                 const testRMSE = Math.sqrt(testErrors.reduce((a, b) => a + b, 0) / testErrors.length);
                 document.getElementById('testRMSE').textContent = testRMSE.toFixed(1);
+                const testMAPE = testForecasts.reduce((a, f, i) => a + Math.abs(testData[i] - f) / testData[i], 0) / testForecasts.length * 100;
+                document.getElementById('testMAPE').textContent = testMAPE.toFixed(1) + '%';
             }
         }
         

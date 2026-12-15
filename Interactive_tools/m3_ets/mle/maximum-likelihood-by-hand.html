@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Drag a bell curve over five numbers and watch five heights multiply into a likelihood. Then do the same for a forecasting model: one curve, 132 errors, and the best alpha and sigma.">
+<title>Maximum Likelihood Estimation, by Hand: Drag a Bell Curve Over Five Numbers | Dr. Pedram Jahangiry</title>
+<link rel="canonical" href="https://pedramjahangiry.com/Interactive_tools/m3_ets/mle/maximum-likelihood-by-hand.html">
+<script>
+// Apply the saved light/dark choice before first paint; light by default.
+try { const t = localStorage.getItem("lab-theme"); document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light"); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Lab look shared with the Boosting, Bagging and Learning Curve labs: tokens, header, panels, controls, plots, tiles. */
+:root{
+  --bg:#FFFFFF; --surface:#F6F7F9; --ink:#1C1B18; --muted:#5F6573; --line:#DCE0E7; --grid:#E9ECF1; --band:#EEF0F4; --tile:#F4F6F9;
+  --dense:#1E5BC6; --rnn:#D97A0B; --lstm:#6A5FD1; --truth:#1E8C5A; --bench:#C8213B;
+  --gf:#C8213B; --gi:#1E8C5A; --go:#0E8A9C; --cand:#D97A0B; --belt:#1E5BC6;
+  --pos:#1E5BC6; --neg:#D97A0B; --mark:#D97A0B;
+  --bias-fg:#7A4E00; --bias-bg:#FFF0D2; --var-fg:#A0213B; --var-bg:#FDE3E8; --good-fg:#15623C; --good-bg:#DCF2E5;
+  --f-display:"Fraunces", "Iowan Old Style", Georgia, serif;
+  --f-body:"Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
+  --dense:#70A4FF; --rnn:#FFA53D; --lstm:#9D94FF; --truth:#4CC38A; --bench:#FF5C74;
+  --gf:#FF5C74; --gi:#4CC38A; --go:#45C4D6; --cand:#FFA53D; --belt:#70A4FF;
+  --pos:#70A4FF; --neg:#FFA53D; --mark:#FFA53D;
+  --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
+  --dense:#70A4FF; --rnn:#FFA53D; --lstm:#9D94FF; --truth:#4CC38A; --bench:#FF5C74;
+  --gf:#FF5C74; --gi:#4CC38A; --go:#45C4D6; --cand:#FFA53D; --belt:#70A4FF;
+  --pos:#70A4FF; --neg:#FFA53D; --mark:#FFA53D;
+  --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
+  color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg); border-top:3px solid var(--ink); color:var(--ink); font-family:var(--f-body); font-size:15px; line-height:1.55; margin:0;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:28px 48px}
+.wrap{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:20px}
+a{color:var(--dense)}
+:focus-visible{outline:2px solid var(--dense); outline-offset:2px}
+[hidden]{display:none !important}
+
+header{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px 24px}
+.eyebrow{font-family:var(--f-mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+h1{font-family:var(--f-display); font-weight:700; font-size:clamp(30px, 5vw, 46px); line-height:1.05; margin:6px 0 8px; letter-spacing:-.01em; text-wrap:balance}
+.lede{margin:0; max-width:68ch; color:var(--muted); font-size:16px}
+.lede b{color:var(--ink); font-weight:600}
+.watch{margin:10px 0 0; font-size:13.5px; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center}
+.watch a{display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink); text-decoration:none; font-weight:500}
+.watch a:hover{border-color:var(--muted)}
+.watch a::before{content:""; width:0; height:0; border-left:7px solid var(--bench); border-top:4.5px solid transparent; border-bottom:4.5px solid transparent}
+.byline{font-size:13px; color:var(--muted); display:flex; gap:6px 14px; flex-wrap:wrap; align-items:center}
+.byline strong{color:var(--ink); font-weight:600}
+.theme-btn{width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); cursor:pointer; padding:0}
+.theme-btn:hover{border-color:var(--muted)}
+.theme-btn svg{width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--r)}
+.controls{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:18px 28px; padding:18px 20px}
+.ctl{display:flex; flex-direction:column; gap:8px; min-width:0}
+.ctl-label{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.ctl-label output{font-family:var(--f-mono); font-size:13px; text-transform:none; letter-spacing:0; color:var(--ink); font-weight:600; white-space:nowrap}
+input[type=range]{width:100%; accent-color:var(--dense); margin:4px 0}
+.hint{font-size:12.5px; color:var(--muted)}
+.hint b{color:var(--ink); font-weight:600}
+.lbl{font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.seg{display:inline-flex; gap:2px; padding:3px; border:1px solid var(--line); border-radius:9px; background:var(--bg); align-self:flex-start; max-width:100%; flex-wrap:wrap}
+.seg button{font:600 13px var(--f-body); border:0; background:transparent; color:var(--muted); padding:6px 12px; border-radius:6px; cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); outline:1px solid var(--line)}
+.row-actions{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:14px; border-top:1px solid var(--line)}
+.row-actions .lbl{margin-right:4px}
+.chip{font:500 13px var(--f-body); padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink); color:var(--surface); border-color:var(--ink)}
+.spacer{flex:1}
+.btn{font:600 13px var(--f-body); padding:7px 14px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; display:inline-flex; align-items:center; gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink); color:var(--surface); border-color:var(--ink)}
+.btn:disabled{opacity:.45; cursor:default}
+.btn svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.switch{display:inline-flex; align-items:center; gap:8px; font-size:14px; cursor:pointer}
+.switch input{width:17px; height:17px; accent-color:var(--dense); margin:0}
+
+.bench{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:20px}
+.bench.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.inst{padding:16px 18px 14px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.inst h2{font-family:var(--f-display); font-weight:500; font-size:19px; margin:0; display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap}
+.inst h2 small{font-family:var(--f-mono); font-size:12px; color:var(--muted); font-weight:400}
+.plot{position:relative; height:clamp(260px, 30vw, 330px)}
+.plot.short{height:clamp(170px, 18vw, 200px)}
+.plot.tall{height:clamp(300px, 34vw, 380px)}
+.plot canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; color:var(--muted)}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.sw{width:18px; height:0; border-top:3px solid currentColor; display:inline-block}
+.sw.dash{border-top-style:dashed; border-top-width:2px}
+.sw.dot{width:8px; height:8px; border:none; border-radius:50%; background:currentColor}
+.sw.sq{width:10px; height:10px; border:none; border-radius:2px; background:currentColor}
+.c-ink{color:var(--ink)} .c-muted{color:var(--muted)} .c-dense{color:var(--dense)} .c-rnn{color:var(--rnn)} .c-lstm{color:var(--lstm)} .c-truth{color:var(--truth)} .c-bench{color:var(--bench)}
+.c-gf{color:var(--gf)} .c-gi{color:var(--gi)} .c-go{color:var(--go)} .c-cand{color:var(--cand)} .c-belt{color:var(--belt)} .c-mark{color:var(--mark)}
+.caption{font-size:13px; color:var(--muted); margin:0}
+.caption b{color:var(--ink); font-weight:600}
+.note{font-size:13.5px; margin:0; padding:10px 12px; background:var(--tile); border-radius:8px}
+.note b{font-weight:600} .note .m{font-family:var(--f-mono)}
+
+.verdict{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)) minmax(0,2.3fr); align-items:stretch}
+.read{padding:14px 18px; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:2px; min-width:0}
+.read .k{font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600}
+.read .v{font-family:var(--f-mono); font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.2; white-space:nowrap}
+.read .s{font-size:12px; color:var(--muted)}
+.diag{padding:14px 20px; display:flex; flex-direction:column; gap:6px; min-width:0}
+.pill{align-self:flex-start; font:600 12.5px var(--f-body); letter-spacing:.03em; padding:4px 11px; border-radius:999px}
+.pill.bias{color:var(--bias-fg); background:var(--bias-bg)}
+.pill.var{color:var(--var-fg); background:var(--var-bg)}
+.pill.good{color:var(--good-fg); background:var(--good-bg)}
+.diag p{margin:0; font-size:14px}
+
+.sec-head{display:flex; flex-direction:column; gap:4px}
+.sec-head h2{font-family:var(--f-display); font-weight:700; font-size:clamp(22px, 3vw, 28px); margin:0; letter-spacing:-.01em}
+.sec-head p{margin:0; color:var(--muted); max-width:74ch}
+.tiles{display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px}
+.tile{background:var(--tile); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; min-width:0}
+.tile .k{font-size:12.5px; color:var(--muted)}
+.tile .v{font-family:var(--f-mono); font-size:20px; font-weight:600; font-variant-numeric:tabular-nums}
+.tile .v.good{color:var(--good-fg)} .tile .v.bad{color:var(--var-fg)}
+.tile .s{font-size:12px; color:var(--muted)}
+
+.tablewrap{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:14px}
+th, td{text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top}
+thead th{font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); font-weight:600}
+tbody th{font-weight:600}
+tbody tr:last-child th, tbody tr:last-child td{border-bottom:none}
+code{font-family:var(--f-mono); font-size:.9em; background:var(--tile); padding:1px 5px; border-radius:4px}
+.codeblock{font-family:var(--f-mono); font-size:13px; background:var(--tile); border-radius:8px; padding:12px 14px; overflow-x:auto; white-space:pre; margin:0}
+
+.keys{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:20px}
+.key{padding:16px 18px}
+.key h3{margin:0 0 4px; font-size:14.5px; font-weight:600}
+.key p{margin:0; color:var(--muted); font-size:14px; max-width:62ch}
+.key p b{color:var(--ink); font-weight:600}
+footer{font-size:12.5px; color:var(--muted); max-width:92ch}
+
+@media (max-width: 980px){
+  .controls{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .bench, .bench.even{grid-template-columns:1fr}
+  .verdict{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .read:nth-child(2n){border-right:none}
+  .read{border-bottom:1px solid var(--line)}
+  .diag{grid-column:1 / -1}
+}
+@media (max-width: 560px){
+  .controls{grid-template-columns:1fr}
+  .keys{grid-template-columns:1fr}
+  .read .v{font-size:20px}
+  .spacer{display:none}
+}
+
+/* Module 1 colours: the table of the four films (m1p1-ts-basics/film/m1.js), with lighter versions for the dark theme. */
+:root{
+  --air:#3B4A63; --apl:#D2541F; --trend:#0E7C9E; --season:#6A5FD1; --rem:#7C8CA6; --lag1:#B97D00; --lag2:#12916B;
+  --good:#12916B; --bad:#D6336C; --fc:#D7263D; --prev:#12916B; --fut:#9AA7BA;
+  --mean:#B97D00; --naive:#7C8CA6; --drift:#8E5BD0; --snaive:#12916B; --grow:#0E7C9E;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --air:#B4C3DE; --apl:#FF8A52; --trend:#45C4E0; --season:#9D94FF; --rem:#8D9BB5; --lag1:#E9B43C; --lag2:#4CC38A;
+  --good:#4CC38A; --bad:#FF6FA0; --fc:#FF5C74; --prev:#4CC38A; --fut:#6F7C93;
+  --mean:#E9B43C; --naive:#8D9BB5; --drift:#B48CFF; --snaive:#4CC38A; --grow:#45C4E0 } }
+:root[data-theme="dark"]{
+  --air:#B4C3DE; --apl:#FF8A52; --trend:#45C4E0; --season:#9D94FF; --rem:#8D9BB5; --lag1:#E9B43C; --lag2:#4CC38A;
+  --good:#4CC38A; --bad:#FF6FA0; --fc:#FF5C74; --prev:#4CC38A; --fut:#6F7C93;
+  --mean:#E9B43C; --naive:#8D9BB5; --drift:#B48CFF; --snaive:#4CC38A; --grow:#45C4E0 }
+a{color:var(--trend)}
+:focus-visible{outline-color:var(--trend)}
+input[type=range]{accent-color:var(--air)}
+.switch input{accent-color:var(--air)}
+.watch b{color:var(--ink); font-weight:600}
+.c-air{color:var(--air)} .c-apl{color:var(--apl)} .c-trend{color:var(--trend)} .c-season{color:var(--season)} .c-rem{color:var(--rem)}
+.c-lag1{color:var(--lag1)} .c-lag2{color:var(--lag2)} .c-good{color:var(--good)} .c-bad{color:var(--bad)} .c-fc{color:var(--fc)} .c-prev{color:var(--prev)} .c-fut{color:var(--fut)}
+.c-mean{color:var(--mean)} .c-naive{color:var(--naive)} .c-drift{color:var(--drift)} .c-snaive{color:var(--snaive)} .c-grow{color:var(--grow)}
+.sw.box{width:16px; height:10px; border:none; border-radius:3px; background:currentColor}
+.sw.box.open{background:none; outline:2px dashed currentColor; outline-offset:-2px}
+.m{font-family:var(--f-mono)}
+.plot canvas{touch-action:pan-y}
+.bench.three{grid-template-columns:repeat(3, minmax(0,1fr))}
+.eq{font-family:var(--f-mono); font-size:14px; background:var(--tile); border-radius:8px; padding:10px 12px; margin:0; overflow-x:auto; white-space:nowrap}
+.eq b{font-weight:600}
+@media (max-width: 980px){ .bench.three{grid-template-columns:1fr} }
+.key.wide{grid-column:1/-1}
+.watch a.nb::before{display:none}
+.key.wide p{max-width:110ch}
+/* Module 3 colours, from the Part 4 film (m3p4-mle-aic/film/p4.js): candidate one red, candidate two green, mu blue,
+   sigma and the errors gold, the likelihood purple, the observations ink ringed yellow. */
+:root{ --c1:#D7263D; --c2:#12916B; --mu:#2563EB; --sig:#A86F00; --sigf:#E3A008; --lik:#7B4FD6; --obs:#262F3F; --ring:#F5C542 }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --c1:#FF5C74; --c2:#4CC38A; --mu:#70A4FF; --sig:#E9B43C; --sigf:#E9B43C; --lik:#B48CFF; --obs:#D5DCEA; --ring:#F5C542 } }
+:root[data-theme="dark"]{ --c1:#FF5C74; --c2:#4CC38A; --mu:#70A4FF; --sig:#E9B43C; --sigf:#E9B43C; --lik:#B48CFF; --obs:#D5DCEA; --ring:#F5C542 }
+a{color:var(--mu)}
+.c-c1{color:var(--c1)} .c-c2{color:var(--c2)} .c-mu{color:var(--mu)} .c-sig{color:var(--sig)} .c-lik{color:var(--lik)} .c-obs{color:var(--obs)}
+#mu, #al{accent-color:var(--mu)} #sg, #es{accent-color:var(--sigf)}
+.controls.c3{grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1fr)}
+.controls.c2{grid-template-columns:repeat(2, minmax(0,1fr))}
+.bench.wide{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.plot.bell{height:clamp(300px, 32vw, 380px)}
+.plot.bell canvas{cursor:ew-resize; touch-action:pan-y}
+.plot.bars{height:clamp(190px, 20vw, 230px)}
+.plot.prof{height:clamp(200px, 22vw, 250px)}
+.plot.two{height:clamp(330px, 36vw, 420px)}
+.chip i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:-1px; background:currentColor}
+.chip.c-c1, .chip.c-c2{color:var(--ink)} .chip.c-c1 i{background:var(--c1)} .chip.c-c2 i{background:var(--c2)}
+.ctl-label .sym{text-transform:none; font-family:var(--f-mono); font-size:14px; font-weight:600}
+.eq{white-space:normal; line-height:1.7}
+.eq b{color:var(--lik)}
+.tiles.t2{grid-template-columns:repeat(2, minmax(0,1fr))}
+.tile .v.lik{color:var(--lik)} .tile .v.sig{color:var(--sig)} .tile .v.mu{color:var(--mu)}
+.sec-head .seg{margin-top:6px}
+@media (max-width: 980px){ .controls.c3, .controls.c2{grid-template-columns:1fr} .bench.wide{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Module 3 · Exponential Smoothing and ETS Models</div>
+      <h1>Maximum Likelihood, by Hand</h1>
+      <p class="lede">Five numbers and one bell curve. <b>The likelihood is the five heights of the curve, multiplied.</b> Move the centre and squeeze the width until that product is as large as it can get: that is maximum likelihood estimation. Then the same idea fits a forecasting model, where the numbers under the curve are its errors.</p>
+      <p class="watch"><span>Goes with <b>Advanced Time Series Forecasting, Module 3, Part 4</b>: maximum likelihood estimation and AIC</span></p>
+    </div>
+    <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
+      <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
+      <a href="https://www.youtube.com/@pedramjahangiry" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://github.com/pjalgotrader" target="_blank" rel="noopener">GitHub</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><svg id="themeIcon" viewBox="0 0 24 24"></svg></button></div>
+  </header>
+
+  <section class="panel controls c3" aria-label="The bell curve">
+    <div class="ctl">
+      <label class="ctl-label" for="mu"><span>Centre <span class="sym c-mu">μ</span></span><output id="muOut"></output></label>
+      <input type="range" id="mu" min="1" max="13" step="0.01" value="5.1">
+      <div class="hint">The mean: where the bell sits. You can also drag the curve itself.</div>
+    </div>
+    <div class="ctl">
+      <label class="ctl-label" for="sg"><span>Width <span class="sym c-sig">σ</span></span><output id="sgOut"></output></label>
+      <input type="range" id="sg" min="-1.3" max="0.5" step="0.005" value="0">
+      <div class="hint">The standard deviation: how wide the bell is.</div>
+    </div>
+    <div class="ctl">
+      <div class="ctl-label"><span>View</span></div>
+      <div class="seg" role="group" aria-label="View">
+        <button id="vWide" aria-pressed="true">Whole curve</button>
+        <button id="vClose" aria-pressed="false">Close up</button>
+      </div>
+      <div class="hint" id="xHint"></div>
+    </div>
+    <div class="row-actions">
+      <span class="lbl">Try</span>
+      <button class="chip c-c1" id="tC1" type="button"><i></i>Candidate one: μ 5.1, σ 1</button>
+      <button class="chip c-c2" id="tC2" type="button"><i></i>Candidate two: μ 10, σ 1</button>
+      <button class="chip" id="tSlide" type="button">Slide to the best centre</button>
+      <button class="chip" id="tSqueeze" type="button">Squeeze to the best width</button>
+      <button class="chip" id="tTruth" type="button">The truth: μ 5, σ 1</button>
+      <span class="spacer"></span>
+      <button class="btn" id="newFive" type="button">Draw five new numbers</button>
+      <button class="btn" id="hisFive" type="button" hidden>Back to the video's five</button>
+    </div>
+  </section>
+
+  <section class="bench wide">
+    <div class="panel inst">
+      <h2>One bell curve, five numbers <small id="bellSmall"></small></h2>
+      <div class="legend">
+        <span class="c-obs"><i class="sw dot"></i>The five numbers</span>
+        <span class="c-lik"><i class="sw"></i>Height of the curve at each number</span>
+        <span class="c-mu"><i class="sw dash"></i>Centre μ</span>
+        <span class="c-sig"><i class="sw"></i>Width σ</span>
+      </div>
+      <div class="plot bell"><canvas id="bell" aria-label="A bell curve over five numbers on a line. Each number has a vertical line up to the curve; its length is the height of the curve there."></canvas></div>
+      <p class="note" id="bellNote"></p>
+    </div>
+    <div class="panel inst">
+      <h2>Five heights, multiplied</h2>
+      <div class="plot bars"><canvas id="bars" aria-label="The five heights as bars"></canvas></div>
+      <p class="eq" id="prod"></p>
+      <div class="tiles t2">
+        <div class="tile"><span class="k">Likelihood L</span><span class="v lik" id="tL"></span><span class="s">the product of the five heights</span></div>
+        <div class="tile"><span class="k">log L</span><span class="v lik" id="tLog"></span><span class="s">the sum of the five logs</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sec-head">
+    <h2>Where is the top?</h2>
+    <p>Each chart asks one question: hold one number still, move the other, and how does the likelihood change? The dot is your curve. Maximum likelihood estimation is the walk to the top of both.</p>
+    <div class="seg" role="group" aria-label="Scale">
+      <button id="sL" aria-pressed="true">Likelihood L</button>
+      <button id="sLog" aria-pressed="false">log L</button>
+    </div>
+  </div>
+  <section class="bench even">
+    <div class="panel inst">
+      <h2>As the centre moves <small id="pmuSmall"></small></h2>
+      <div class="plot prof"><canvas id="pmu" aria-label="The likelihood against the centre of the curve, with the width held still"></canvas></div>
+      <p class="caption" id="pmuCap"></p>
+    </div>
+    <div class="panel inst">
+      <h2>As the width changes <small id="psgSmall"></small></h2>
+      <div class="plot prof"><canvas id="psg" aria-label="The likelihood against the width of the curve, with the centre held still"></canvas></div>
+      <p class="caption" id="psgCap"></p>
+    </div>
+  </section>
+
+  <div class="sec-head">
+    <h2>The same idea, for a forecasting model</h2>
+    <p>Simple exponential smoothing as a model, ETS(A,N,N), on the airline series. What plays the role of the five numbers? The 132 errors of the training months, each one an observation minus the level before it. The model says they come from a bell curve centred at zero. So the centre is no longer a question. Two numbers are left: the smoothing parameter α, which decides what the errors are, and the width σ.</p>
+  </div>
+  <section class="panel controls c2" aria-label="The model">
+    <div class="ctl">
+      <label class="ctl-label" for="al"><span>Smoothing parameter <span class="sym c-mu">α</span></span><output id="alOut"></output></label>
+      <input type="range" id="al" min="0.05" max="1" step="0.01" value="0.3">
+      <div class="hint">Change α and every level changes, and so do all 132 errors. The starting level stays at 112.</div>
+    </div>
+    <div class="ctl">
+      <label class="ctl-label" for="es"><span>Width of the error curve <span class="sym c-sig">σ</span></span><output id="esOut"></output></label>
+      <input type="range" id="es" min="10" max="150" step="0.5" value="60">
+      <div class="hint">In thousands of passengers.</div>
+    </div>
+    <div class="row-actions">
+      <span class="lbl">Try</span>
+      <button class="chip" id="eBestS" type="button">The best σ for this α</button>
+      <button class="chip" id="eBest" type="button">The best of both</button>
+      <button class="chip" id="eReset" type="button">Start over</button>
+    </div>
+  </section>
+
+  <section class="bench wide">
+    <div class="panel inst">
+      <h2>132 errors under one bell curve <small id="errSmall"></small></h2>
+      <div class="legend">
+        <span class="c-sig"><i class="sw box"></i>How many errors of each size</span>
+        <span class="c-sig"><i class="sw"></i>The bell curve, centred at zero</span>
+      </div>
+      <div class="plot bell" style="cursor:default"><canvas id="err" style="cursor:default" aria-label="A histogram of the 132 errors with a bell curve centred at zero drawn over it"></canvas></div>
+      <div class="tiles">
+        <div class="tile"><span class="k">log L</span><span class="v lik" id="eLog"></span><span class="s">the two terms, added</span></div>
+        <div class="tile"><span class="k">Width term</span><span class="v" id="eW"></span><span class="s">punishes a wide curve</span></div>
+        <div class="tile"><span class="k">Miss term</span><span class="v" id="eM"></span><span class="s">punishes big errors</span></div>
+      </div>
+      <p class="note" id="errNote"></p>
+    </div>
+    <div class="panel inst">
+      <h2>Two ways to choose α</h2>
+      <div class="plot two"><canvas id="pa" aria-label="Two charts against alpha: the log likelihood at its best sigma, and the sum of squared errors"></canvas></div>
+      <div class="tiles t2">
+        <div class="tile"><span class="k">Sum of squared errors</span><span class="v sig" id="eSSE"></span><span class="s">at this α</span></div>
+        <div class="tile"><span class="k">Best σ at this α</span><span class="v sig" id="eSig"></span><span class="s" id="eSigS"></span></div>
+      </div>
+      <p class="caption">Top: the log likelihood, with σ at its best for each α. Bottom: the sum of squared errors. The highest point of one sits exactly above the lowest point of the other.</p>
+    </div>
+  </section>
+
+  <section class="keys">
+    <div class="panel key"><h3>1 · A likelihood is a product of heights</h3><p>Take each observation up to the curve and read the height. Multiply the heights. That one number says how plausible the whole sample is under this curve. Under candidate one it is 0.0095. Under candidate two it is a decimal point, 29 zeros, and then a 9.</p></div>
+    <div class="panel key"><h3>2 · It can be larger than 1</h3><p>Squeeze the curve around the five numbers and the heights pass 1, so the product does too: about 24 at the best pair. A likelihood is not a probability. Higher only means a better fit. And the log of a product is a sum, which is what a computer actually maximizes. The same curve wins either way.</p></div>
+    <div class="panel key"><h3>3 · The best width is the typical miss</h3><p>Too narrow, and every miss becomes very expensive. Too wide, and every month pays for the width. In between sits the best one, and it has a simple formula: <b>σ squared is the average of the squared errors</b>. A model that fits poorly gets a large σ, and later a wide prediction interval.</p></div>
+    <div class="panel key"><h3>4 · Least squares and maximum likelihood agree</h3><p>Put that best σ back in, and the only thing left that depends on α is the sum of squared errors. So for a model with additive errors, the α with the highest likelihood is the α with the smallest squared errors. The method and the model make the same forecasts. The model walks away with one extra number: σ.</p></div>
+  </section>
+
+  <footer>The five numbers are the video's: 5.1, 4.9, 5, 4.85 and 5.2, five draws from a normal distribution with mean 5 and standard deviation 1. The height is the normal density, 1 over the square root of 2πσ², times e to the power of minus (x − μ)² over 2σ². New samples are drawn from the same distribution in your browser. Second part: Box and Jenkins monthly international airline passengers in thousands, the 132 months from 1949 to 1959; the errors are those of simple exponential smoothing started at a level of 112. The log likelihood is the sum over the months of −½ log(2πσ²) − error² over 2σ². The slider stops at α = 0.9999, the value the software settles on. Software usually divides the squared errors by a slightly smaller number than 132, which is why it reports 1,004.8 for σ² where the formula here gives 974. Everything is computed in your browser.</footer>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function gaussian(rng){let u=0,v=0;while(u===0)u=rng();v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const sigm=z=>1/(1+Math.exp(-z));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MONO='"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace', SANS='"Inter", "Segoe UI", system-ui, sans-serif';
+// A canvas sized to its box at the screen's pixel density; returns the context and the size in CSS pixels.
+function setup(cv){const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2.5),w=Math.max(10,r.width),h=Math.max(10,r.height);
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);return{c,w,h};}
+function hexA(hex,a){const m=hex.replace('#','');const n=parseInt(m.length===3?m.split('').map(ch=>ch+ch).join(''):m,16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
+// A value between -1 and 1 as a tint: one colour for positive, another for negative, stronger when larger.
+function tint(v,lim){const a=clamp(Math.abs(v)/(lim||1),0,1);return hexA(cssv(v>=0?'--pos':'--neg'),0.05+0.5*a);}
+function sgn(v,d){const s=Math.abs(v).toFixed(d===undefined?2:d);return(v<0&&+s!==0?'−':'')+s;}
+function pressed(ids,on){ids.forEach(id=>$(id).setAttribute('aria-pressed',String(id===on)));}
+
+const SUN='<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>',MOON='<path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/>';
+const isDark=()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;};
+function syncThemeBtn(){const d=isDark(),label=d?'Switch to light theme':'Switch to dark theme';$('themeIcon').innerHTML=d?SUN:MOON;$('themeBtn').setAttribute('aria-label',label);$('themeBtn').title=label;}
+$('themeBtn').onclick=()=>{const next=isDark()?'light':'dark';document.documentElement.setAttribute('data-theme',next);try{localStorage.setItem('lab-theme',next);}catch(e){}syncThemeBtn();};
+// Every drawing function registers here; all of them run again on resize, theme change and font load.
+const DRAWS=[];let rz=0,started=false;
+function redraw(){if(started)DRAWS.forEach(f=>f());}
+function start(){started=true;syncThemeBtn();redraw();
+  new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(redraw);}).observe(document.querySelector('.wrap'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncThemeBtn();redraw();});
+  new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);}
+
+/* ---------- shared by the Module 1 tools: small statistics and chart helpers ---------- */
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const sdev=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length);};
+const mape=(f,a)=>100*mean(f.map((v,i)=>Math.abs(v-a[i])/a[i]));
+// Autocorrelation at lags 0..K (the usual estimate: every lag divided by the same total variation).
+function acf(y,K){const n=y.length,m=mean(y);let d=0;for(let i=0;i<n;i++)d+=(y[i]-m)*(y[i]-m);const r=[1];
+  for(let k=1;k<=K;k++){let s=0;for(let i=k;i<n;i++)s+=(y[i]-m)*(y[i-k]-m);r.push(s/d);}return r;}
+// Partial autocorrelation from the autocorrelations (Durbin-Levinson: the direct link at lag k, with the lags in between accounted for).
+function pacf(r){const K=r.length-1,out=[1];let phi=[];for(let k=1;k<=K;k++){let num=r[k],den=1;for(let j=1;j<k;j++){num-=phi[j-1]*r[k-j];den-=phi[j-1]*r[j];}
+  const p=num/den,np=[];for(let j=1;j<k;j++)np.push(phi[j-1]-p*phi[k-j-1]);np.push(p);phi=np;out.push(p);}return out;}
+function shuffled(a,rng){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(rng()*(i+1)),t=b[i];b[i]=b[j];b[j]=t;}return b;}
+function quantile(sorted,q){const p=(sorted.length-1)*q,i=Math.floor(p),f=p-i;return sorted[i]+(sorted[Math.min(i+1,sorted.length-1)]-sorted[i])*f;}
+// Least squares with an intercept: rows X (arrays), targets y. Returns [intercept, w1, w2, ...].
+function ols(X,y){const p=X[0].length+1,A=Array.from({length:p},()=>new Float64Array(p+1));
+  for(let r=0;r<X.length;r++){const x=[1].concat(X[r]);for(let i=0;i<p;i++){for(let j=0;j<p;j++)A[i][j]+=x[i]*x[j];A[i][p]+=x[i]*y[r];}}
+  for(let i=0;i<p;i++){let mx=i;for(let k=i+1;k<p;k++)if(Math.abs(A[k][i])>Math.abs(A[mx][i]))mx=k;const t=A[i];A[i]=A[mx];A[mx]=t;
+    for(let k=i+1;k<p;k++){const f=A[k][i]/A[i][i];for(let j=i;j<=p;j++)A[k][j]-=f*A[i][j];}}
+  const w=new Array(p).fill(0);for(let i=p-1;i>=0;i--){let s=A[i][p];for(let j=i+1;j<p;j++)s-=A[i][j]*w[j];w[i]=s/A[i][i];}return w;}
+function ticks(lo,hi,n){const raw=(hi-lo)/(n||4),p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p,st=(m<1.5?1:m<3.5?2:m<7.5?5:10)*p,t=[];
+  for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)t.push(+v.toFixed(10));return t;}
+// Axes: o = {x:[lo,hi], y:[lo,hi], pad, yt:[values], xt:[[value,label]], yf: format, ny}. Draws the grid and labels, returns the scalers.
+function frame(c,w,h,o){const pad=Object.assign({l:40,r:10,t:10,b:24},o.pad||{}),pw=w-pad.l-pad.r,ph=h-pad.t-pad.b,
+  X=v=>pad.l+pw*(v-o.x[0])/((o.x[1]-o.x[0])||1),Y=v=>pad.t+ph*(1-(v-o.y[0])/((o.y[1]-o.y[0])||1)),muted=cssv('--muted'),grid=cssv('--grid'),line=cssv('--line');
+  c.font='10.5px '+MONO;c.lineWidth=1;c.setLineDash([]);
+  (o.yt||ticks(o.y[0],o.y[1],o.ny||4)).forEach(v=>{c.strokeStyle=v===0?line:grid;c.beginPath();c.moveTo(pad.l,Math.round(Y(v))+0.5);c.lineTo(w-pad.r,Math.round(Y(v))+0.5);c.stroke();
+    if(o.yf!==null){c.fillStyle=muted;c.textAlign='right';c.textBaseline='middle';c.fillText((o.yf||String)(v),pad.l-6,Y(v));}});
+  (o.xt||[]).forEach(t=>{c.fillStyle=muted;c.textAlign='center';c.textBaseline='top';c.fillText(t[1],X(t[0]),h-pad.b+6);});
+  return{X,Y,pad,pw,ph,x0:pad.l,x1:w-pad.r,y0:pad.t,y1:h-pad.b,w,h};}
+function path(c,pts,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||1.6;c.setLineDash(dash||[]);c.lineJoin='round';c.lineCap='round';c.beginPath();let pen=false;
+  pts.forEach(p=>{if(!p||p[1]==null||isNaN(p[1])){pen=false;return;}if(pen)c.lineTo(p[0],p[1]);else c.moveTo(p[0],p[1]);pen=true;});c.stroke();c.setLineDash([]);}
+// A series against its index (x0 = index of the first value); nulls leave a gap.
+function series(c,f,ys,col,lw,o){o=o||{};path(c,ys.map((v,i)=>v==null?null:[f.X((o.x0||0)+i),f.Y(v)]),col,lw,o.dash);}
+function dot(c,x,y,r,col,ring){c.beginPath();c.arc(x,y,r,0,6.3);c.fillStyle=col;c.fill();if(ring){c.strokeStyle=ring;c.lineWidth=2;c.stroke();}}
+function label(c,txt,x,y,col,o){o=o||{};c.font=(o.b?'600 ':'')+(o.z||11.5)+'px '+(o.mono?MONO:SANS);c.fillStyle=col;c.textAlign=o.a||'left';c.textBaseline=o.base||'middle';c.fillText(txt,x,y);}
+// Pointer position over a canvas, in CSS pixels; fn(null) when the pointer leaves.
+function hover(cv,fn){const at=e=>{const r=cv.getBoundingClientRect();fn(e.clientX-r.left,e.clientY-r.top);};cv.addEventListener('pointermove',at);cv.addEventListener('pointerdown',at);cv.addEventListener('pointerleave',()=>fn(null));}
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const airMonth=i=>MONTHS[((i%12)+12)%12]+' '+(1949+Math.floor(i/12));
+const airYears=(step,from)=>{const t=[];for(let y=from||1949;y<=1961;y+=step||2)t.push([(y-1949)*12,String(y)]);return t;};
+const fx=(v,d)=>(v<0?'−':'')+Math.abs(v).toFixed(d===undefined?1:d);
+const AIR=[112,118,132,129,121,135,148,148,136,119,104,118,115,126,141,135,125,149,170,170,158,133,114,140,145,150,178,163,172,178,199,199,184,162,146,166,171,180,193,181,183,218,230,242,209,191,172,194,196,196,236,235,229,243,264,272,237,211,180,201,204,188,235,227,234,264,302,293,259,229,203,229,242,233,267,269,270,315,364,347,312,274,237,278,284,277,317,313,318,374,413,405,355,306,271,306,315,301,356,348,355,422,465,467,404,347,305,336,340,318,362,348,363,435,491,505,404,359,310,337,360,342,406,396,420,472,548,559,463,407,362,405,417,391,419,461,472,535,622,606,508,461,390,432];
+const HIS=[5.1,4.9,5,4.85,5.2];
+const S={x:HIS.slice(),mu:5.1,sg:1,view:'wide',log:false,seed:11,al:0.3,es:60};
+const LN10=Math.log(10),TAU=2*Math.PI;
+const pdf=(x,m,s)=>Math.exp(-(x-m)*(x-m)/(2*s*s))/Math.sqrt(TAU*s*s);
+const lpdf=(x,m,s)=>-0.5*Math.log(TAU*s*s)-(x-m)*(x-m)/(2*s*s);
+const logL=(m,s)=>S.x.reduce((a,x)=>a+lpdf(x,m,s),0);
+const best=()=>({mu:mean(S.x),sg:Math.max(0.05,sdev(S.x))});
+const same=(a,b)=>Math.abs(a-b)<1e-9;
+const isHis=()=>S.x.every((v,i)=>v===HIS[i]);
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup=n=>String(n).split('').map(ch=>SUP[ch]).join('');
+// A positive number given by its natural log, written the way the video says it: 0.0095, 24.1, 0.000002, 9 × 10⁻³⁰.
+function fPos(lg,dec){const l10=lg/LN10;
+  if(l10>=6){const e=Math.floor(l10);return (Math.pow(10,l10-e)).toFixed(1)+' × 10'+sup(e);}
+  const v=Math.exp(lg);
+  if(v>=100)return Math.round(v).toLocaleString('en-US');
+  if(v>=1)return v.toFixed(1);
+  if(v>=0.0005)return v.toFixed(dec||(v>=0.1?3:4));
+  if(l10>=-6.5)return v.toFixed(Math.min(8,-Math.floor(l10)));
+  let e=Math.floor(l10),m=Math.round(Math.pow(10,l10-e));if(m===10){m=1;e+=1;}return m+' × 10'+sup(e);}
+const fLog=v=>(v<0?'−':'')+(Math.abs(v)>=1000?Math.round(Math.abs(v)).toLocaleString('en-US'):Math.abs(v).toFixed(Math.abs(v)>=100?1:2));
+const fSg=s=>s<1?s.toFixed(3):s.toFixed(2);
+const fTick=v=>v===0?'0':Math.abs(v)>=1000?Math.round(v).toLocaleString('en-US'):Math.abs(v)>=0.0001?String(+v.toPrecision(3)).replace('-','−'):v.toExponential(0).replace('-','−');
+const curveCol=()=>same(S.sg,1)&&same(S.mu,5.1)?cssv('--c1'):same(S.sg,1)&&same(S.mu,10)?cssv('--c2'):cssv('--mu');
+const xr=()=>S.view==='wide'?[1,14]:[4.3,5.8];
+const ytop=()=>Math.max(0.45,pdf(S.mu,S.mu,S.sg)*1.14);
+
+/* ---------- the bell curve over the five numbers ---------- */
+let FB=null;
+function drawBell(){const{c,w,h}=setup($('bell')),R=xr(),top=ytop(),col=curveCol(),lik=cssv('--lik'),ink=cssv('--ink'),sig=cssv('--sig');
+  const xt=S.view==='wide'?[2,4,6,8,10,12,14].map(v=>[v,String(v)]):[4.4,4.6,4.8,5,5.2,5.4,5.6,5.8].map(v=>[v,v.toFixed(1)]);
+  const f=FB=frame(c,w,h,{x:R,y:[0,top],pad:{l:42,r:12,t:22,b:26},ny:4,xt,yf:v=>String(+v.toPrecision(2))});
+  const pts=[];for(let i=0;i<=400;i++){const x=R[0]+(R[1]-R[0])*i/400;pts.push([f.X(x),f.Y(pdf(x,S.mu,S.sg))]);}
+  c.beginPath();c.moveTo(f.x0,f.y1);pts.forEach(p=>c.lineTo(p[0],p[1]));c.lineTo(f.x1,f.y1);c.closePath();c.fillStyle=hexA(col,0.10);c.fill();
+  path(c,pts,col,2.4);
+  // the centre and the width
+  if(S.mu>=R[0]&&S.mu<=R[1]){path(c,[[f.X(S.mu),f.y1],[f.X(S.mu),f.Y(pdf(S.mu,S.mu,S.sg))]],cssv('--mu'),1.4,[5,4]);
+    label(c,'μ = '+S.mu.toFixed(2),clamp(f.X(S.mu),f.x0+34,f.x1-34),f.y0-10,cssv('--mu'),{a:'center',b:1,mono:1,z:12});
+    const xe=Math.min(S.mu+S.sg,R[1]),ys=f.Y(pdf(S.mu+S.sg,S.mu,S.sg));
+    if(f.X(xe)-f.X(S.mu)>16){path(c,[[f.X(S.mu),ys],[f.X(xe),ys]],sig,2.2);label(c,'σ',(f.X(S.mu)+f.X(xe))/2,ys-9,sig,{a:'center',b:1,mono:1,z:13});}}
+  else label(c,S.mu<R[0]?'← the centre is over there':'the centre is over there →',S.mu<R[0]?f.x0+8:f.x1-8,f.y0+10,cssv('--mu'),{a:S.mu<R[0]?'left':'right',b:1});
+  // the five numbers, each taken up to the curve
+  S.x.forEach((x,i)=>{if(x<R[0]||x>R[1])return;const X=f.X(x),Y=f.Y(pdf(x,S.mu,S.sg));
+    path(c,[[X,f.y1],[X,Y]],lik,S.view==='wide'?1.4:2);dot(c,X,Y,S.view==='wide'?2.6:3.6,lik);});
+  S.x.forEach(x=>{if(x<R[0]||x>R[1])return;dot(c,f.X(x),f.y1,S.view==='wide'?4:5.5,cssv('--obs'),cssv('--ring'));});
+}
+function bellDrag(){const cv=$('bell');let on=false;
+  const at=e=>{if(!FB)return;const r=cv.getBoundingClientRect(),R=xr(),x=R[0]+(R[1]-R[0])*(e.clientX-r.left-FB.x0)/FB.pw;S.mu=clamp(Math.round(x*100)/100,1,13);render();};
+  cv.addEventListener('pointerdown',e=>{on=true;stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}at(e);});
+  cv.addEventListener('pointermove',e=>{if(on)at(e);});
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>cv.addEventListener(n,()=>{on=false;}));}
+
+/* ---------- the five heights as bars ---------- */
+function drawBars(){const{c,w,h}=setup($('bars')),top=ytop(),lik=cssv('--lik'),ink=cssv('--ink');
+  const f=frame(c,w,h,{x:[-0.5,4.5],y:[0,top],pad:{l:42,r:10,t:18,b:26},ny:3,xt:S.x.map((x,i)=>[i,String(+x.toFixed(2))]),yf:v=>String(+v.toPrecision(2))});
+  const bw=Math.min(46,f.pw/5*0.6);
+  S.x.forEach((x,i)=>{const hgt=pdf(x,S.mu,S.sg),X=f.X(i),Y=f.Y(hgt);c.fillStyle=hexA(lik,0.8);c.fillRect(X-bw/2,Math.min(Y,f.y1-1.5),bw,Math.max(1.5,f.y1-Y));
+    label(c,fPos(lpdf(x,S.mu,S.sg),3),X,Math.min(Y,f.y1-1.5)-9,ink,{a:'center',mono:1,b:1,z:11.5});});}
+
+/* ---------- the likelihood against the centre, and against the width ---------- */
+function profile(id,xs,xOf,vals,cur,curX,xt,peakX,peakTxt,col){const{c,w,h}=setup($(id)),lik=cssv('--lik');
+  const ys=S.log?vals:vals.map(v=>Math.exp(v));let hi=Math.max(...ys),lo=S.log?Math.max(Math.min(...ys),hi-Math.max(40,(hi-Math.min(cur,hi))*1.25)):0;
+  if(hi-lo<1e-300)hi=lo+1e-300;const pd=(hi-lo)*0.1;
+  const f=frame(c,w,h,{x:[xOf(xs[0]),xOf(xs[xs.length-1])],y:[S.log?lo-pd:0,hi+pd],pad:{l:54,r:12,t:16,b:26},ny:4,xt,yf:fTick});
+  c.save();c.beginPath();c.rect(f.x0,f.y0-2,f.pw,f.ph+4);c.clip();
+  path(c,xs.map((x,i)=>[f.X(xOf(x)),f.Y(ys[i])]),lik,2.2);c.restore();
+  if(peakX!=null){const px=f.X(xOf(peakX));path(c,[[px,f.y0],[px,f.y1]],hexA(lik,0.45),1,[3,3]);
+    label(c,peakTxt,clamp(px+6,f.x0+2,f.x1-c.measureText(peakTxt).width-12),f.y0+7,lik,{b:1,z:11});}
+  const cy=S.log?cur:Math.exp(cur),X=f.X(xOf(curX));
+  if(X>=f.x0-1&&X<=f.x1+1){const Y=clamp(f.Y(cy),f.y0,f.y1);path(c,[[X,f.y1],[X,Y]],hexA(col,0.5),1.2,[4,3]);dot(c,X,Y,5.5,col,cssv('--ink'));}}
+function drawPmu(){const R=xr(),xs=[];for(let i=0;i<=300;i++)xs.push(R[0]+(R[1]-R[0])*i/300);const b=best();
+  const xt=S.view==='wide'?[2,4,6,8,10,12,14].map(v=>[v,String(v)]):[4.4,4.6,4.8,5,5.2,5.4,5.6,5.8].map(v=>[v,v.toFixed(1)]);
+  profile('pmu',xs,x=>x,xs.map(m=>logL(m,S.sg)),logL(S.mu,S.sg),S.mu,xt,b.mu,'top at μ = '+b.mu.toFixed(2),cssv('--mu'));}
+function drawPsg(){const xs=[];for(let i=0;i<=300;i++)xs.push(Math.pow(10,-1.3+1.8*i/300));
+  const sBest=Math.sqrt(mean(S.x.map(x=>(x-S.mu)*(x-S.mu)))),inR=sBest>=0.05&&sBest<=Math.pow(10,0.5);
+  profile('psg',xs,x=>Math.log10(x),xs.map(s=>logL(S.mu,s)),logL(S.mu,S.sg),S.sg,[0.05,0.1,0.2,0.5,1,2,3].map(v=>[Math.log10(v),String(v)]),inR?sBest:null,inR?'top at σ = '+fSg(sBest):'',cssv('--sigf'));}
+
+/* ---------- the words ---------- */
+function bellNote(){const b=best(),L=logL(S.mu,S.sg),his=isHis(),near=Math.abs(S.mu-b.mu)<0.006,tight=Math.abs(S.sg-b.sg)<0.0015;
+  if(his&&same(S.sg,1)&&same(S.mu,5.1))return `<b>Candidate one.</b> The five numbers sit right under the curve, so all five heights are close to the top: 0.399, 0.391, 0.397, 0.387 and 0.397. Multiplied: <b>0.0095</b>. That product is the likelihood.`;
+  if(his&&same(S.sg,1)&&same(S.mu,10))return `<b>Candidate two.</b> The numbers are almost five widths away from the centre, far out in the tail. The height at 5.1 is about 0.000002. Multiply five heights like that and the likelihood is <b>9 × 10⁻³⁰</b>: a decimal point, 29 zeros, and then a 9.`;
+  if(near&&tight)return `<b>The top.</b> No other bell curve makes these five numbers more likely: μ = ${b.mu.toFixed(2)}, the plain average of the five, and σ = ${fSg(b.sg)}. The likelihood is about ${fPos(L)}${L>0?', larger than 1. It is a product of heights, not a probability':''}.`;
+  if(his&&same(S.mu,5)&&same(S.sg,1))return `<b>The truth.</b> These five were drawn from a curve with μ = 5 and σ = 1, and under it the likelihood is ${fPos(L)}. The best curve for the sample has its centre at 5.01 and a width of 0.128. With only five numbers we get the centre almost exactly, and the width badly.`;
+  if(near)return `The centre is at its best: <b>μ = ${b.mu.toFixed(2)}</b>, the plain average of the five numbers. Now the width. The numbers sit ${b.sg<S.sg?'closer together than this curve is wide: squeeze it and every height goes up':'further apart than this curve is wide: widen it'}.`;
+  const d=Math.abs(S.mu-b.mu)/S.sg;
+  return `The likelihood is <b>${fPos(L)}</b>. ${d>3?'The numbers are far out in the tail of this curve, where it is almost zero.':d>0.4?'Slide the centre towards the numbers and watch the five heights grow.':'Close. Keep going until the product stops rising.'}`;}
+
+function render(){const R=xr(),h=S.x.map(x=>lpdf(x,S.mu,S.sg)),L=h.reduce((a,v)=>a+v,0),b=best();
+  $('mu').value=S.mu;$('sg').value=Math.log10(S.sg);$('muOut').textContent=S.mu.toFixed(2);$('sgOut').textContent=fSg(S.sg);
+  pressed(['vWide','vClose'],S.view==='wide'?'vWide':'vClose');pressed(['sL','sLog'],S.log?'sLog':'sL');
+  $('xHint').textContent=S.view==='wide'?'From 1 to 14, so candidate two fits in.':'From 4.3 to 5.8: the five numbers, up close.';
+  $('bellSmall').textContent='drag the curve';
+  $('prod').innerHTML=h.map(v=>fPos(v,3)).join(' × ')+' = <b>'+fPos(L)+'</b>';
+  $('tL').textContent=fPos(L);$('tLog').textContent=fLog(L);
+  $('bellNote').innerHTML=bellNote();
+  $('pmuSmall').textContent='width held at σ = '+fSg(S.sg);$('psgSmall').textContent='centre held at μ = '+S.mu.toFixed(2);
+  $('pmuCap').innerHTML=`Whatever the width, the top is at <b>μ = ${b.mu.toFixed(2)}</b>: the average of the five numbers.`;
+  const sB=Math.sqrt(mean(S.x.map(x=>(x-S.mu)*(x-S.mu))));
+  $('psgCap').innerHTML=`With the centre at ${S.mu.toFixed(2)}, the best width is <b>σ = ${fSg(sB)}</b>: the typical distance of the five numbers from that centre.`;
+  $('hisFive').hidden=isHis();
+  drawBell();drawBars();drawPmu();drawPsg();}
+
+/* ---------- moves ---------- */
+let raf=0;function stop(){cancelAnimationFrame(raf);}
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function glide(to,then){stop();const a={mu:S.mu,ls:Math.log(S.sg)},b={mu:to.mu===undefined?S.mu:to.mu,ls:Math.log(to.sg===undefined?S.sg:to.sg)},t0=performance.now(),T=still?1:1100;
+  (function step(now){const u=clamp((now-t0)/T,0,1),e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;S.mu=a.mu+(b.mu-a.mu)*e;S.sg=Math.exp(a.ls+(b.ls-a.ls)*e);
+    if(u>=1){S.mu=b.mu;S.sg=Math.exp(b.ls);if(to.mu!==undefined)S.mu=to.mu;if(to.sg!==undefined)S.sg=to.sg;render();if(then)then();return;}render();raf=requestAnimationFrame(step);})(t0);}
+$('mu').oninput=e=>{stop();S.mu=+e.target.value;render();};
+$('sg').oninput=e=>{stop();S.sg=Math.pow(10,+e.target.value);render();};
+$('vWide').onclick=()=>{S.view='wide';render();};$('vClose').onclick=()=>{S.view='close';render();};
+$('sL').onclick=()=>{S.log=false;render();};$('sLog').onclick=()=>{S.log=true;render();};
+$('tC1').onclick=()=>{stop();S.mu=5.1;S.sg=1;S.view='wide';render();};
+$('tC2').onclick=()=>{stop();S.mu=10;S.sg=1;S.view='wide';render();};
+$('tTruth').onclick=()=>{stop();S.mu=5;S.sg=1;S.view='wide';render();};
+$('tSlide').onclick=()=>glide({mu:+best().mu.toFixed(4)});
+$('tSqueeze').onclick=()=>{S.view='close';glide({mu:+best().mu.toFixed(4)},()=>glide({sg:+best().sg.toFixed(4)}));};
+$('newFive').onclick=()=>{stop();const rng=mulberry(S.seed++);S.x=[0,0,0,0,0].map(()=>Math.round((5+gaussian(rng))*100)/100);S.mu=5;S.sg=1;S.view='wide';render();};
+$('hisFive').onclick=()=>{stop();S.x=HIS.slice();S.mu=5.1;S.sg=1;S.view='wide';render();};
+bellDrag();
+
+/* ---------- the forecasting model: 132 errors under a curve centred at zero ---------- */
+const TR=AIR.slice(0,132),N=TR.length,AMAX=0.9999;
+function errs(al){let l=112;const e=new Array(N);for(let t=0;t<N;t++){e[t]=TR[t]-l;l=l+al*e[t];}return e;}
+const sse=e=>e.reduce((s,v)=>s+v*v,0);
+const GRID=[];for(let i=5;i<=100;i++){const a=Math.min(i/100,AMAX),s=sse(errs(a));GRID.push({a,s,l:-0.5*N*(Math.log(TAU*s/N)+1)});}
+const BESTA=GRID.reduce((p,q)=>q.s<p.s?q:p);
+const comma=v=>Math.round(v).toLocaleString('en-US');
+function drawErr(e){const{c,w,h}=setup($('err')),sig=cssv('--sig'),fill=cssv('--sigf'),mx=Math.max(...e.map(Math.abs)),lim=Math.max(150,Math.ceil(mx/50)*50),bw=lim/15,cnt=new Array(30).fill(0);
+  e.forEach(v=>{cnt[clamp(Math.floor((v+lim)/bw),0,29)]++;});const dens=cnt.map(k=>k/(N*bw)),top=Math.max(Math.max(...dens),pdf(0,0,S.es))*1.12;
+  const f=frame(c,w,h,{x:[-lim,lim],y:[0,top],pad:{l:14,r:12,t:20,b:36},yf:null,ny:3,xt:ticks(-lim,lim,6).map(v=>[v,fTick(v)])});
+  dens.forEach((d,i)=>{if(!d)return;const x0=f.X(-lim+i*bw),x1=f.X(-lim+(i+1)*bw);c.fillStyle=hexA(fill,0.38);c.fillRect(x0+1,f.Y(d),x1-x0-2,f.y1-f.Y(d));});
+  e.forEach(v=>{const X=f.X(clamp(v,-lim,lim));path(c,[[X,f.y1+2],[X,f.y1+8]],hexA(sig,0.55),1);});
+  const pts=[];for(let i=0;i<=300;i++){const x=-lim+2*lim*i/300;pts.push([f.X(x),f.Y(pdf(x,0,S.es))]);}path(c,pts,sig,2.4);
+  path(c,[[f.X(0),f.y1],[f.X(0),f.y0]],hexA(cssv('--ink'),0.3),1,[4,3]);label(c,'centre: 0',f.X(0),f.y0-10,cssv('--muted'),{a:'center',z:11});
+  const ys=f.Y(pdf(S.es,0,S.es));path(c,[[f.X(0),ys],[f.X(Math.min(S.es,lim)),ys]],sig,2.2);label(c,'σ = '+S.es.toFixed(1),f.X(Math.min(S.es,lim))+7,ys,sig,{b:1,mono:1,z:12});
+  label(c,'error: the month minus the level before it, in thousands',f.x0+f.pw/2,h-8,cssv('--muted'),{a:'center'});}
+function drawPa(){const{c,w,h}=setup($('pa')),lik=cssv('--lik'),sig=cssv('--sig'),mut=cssv('--muted'),half=(h-26)/2,cur=sse(errs(S.al)),curL=-0.5*N*(Math.log(TAU*cur/N)+1);
+  const xt=[0.2,0.4,0.6,0.8,1].map(v=>[v,v===0.2?'α = 0.2':String(v)]);
+  const ls=GRID.map(g=>g.l),lo=Math.min(...ls),hi=Math.max(...ls),f1=frame(c,w,h,{x:[0.05,1],y:[lo-(hi-lo)*0.08,hi+(hi-lo)*0.16],pad:{l:62,r:14,t:22,b:h-22-half+16},ny:3,yf:fTick});
+  path(c,GRID.map(g=>[f1.X(g.a),f1.Y(g.l)]),lik,2.2);label(c,'log likelihood: higher is better',f1.x0+4,f1.y0-11,lik,{b:1,z:11.5});
+  const ss=GRID.map(g=>g.s),slo=Math.min(...ss),shi=Math.max(...ss),f2=frame(c,w,h,{x:[0.05,1],y:[slo-(shi-slo)*0.16,shi+(shi-slo)*0.08],pad:{l:62,r:14,t:half+34,b:26},ny:3,yf:v=>comma(v/1000)+'k',xt});
+  path(c,GRID.map(g=>[f2.X(g.a),f2.Y(g.s)]),sig,2.2);label(c,'sum of squared errors: lower is better',f2.x0+4,f2.y0-11,sig,{b:1,z:11.5});
+  const bx=f1.X(BESTA.a);path(c,[[bx,f1.Y(BESTA.l)],[bx,f2.Y(BESTA.s)]],hexA(mut,0.7),1,[3,3]);
+  label(c,'highest',bx-8,f1.Y(BESTA.l)+14,lik,{a:'right',b:1,z:11});label(c,'lowest',bx-8,f2.Y(BESTA.s)-12,sig,{a:'right',b:1,z:11});
+  const X=f1.X(S.al);path(c,[[X,f1.y0],[X,f2.y1]],hexA(cssv('--mu'),0.55),1.2,[4,3]);dot(c,X,f1.Y(curL),5.5,lik,cssv('--ink'));dot(c,X,f2.Y(cur),5.5,sig,cssv('--ink'));
+  }
+function renderE(){const e=errs(S.al),s=sse(e),sB=Math.sqrt(s/N),W=-0.5*N*Math.log(TAU*S.es*S.es),M=-s/(2*S.es*S.es),atA=S.al>=AMAX-1e-9,atS=Math.abs(S.es-sB)<=0.26||(sB>150&&S.es>=150);
+  $('al').value=atA?1:S.al;$('es').value=S.es;$('alOut').textContent=atA?'0.9999':S.al.toFixed(2);$('esOut').textContent=S.es.toFixed(1);
+  $('errSmall').textContent='α = '+(atA?'0.9999':S.al.toFixed(2));
+  $('eLog').textContent=fLog(W+M);$('eW').textContent=fLog(W);$('eM').textContent=fLog(M);
+  $('eSSE').textContent=comma(s);$('eSig').textContent=sB.toFixed(1);$('eSigS').textContent='σ² = '+comma(s)+' / 132 = '+comma(s/N);
+  $('errNote').innerHTML=atA&&atS?`<b>The best of both.</b> α = 0.9999, and σ² is the average squared error: 128,610 / 132 = 974, so σ is about 31.2 thousand passengers. Software divides by a slightly smaller number and reports 1,004.8, a σ of 31.7. An α this close to 1 is the naive forecast: the model says the best guess for next month is this month.`
+    :atS?`<b>This is the best σ for this α:</b> the square root of the average squared error, ${sB.toFixed(1)}. Now move α. Every time, the errors change, and the best σ with them.`
+    :S.es<sB?`<b>Too narrow.</b> The curve is almost zero where many of the errors are, so the miss term is very expensive (${fLog(M)}). Widen the curve towards ${sB.toFixed(1)}.`
+    :`<b>Too wide.</b> The big misses are cheap now, but a wide curve is low everywhere, and every one of the 132 months pays for that in the width term (${fLog(W)}). Narrow the curve towards ${sB.toFixed(1)}.`;
+  drawErr(e);drawPa();}
+$('al').oninput=e=>{S.al=Math.min(+e.target.value,AMAX);renderE();};
+$('es').oninput=e=>{S.es=+e.target.value;renderE();};
+$('eBestS').onclick=()=>{S.es=clamp(Math.sqrt(sse(errs(S.al))/N),10,150);renderE();};
+$('eBest').onclick=()=>{S.al=AMAX;S.es=Math.sqrt(sse(errs(AMAX))/N);renderE();};
+$('eReset').onclick=()=>{S.al=0.3;S.es=60;renderE();};
+
+DRAWS.push(drawBell,drawBars,drawPmu,drawPsg,()=>{drawErr(errs(S.al));drawPa();});
+start();render();renderE();
+})();
+</script>
+
+<script src="/Interactive_tools/newsletter-signup.js?v=3" defer></script>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"0e2de75cdba1455c80ef84d688b526f3"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>
