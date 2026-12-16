@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maximum Likelihood, a 3D Book | Pedram Jahangiry</title>
+<meta name="description" content="An interactive 3D pop-up book on maximum likelihood estimation: five numbers and two bell curves, the likelihood of every candidate as a hill over the mean and the width, why the log, what small samples do, and why least squares and log loss are the same idea. Press Guide on any page for labels.">
+<link rel="canonical" href="https://pedramjahangiry.com/Interactive_tools/3d_books/maximum-likelihood-book.html">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Libre+Caslon+Text:wght@700&family=STIX+Two+Text:ital,wght@0,600;1,600;1,700&family=Source+Serif+4:ital,wght@0,600;0,700;1,600&display=swap">
+<style>
+  /* Layout: one full-bleed WebGL desk scene (a single night-desk look, by choice) above a docked control bar. */
+  :root {
+    color-scheme: dark;
+    --desk: #120c08;
+    --panel: rgba(28, 20, 15, 0.94);
+    --panel-edge: rgba(240, 226, 204, 0.16);
+    --text: #f3e9d8;
+    --muted: #bfae94;
+    --lamp: #e8a640;
+    --lamp-ink: #1d1209;
+    --field: rgba(240, 226, 204, 0.09);
+    --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    background: var(--desk);
+    color: var(--text);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  #stage { position: fixed; inset: 0 0 var(--hud-h, 120px) 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .vignette {
+    position: fixed; inset: 0 0 var(--hud-h, 120px) 0; pointer-events: none;
+    background: radial-gradient(120% 95% at 45% 40%, transparent 60%, rgba(6, 4, 2, 0.5) 100%);
+  }
+  .hud {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 11px calc(11px + env(safe-area-inset-bottom, 0px));
+    background: var(--panel);
+    border-top: 1px solid var(--panel-edge);
+  }
+  .hud-inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 9px 20px; }
+  .group { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .label .sym { text-transform: none; letter-spacing: 0; font-size: 14px; }
+  select, button {
+    font: 500 14px var(--font-ui); color: var(--text);
+    background: var(--field); border: 1px solid var(--panel-edge);
+    border-radius: 6px; padding: 7px 12px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover:not(:disabled) { background: rgba(240, 226, 204, 0.16); }
+  button.primary, button[aria-pressed="true"] { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
+  button.primary { min-width: 82px; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  :is(select, button, input):focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  input[type="range"] { width: 150px; accent-color: var(--lamp); }
+  output { font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; min-width: 3.4em; }
+  .buttons { display: flex; gap: 8px; }
+  .seg { display: flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .pager { display: flex; align-items: center; gap: 10px; padding-right: 20px; border-right: 1px solid var(--panel-edge); }
+  .pagelabel { font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); min-width: 9em; text-align: center; }
+  .spacer { flex: 1 1 0; }
+  .hint { flex: 1 1 320px; margin: 0; font-size: 12.5px; color: var(--muted); }
+  .site { flex: 0 1 auto; min-width: 0; font: 600 12.5px/1.5 var(--font-mono); letter-spacing: 0.02em; color: var(--lamp); text-decoration: none; }
+  .site span { white-space: nowrap; }
+  .site:hover { text-decoration: underline; }
+  .site:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  .book-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-width: 0; }
+  .walkthrough { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; box-sizing: border-box; padding: 7px 12px; border: 1px solid var(--panel-edge); border-radius: 6px; color: var(--text); background: var(--field); text-decoration: none; font: 500 13px/1.35 var(--font-ui); }
+  .walkthrough svg { width: 25px; height: 18px; flex: none; }
+  .walkthrough:hover { border-color: var(--lamp); background: rgba(240, 226, 204, 0.12); }
+  .walkthrough:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+  @media (max-width: 700px) { .book-links { width: 100%; } .walkthrough { min-height: 44px; } }
+  .rowbreak { flex-basis: 100%; height: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fallback { position: fixed; inset: 0 0 var(--hud-h, 120px) 0; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; }
+  /* Guide: red-pen labels over the figure, with arrows to what they explain */
+  .guide-layer { position: fixed; inset: 0 0 var(--hud-h, 120px) 0; pointer-events: none; --g-red: #c8174f; }
+  .guide-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .g-label {
+    position: absolute; left: 0; top: 0; box-sizing: border-box; width: 262px; padding: 9px 12px 10px;
+    background: #fbf8f1; color: #1b1511; border-radius: 7px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    font: 400 14px/1.42 var(--font-ui); will-change: transform;
+  }
+  .g-label.wide { width: auto; max-width: 660px; white-space: nowrap; }
+  .g-label b { display: block; font-weight: 600; font-size: 15px; color: var(--g-red); margin-bottom: 2px; }
+  .g-list {
+    position: absolute; top: 8px; left: 16px; right: 16px; margin: 0; padding: 9px 12px; list-style: none;
+    background: #fbf8f1; color: #1b1511; border-radius: 7px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    font: 400 12.5px/1.36 var(--font-ui);
+    max-height: 42%; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;   /* long lists scroll, so the figure keeps most of the screen */
+  }
+  .g-list li { display: flex; gap: 8px; }
+  .g-list li + li { margin-top: 5px; }
+  .g-list b { font-weight: 600; color: var(--g-red); }
+  .g-num, .g-badge {
+    flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--g-red); color: #fff;
+    font: 600 12px/20px var(--font-ui); text-align: center;
+  }
+  .g-badge { position: absolute; left: 0; top: 0; width: 24px; height: 24px; line-height: 24px; font-size: 13px; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.4); }
+  .guide-layer.narrow .g-label, .guide-layer:not(.narrow) .g-list, .guide-layer:not(.narrow) .g-badge { display: none; }
+  .g-list::before { content: "Guide"; display: block; margin: -1px 0 10px; line-height: 26px; font: 600 12px/26px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--g-red); }
+  /* the Guide button floats beside the figure, so it is always in the same place relative to the picture */
+  .guide-fab {
+    position: fixed; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 7px;
+    min-height: 36px; padding: 6px 14px 6px 7px; border: 0; border-radius: 999px;
+    background: #fbf8f1; color: #1b1511; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    font: 600 14px var(--font-ui); will-change: transform;
+  }
+  .guide-fab .q { width: 23px; height: 23px; border-radius: 50%; background: #c8174f; color: #fff; font: 700 14px/23px var(--font-ui); text-align: center; }
+  .guide-fab:hover:not(:disabled) { background: #ffffff; }
+  .guide-fab[aria-pressed="true"], .guide-fab[aria-pressed="true"]:hover { background: #c8174f; color: #fff; }
+  .guide-fab[aria-pressed="true"] .q { background: #fff; color: #c8174f; }
+  .guide-fab:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+  @media (max-width: 700px) {
+    input[type="range"] { width: 112px; }
+    .hud-inner { gap: 9px 14px; }
+    .pager { border-right: 0; padding-right: 0; flex-basis: 100%; justify-content: space-between; }
+    .spacer { display: none; }
+  }
+</style>
+
+<div id="stage" role="img" aria-label="An open textbook on a desk about maximum likelihood estimation. On every spread the left page explains one idea and a pop-up figure rises from the right page: a hidden population with five numbers drawn from it and two candidate bell curves, then the likelihood of every candidate as a hill that a bead climbs, then the tops found by many small samples, and last a regression line with a bell curve standing at every point."></div>
+<div class="vignette"></div>
+<div id="guideLayer" class="guide-layer" hidden>
+  <svg id="guideSvg" aria-hidden="true"></svg>
+  <ol id="guideList" class="g-list" aria-label="Guide to the figure"></ol>
+</div>
+<button id="guideFab" class="guide-fab" aria-pressed="false" hidden title="Show labels that explain the figure"><span class="q" aria-hidden="true">?</span><span id="guideFabText">Guide</span></button>
+<p id="fallback" class="fallback" hidden>This page needs WebGL to draw the 3D book. Try a recent desktop browser.</p>
+
+<div class="hud" id="hud">
+  <div class="hud-inner">
+    <nav class="pager" aria-label="Book pages">
+      <button id="prev" aria-label="Previous pages">← Prev</button>
+      <span id="pageLabel" class="pagelabel">pp. 141–142 · 1 of 4</span>
+      <button id="next" aria-label="Next pages">Next →</button>
+    </nav>
+    <div class="group" data-spreads="0">
+      <span class="label" id="candLbl">Candidate</span>
+      <div class="seg" role="group" aria-labelledby="candLbl"><button data-cand="1">One: center 4</button><button data-cand="2">Two: center 10</button></div>
+    </div>
+    <div class="group" data-spreads="1">
+      <span class="label" id="htLbl">Height</span>
+      <div class="seg" role="group" aria-labelledby="htLbl"><button data-ht="L">Likelihood</button><button data-ht="log">Log likelihood</button></div>
+    </div>
+    <div class="group" data-spreads="2">
+      <span class="label" id="nLbl">Sample size</span>
+      <div class="seg" role="group" aria-labelledby="nLbl"><button data-n="5">5</button><button data-n="50">50</button><button data-n="500">500</button></div>
+    </div>
+    <div class="group" data-spreads="3">
+      <span class="label" id="modelLbl">Model</span>
+      <div class="seg" role="group" aria-labelledby="modelLbl"><button data-model="reg">Regression</button><button data-model="cls">Yes or no</button></div>
+    </div>
+    <div class="group" data-spreads="3">
+      <label class="label" for="slope">Slope <span class="sym">b</span></label>
+      <input type="range" id="slope" min="0" max="1.4" step="0.01">
+      <output id="slopeOut" for="slope">0.00</output>
+    </div>
+    <div class="buttons">
+      <button id="play" class="primary">Play</button>
+      <button id="step">Step</button>
+      <button id="reset">Reset</button>
+      <button id="resample" data-spreads="0 2">New sample</button>
+    </div>
+    <span class="spacer"></span>
+    <button id="light" aria-pressed="true" title="Switch the reading light on or off">Light</button>
+    <div class="seg" role="group" aria-label="Camera view">
+      <button id="viewBook" data-view="book" aria-pressed="true">Book</button>
+      <button id="viewText" data-view="text" aria-pressed="false">Text</button>
+      <button id="viewFigure" data-view="figure" aria-pressed="false">Figure</button>
+    </div>
+    <span class="rowbreak"></span>
+    <p class="hint" id="hint"></p>
+    <div class="book-links">
+      <a class="walkthrough" id="walkthrough" href="https://www.youtube.com/watch?v=1PJcAP-APG8" target="_blank" rel="noopener" aria-label="Watch the maximum likelihood walkthrough on YouTube (opens in a new tab)">
+        <svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0033"/><path d="M11 5.5 19 10 11 14.5Z" fill="#fff"/></svg>
+        <span>Watch the walkthrough on YouTube</span>
+      </a>
+      <a class="walkthrough" href="../m3_ets/mle/maximum-likelihood-by-hand.html" target="_blank" rel="noopener" aria-label="Try the Maximum Likelihood, by Hand tool (opens in a new tab)">
+        <svg viewBox="0 0 28 20" aria-hidden="true"><rect x="0.75" y="0.75" width="26.5" height="18.5" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 7h16M6 13h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11" cy="7" r="2.2" fill="currentColor"/><circle cx="18" cy="13" r="2.2" fill="currentColor"/></svg>
+        <span>Try it: Maximum Likelihood, by Hand</span>
+      </a>
+      <a class="site" href="https://pedramjahangiry.com/newsletter.html" target="_blank" rel="noopener">For more tools, sign up for the weekly newsletter at <span>pedramjahangiry.com &rarr;</span></a>
+    </div>
+  </div>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+
+/* ================= constants ================= */
+const W = 1.1, H = 1.45, BASE = 0.03, HS = 0.24, LIFT = 0.004, BEAD_R = 0.02;
+const CW = 1024, CH = 1350, SPLIT = 800;                       // page in logical px; the left page is static above SPLIT, live below
+const SCALE = Math.min(innerWidth, innerHeight) < 600 ? 1.5 : 2; // backing-store scale of the page canvases
+const MX0 = 112, MY0 = 150, MS = 800, DOM = 3;                  // figure box on right pages; the surface domain is [-3, 3]^2
+const X0 = 96, XR = 928, TW = XR - X0;                          // text column on left pages
+const FLIP_MS = 950, PAGE0 = 141;
+const INK = '#000000', INK_SOFT = '#1a2130', PAPER = '#ffffff';
+const AMBER = '#a85300', RED = '#a01a10', GREEN = '#0f6b3a', BLUE = '#1f44a8', HAND = '#1f44a8', GOLD = '#b58a1e', PURPLE = '#5a2f9e';
+const FONT = {
+  head: '"Libre Caslon Text", Georgia, serif',
+  body: '"Source Serif 4", Georgia, serif',
+  math: '"STIX Two Text", "Cambria Math", "Times New Roman", serif',
+  mono: '"IBM Plex Mono", ui-monospace, monospace',
+  hand: 'Caveat, "Segoe Print", cursive',
+};
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const pageLift = d => 0.02 * (1 - Math.exp(-d / 0.08)) - 0.006 * (d / W);
+const pageY = d => BASE + pageLift(d);
+const toCanvas = (x, y) => [MX0 + ((x + DOM) / (2 * DOM)) * MS, MY0 + ((DOM - y) / (2 * DOM)) * MS];
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const gauss = rng => Math.sqrt(-2 * Math.log(rng() + 1e-12)) * Math.cos(2 * Math.PI * rng());
+const neg = s => s.replace('-', '−');
+const f2 = v => neg((Math.abs(v) < 0.005 ? 0 : v).toFixed(2)), f3 = v => neg(v.toFixed(3));
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+function fmtL(ll) {   // a likelihood, given its log: plain digits when they fit, otherwise 9 × 10⁻³⁰
+  const v = Math.exp(ll);
+  if (v >= 0.001 && v < 1e5) return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(4);
+  let e = Math.floor(ll / Math.LN10), m = Math.exp(ll - e * Math.LN10);
+  if (m >= 9.5) { m = 1; e++; }
+  return `${m.toFixed(0)} × 10${String(e).split('').map(ch => SUP[ch]).join('')}`;
+}
+
+/* ================= the model =================
+   Every height, likelihood and estimate printed in this book is exact arithmetic on the numbers shown. Only the samples
+   are random draws (seeded, so the book opens the same way every time).
+   §7.1  The population is N(5, 1). The first sample is a typical draw from it: 4.4, 5.9, 3.9, 6.1, 5.7 (the whiteboard's five
+         numbers sat unusually close together, so the book uses its own). Candidate one is N(4, 1), candidate two N(10, 1). L = the product of the five heights.
+   §7.2  log L(μ, σ) = −n log σ − (n/2) log 2π − Σ(x_i − μ)² / 2σ², over μ from 3 to 11 and σ from 0.05 to 4 (log scale).
+         "Likelihood" shows L / L_max; "Log likelihood" shows log L, from 15 n below the top up to the top. The bead takes
+         natural-gradient steps: μ ← μ + 0.12 (x̄ − μ), log σ ← log σ + 0.06 (Σ(x_i − μ)² / nσ² − 1), the second capped at 0.15.
+         On the raw likelihood the same step is multiplied by L / L_max, the slope of L, which is 10⁻³⁰ at candidate two.
+   §7.3  The top is μ̂ = x̄, σ̂² = (1/n) Σ(x_i − x̄)². Your sample: the five numbers, then more draws from N(5, 1).
+         Blue dots: the tops for forty other samples of the same size.
+   §7.4  Regression: six points, y = line + N(0, 0.8²) noise; the line turns about (x̄, ȳ). log L = c − SSE / 2σ².
+         Yes or no: eight points, P(yes) = 1 / (1 + exp(−b (x − 4.5))); log L = Σ log P(what happened). */
+const X5 = [4.4, 5.9, 3.9, 6.1, 5.7], MU0 = 5, SD0 = 1, NCLOUD = 40;
+const SQ2PI = Math.sqrt(2 * Math.PI), LN2PI = Math.log(2 * Math.PI), npdf = z => Math.exp(-0.5 * z * z) / SQ2PI, dens = (x, m, s) => npdf((x - m) / s) / s;
+const CANDS = { 1: { m: 4, s: 1, col: RED, hex: 0xb3261a, name: 'one' }, 2: { m: 10, s: 1, col: GREEN, hex: 0x12813f, name: 'two' } };
+const SHOW = { c1: true, c2: true, sticks: true };   // the walkthrough video brings these in one at a time; in the book they are always on
+const SAMPLES = new Map();
+function sample(n, seed) {   // seed 0: the five numbers first, then more draws from the same population
+  const key = n + '|' + seed;
+  if (!SAMPLES.has(key)) { const r = mulberry32(seed ? 7919 * seed + 13 : 58), xs = seed ? [] : X5.slice(); while (xs.length < n) xs.push(Math.round((MU0 + SD0 * gauss(r)) * 100) / 100); SAMPLES.set(key, xs); }
+  return SAMPLES.get(key);
+}
+function stats(xs) { const n = xs.length, xbar = xs.reduce((a, b) => a + b, 0) / n, s2 = xs.reduce((a, x) => a + (x - xbar) ** 2, 0) / n; return { n, xbar, s2, s: Math.sqrt(s2) }; }
+const logLik = (S, m, s) => -S.n * Math.log(s) - 0.5 * S.n * LN2PI - (S.n * (S.s2 + (S.xbar - m) ** 2)) / (2 * s * s);
+const MUA = 3.01, MUB = 11.01, SA = 0.05, SB = 4, LSR = Math.log(SB / SA), DROP = 15;
+function climbPath(S, m0, s0, raw) {
+  const out = [[m0, s0]], top = logLik(S, S.xbar, S.s); let m = m0, t = Math.log(s0);
+  for (let i = 0; i < (raw ? 40 : 140); i++) {
+    const g = raw ? Math.min(1, Math.exp(logLik(S, m, Math.exp(t)) - top)) : 1;
+    const dm = 0.12 * (S.xbar - m) * g, dt = clamp(0.06 * ((S.s2 + (S.xbar - m) ** 2) / Math.exp(2 * t) - 1), -0.15, 0.15) * g;
+    m += dm; t = clamp(t + dt, Math.log(SA), Math.log(SB)); out.push([m, Math.exp(t)]);
+    if (!raw && Math.abs(dm) < 2e-4 && Math.abs(dt) < 2e-3) break;
+  }
+  if (!raw) out.push([S.xbar, S.s]);
+  return out;
+}
+// §7.4: six points near a line, and eight yes-or-no answers
+const SD_R = 0.8, RX = [1, 2, 3, 4, 5, 6], RY = [2.4, 1.9, 4.2, 3.6, 3.9, 5.9];
+const RXB = RX.reduce((a, b) => a + b, 0) / RX.length, RYB = RY.reduce((a, b) => a + b, 0) / RY.length;
+const RB = RX.reduce((a, x, i) => a + (x - RXB) * (RY[i] - RYB), 0) / RX.reduce((a, x) => a + (x - RXB) ** 2, 0);
+const regFit = (b, x) => RYB + b * (x - RXB), regSSE = b => RX.reduce((a, x, i) => a + (RY[i] - regFit(b, x)) ** 2, 0);
+const regLL = b => -RX.length * Math.log(SD_R) - 0.5 * RX.length * LN2PI - regSSE(b) / (2 * SD_R * SD_R);
+const CX = [1, 2, 3, 4, 5, 6, 7, 8], CYN = [0, 0, 0, 1, 0, 1, 1, 1], CMID = 4.5;
+const sig = z => 1 / (1 + Math.exp(-z)), clsP = (b, x) => sig(b * (x - CMID)), clsOf = (b, i) => (CYN[i] ? clsP(b, CX[i]) : 1 - clsP(b, CX[i]));
+const clsLL = b => CX.reduce((a, x, i) => a + Math.log(clsOf(b, i)), 0);
+const CB = (() => { let lo = 0.01, hi = 8; for (let i = 0; i < 60; i++) { const b = (lo + hi) / 2, g = CX.reduce((a, x, j) => a + (CYN[j] - clsP(b, x)) * (x - CMID), 0); if (g > 0) lo = b; else hi = b; } return (lo + hi) / 2; })();
+const MODELS = { reg: { best: RB, max: 1.4, ll: regLL }, cls: { best: CB, max: 3, ll: clsLL } };
+
+/* ================= page canvases ================= */
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function mk(w, h) { const canvas = makeCanvas(Math.round(w * SCALE), Math.round(h * SCALE)); return { canvas, ctx: canvas.getContext('2d') }; }
+const P = { top: mk(CW, SPLIT), live: mk(CW, CH - SPLIT), right: mk(CW, CH), front: mk(CW, CH), back: mk(CW, CH), card: mk(MS, MS) };
+
+function prep(c, dy = 0) { c.setTransform(SCALE, 0, 0, SCALE, 0, -dy * SCALE); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.setLineDash([]); }
+function paper(c, gutterRight, y0, y1) {
+  c.fillStyle = PAPER; c.fillRect(0, y0, CW, y1 - y0);
+  const g = c.createLinearGradient(gutterRight ? CW : 0, 0, gutterRight ? CW - 90 : 90, 0);   // a soft shadow in the gutter only: the rest stays pure white
+  g.addColorStop(0, 'rgba(20,24,32,0.22)'); g.addColorStop(1, 'rgba(20,24,32,0)');
+  c.fillStyle = g; c.fillRect(0, y0, CW, y1 - y0);
+}
+function wrap(c, text, x, y, maxW, lh) {
+  let line = '';
+  for (const w of text.split(' ')) {
+    const test = line ? line + ' ' + w : w;
+    if (c.measureText(test).width > maxW && line) { c.fillText(line, x, y); y += lh; line = w; } else line = test;
+  }
+  if (line) { c.fillText(line, x, y); y += lh; }
+  return y;
+}
+function spaced(c, text, x, y, sp) { if ('letterSpacing' in c) { c.letterSpacing = sp + 'px'; c.fillText(text, x, y); c.letterSpacing = '0px'; } else c.fillText(text, x, y); }
+function fitText(c, text, x, y, maxW, style, size, fam) {
+  let s = size; c.font = `${style} ${s}px ${fam}`;
+  while (c.measureText(text).width > maxW && s > 14) { s -= 1; c.font = `${style} ${s}px ${fam}`; }
+  c.fillText(text, x, y);
+}
+const LAYOUT = [];   // the y where each left page's text ended; checked against SPLIT
+function header(c, sec, title) {
+  c.fillStyle = INK_SOFT; c.font = `600 22px ${FONT.mono}`; spaced(c, `§ ${sec}  ·  ESTIMATION`, X0, 112, 3);
+  c.fillStyle = INK; fitText(c, title, X0, 196, TW, '700', 68, FONT.head);
+  c.fillRect(X0, 224, TW, 3);
+  return 290;
+}
+function para(c, text, y) { c.font = `600 32px ${FONT.body}`; c.fillStyle = INK; return wrap(c, text, X0, y, TW, 46) + 14; }
+// math: words, operators and digits upright, single letters italic; _x or _{…} is a subscript
+const UPRIGHT = /(log|max|N(?=\()|[∇ΣΠ←√‖=+−~,()[\]²≠·…|→Δ/×.]+|\d+)/;
+function mathRuns(text, size) {
+  const runs = [];
+  for (const part of text.split(/(_\{[^}]*\}|_[^\s{])/).filter(Boolean)) {
+    const sub = part[0] === '_', body = sub ? part.replace(/^_\{?/, '').replace(/\}$/, '') : part, sz = sub ? size * 0.66 : size;
+    for (const p of body.split(UPRIGHT).filter(Boolean)) runs.push({ p, font: `${UPRIGHT.test(p) ? '' : 'italic '}600 ${sz}px ${FONT.math}`, dy: sub ? size * 0.26 : 0, gap: sz * 0.06 });
+  }
+  return runs;
+}
+function mathText(c, text, x, y, size, align) {
+  const runs = mathRuns(text, size); let wsum = 0;
+  for (const r of runs) { c.font = r.font; r.w = c.measureText(r.p).width; wsum += r.w + r.gap; }
+  let cx = x - (align === 'center' ? wsum / 2 : align === 'right' ? wsum : 0);
+  c.textAlign = 'left';
+  for (const r of runs) { c.font = r.font; c.fillText(r.p, cx, y + r.dy); cx += r.w + r.gap; }
+}
+function eqBox(c, lines, label, y) {
+  const top = y - 24, h = 36 + lines.length * 56;
+  c.fillStyle = 'rgba(8,16,34,0.07)'; c.fillRect(X0, top, TW, h);
+  c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(X0 + 0.75, top + 0.75, TW - 1.5, h - 1.5);
+  c.fillStyle = INK;
+  lines.forEach((l, i) => mathText(c, l, X0 + TW / 2 - 30, top + 58 + i * 56, 40, 'center'));
+  c.textAlign = 'right'; c.font = `600 25px ${FONT.body}`; c.fillStyle = INK_SOFT; c.fillText(label, XR - 18, top + h / 2 + 9);
+  c.textAlign = 'left';
+  return top + h + 54;
+}
+function liveHead(c, label) {
+  c.fillStyle = INK; c.fillRect(X0, 820, TW, 1.5);
+  c.fillStyle = INK_SOFT; c.font = `600 19px ${FONT.mono}`; spaced(c, label, X0, 852, 2.5);
+}
+function rows(c, list, x, y, w, pitch = 44) {
+  list.forEach(([k, v, col], i) => {
+    const ry = y + i * pitch;
+    c.font = `600 25px ${FONT.body}`; c.fillStyle = INK_SOFT; c.fillText(k, x, ry);
+    c.font = `600 24px ${FONT.mono}`; c.fillStyle = col || INK; c.textAlign = 'right'; c.fillText(v, x + w, ry); c.textAlign = 'left';
+    c.fillStyle = 'rgba(8,16,34,0.22)'; c.fillRect(x, ry + 13, w, 1.2);
+  });
+}
+function swatch(c, color, x, y, dash) {
+  if (dash) { c.strokeStyle = color; c.lineWidth = 4; c.setLineDash([7, 5]); c.beginPath(); c.moveTo(x, y - 8); c.lineTo(x + 34, y - 8); c.stroke(); c.setLineDash([]); }
+  else { c.fillStyle = color; c.fillRect(x, y - 11, 34, 6); }
+}
+function statusLine(c, text, color, y = 1106) { c.fillStyle = color || INK; fitText(c, text, X0, y, TW, '700', 28, FONT.body); }
+function note(c, text, y = 1176) {
+  c.save(); c.translate(X0 + 4, y); c.rotate(-0.022);
+  c.fillStyle = HAND; fitText(c, text, 0, 0, TW - 20, '700', 40, FONT.hand); c.restore();
+}
+function pageNum(c, n) {
+  c.font = `600 23px ${FONT.body}`; c.fillStyle = INK_SOFT; c.textAlign = 'center'; c.fillText(String(n), CW / 2, 1298);
+  c.font = `600 17px ${FONT.mono}`; c.textAlign = n % 2 ? 'left' : 'right'; spaced(c, 'pedramjahangiry.com', n % 2 ? X0 : XR, 1298, 1.5);   // running footer at the outer corner
+  c.textAlign = 'left';
+}
+function yStep(span) { for (const s of [0.1, 0.25, 0.5, 1, 2, 4, 5, 10, 20]) if (span / s <= 7) return s; return 50; }
+const tickLab = v => neg(String(+v.toFixed(2))).replace(/^0\./, '.').replace(/^−0\./, '−.');
+// a small line chart for the live part of the left page
+function chart(c, bx, by, bw, bh, o) {
+  c.font = `600 18px ${FONT.mono}`; c.fillStyle = INK_SOFT; spaced(c, o.title, bx, by + 14, 2);
+  const top = by + 40, bot = by + bh - 30;
+  const X = x => bx + 6 + ((x - o.x0) / (o.x1 - o.x0)) * (bw - 12), Y = v => bot - 3 - ((v - o.y0) / (o.y1 - o.y0)) * (bot - top - 6);
+  c.fillStyle = INK; c.fillRect(bx, bot, bw, 2); c.fillRect(bx, top - 4, 2, bot - top + 4);
+  if (o.y0 < 0 && o.y1 > 0) { c.fillStyle = 'rgba(8,16,34,0.25)'; c.fillRect(bx, Y(0) - 0.75, bw, 1.5); }
+  c.font = `600 16px ${FONT.mono}`; c.fillStyle = INK_SOFT; c.textAlign = 'center';
+  for (const [x, lab] of o.xticks) { c.fillRect(X(x) - 1, bot, 2, 7); c.fillText(lab, X(x), bot + 24); }
+  c.textAlign = 'right';
+  const ys = yStep(o.y1 - o.y0);
+  for (let v = Math.ceil(o.y0 / ys - 1e-9) * ys; v <= o.y1 + 1e-9; v += ys) { c.fillRect(bx - 7, Y(v) - 1, 7, 2); c.fillText(tickLab(v), bx - 11, Y(v) + 6); }
+  c.textAlign = 'left';
+  if (o.xlabel) mathText(c, o.xlabel, bx + bw + 8, bot + 6, 24);
+  c.save(); c.beginPath(); c.rect(bx + 2, top - 8, bw, bot - top + 8); c.clip();
+  for (const s of o.series) {
+    c.beginPath(); let pen = false;
+    s.v.forEach((v, i) => { if (!Number.isFinite(v)) { pen = false; return; } const px = X(s.xs[i]), py = Y(v); if (pen) c.lineTo(px, py); else c.moveTo(px, py); pen = true; });
+    c.strokeStyle = s.color; c.lineWidth = s.w || 3; c.lineJoin = 'round'; c.setLineDash(s.dash ? [8, 6] : []); c.stroke(); c.setLineDash([]);
+  }
+  c.restore();
+  for (const [x, v, col, r] of o.dots || []) { if (!Number.isFinite(v)) continue; c.beginPath(); c.arc(X(x), Y(v), r || 7, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.strokeStyle = PAPER; c.lineWidth = 2; c.stroke(); }
+}
+const grid = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (i / n) * (b - a));
+
+/* ================= figures printed on the right pages (and on the pop-up cards) ================= */
+function frame(c) { c.fillStyle = PAPER; c.fillRect(0, 0, MS, MS); c.strokeStyle = INK; c.lineWidth = 2.5; c.strokeRect(1.25, 1.25, MS - 2.5, MS - 2.5); }
+// §7.1 on the card: the population above, the number line with the two candidates below
+const VX0 = 70, VX1 = 760, XA = 2.5, XB = 12.5, AX1 = 250, AX2 = 690, DMAX = 0.45, RUG0 = 5, RUG1 = 31;
+const vX = x => VX0 + ((x - XA) / (XB - XA)) * (VX1 - VX0), dY1 = d => AX1 - (d / DMAX) * 185, dY2 = d => AX2 - (d / DMAX) * 320;
+function curve2(c, fn, yOf, col, w, dash) {
+  c.beginPath();
+  for (let i = 0; i <= 240; i++) { const x = XA + (i / 240) * (XB - XA), X = vX(x), Y = yOf(fn(x)); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }
+  c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.setLineDash(dash ? [10, 8] : []); c.stroke(); c.setLineDash([]);
+}
+function plotPop(c, sp, mode) {
+  const s = sp.st, xs = sample(5, s.seed), done = s.k >= 5, popD = x => dens(x, MU0, SD0);
+  frame(c);
+  c.beginPath(); c.moveTo(vX(XA), AX1);
+  for (let i = 0; i <= 240; i++) { const x = XA + (i / 240) * (XB - XA); c.lineTo(vX(x), dY1(popD(x))); }
+  c.lineTo(vX(XB), AX1); c.closePath(); c.fillStyle = 'rgba(31,68,168,0.08)'; c.fill();
+  curve2(c, popD, dY1, BLUE, 3.5, true);
+  c.fillStyle = INK; c.fillRect(VX0, AX1, VX1 - VX0, 2);
+  c.strokeStyle = BLUE; c.lineWidth = 2; c.setLineDash([4, 6]); c.beginPath(); c.moveTo(vX(MU0), dY1(popD(MU0))); c.lineTo(vX(MU0), AX1); c.stroke(); c.setLineDash([]);
+  c.fillStyle = BLUE; c.font = `700 46px ${FONT.hand}`; c.textAlign = 'left'; c.fillText('the population: unobserved', vX(6.55), 118);
+  mathText(c, 'μ = 5,   σ = 1', vX(6.55), 172, 36);
+  c.fillStyle = INK; c.fillRect(VX0, AX2, VX1 - VX0, 2.5); c.fillRect(VX0 - 2, dY2(DMAX), 2, AX2 - dY2(DMAX) + 2);
+  c.font = `600 19px ${FONT.mono}`; c.textAlign = 'center';
+  for (let x = 3; x <= 12; x++) { c.fillRect(vX(x) - 1, AX2, 2, 6); if (x % 2 === 0) c.fillText(String(x), vX(x), AX2 + 60); }
+  c.textAlign = 'right'; for (const d of [0.2, 0.4]) { c.fillRect(VX0 - 10, dY2(d) - 1, 8, 2); c.fillText(tickLab(d), VX0 - 14, dY2(d) + 7); }
+  c.textAlign = 'left'; c.font = `italic 600 27px ${FONT.math}`; c.fillText('x', VX1 + 10, AX2 + 8);
+  if (s.k && mode !== 'blank') {   // the yellow ring of the whiteboard, around the numbers drawn so far
+    const shown = xs.slice(0, s.k), a = Math.min(...shown), b = Math.max(...shown);
+    c.fillStyle = 'rgba(255,214,51,0.55)'; c.beginPath(); c.ellipse((vX(a) + vX(b)) / 2, AX2 + (RUG0 + RUG1) / 2, (vX(b) - vX(a)) / 2 + 15, 21, 0, 0, Math.PI * 2); c.fill();
+  }
+  if (done && mode !== 'blank') for (const i of [1, 2]) if (SHOW['c' + i]) { const cd = CANDS[i]; c.fillStyle = cd.col; mathText(c, `μ = ${cd.m}`, vX(cd.m), dY2(dens(cd.m, cd.m, cd.s)) - 24, 32, 'center'); }
+  if (mode !== 'print') return;   // lying flat during a page turn: everything the pop-up shows, printed
+  if (done) for (const i of [2, 1]) if (SHOW['c' + i]) { const cd = CANDS[i]; curve2(c, x => dens(x, cd.m, cd.s), dY2, cd.col, i === s.cand ? 4.5 : 2.5); }
+  if (done && SHOW.sticks) { const cd = CANDS[s.cand]; c.strokeStyle = cd.col; c.lineWidth = 2.6; for (const x of xs) { c.beginPath(); c.moveTo(vX(x), AX2); c.lineTo(vX(x), dY2(dens(x, cd.m, cd.s))); c.stroke(); } }
+  c.strokeStyle = INK; c.lineWidth = 2.6; for (const x of xs.slice(0, s.k)) { c.beginPath(); c.moveTo(vX(x), AX2 + RUG0); c.lineTo(vX(x), AX2 + RUG1); c.stroke(); }
+}
+// §7.4 on the card: points and a line (or a yes-or-no curve); the fins and sticks stand out of the card
+const QX0 = 96, QX1 = 772, QY0 = 36, QY1 = 716, FIN_PX = 104;
+const REGV = { x0: 0, x1: 7, y0: 0, y1: 8, xt: [0, 1, 2, 3, 4, 5, 6, 7], yt: [0, 2, 4, 6, 8] }, CLSV = { x0: 0, x1: 9, y0: -0.25, y1: 1.25, xt: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], yt: [0, 0.5, 1] };
+const qV = s => (s.model === 'reg' ? REGV : CLSV);
+const qX = (V, x) => QX0 + ((x - V.x0) / (V.x1 - V.x0)) * (QX1 - QX0), qY = (V, y) => QY1 - ((y - V.y0) / (V.y1 - V.y0)) * (QY1 - QY0);
+const finW = (y, yhat) => FIN_PX * Math.exp(-0.5 * ((y - yhat) / SD_R) ** 2);   // card px: how far the fin reaches at y; its peak is the top of the bell
+const sameData = s => (s.model === 'reg' ? RX.map((x, i) => [x, RY[i], finW(RY[i], regFit(s.b, x))]) : CX.map((x, i) => [x, CYN[i], 78 * clsOf(s.b, i)]));   // x, y, stick length
+function plotSame(c, sp, mode) {
+  const s = sp.st, V = qV(s), reg = s.model === 'reg', b = s.b;
+  frame(c);
+  c.font = `600 19px ${FONT.mono}`;
+  for (const y of V.yt) {
+    c.strokeStyle = 'rgba(8,16,34,0.12)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(QX0, qY(V, y)); c.lineTo(QX1, qY(V, y)); c.stroke();
+    c.fillStyle = INK; c.fillRect(QX0 - 12, qY(V, y) - 1, 10, 2); c.textAlign = 'right'; c.fillText(tickLab(y), QX0 - 18, qY(V, y) + 7);
+  }
+  c.fillStyle = INK; c.fillRect(QX0, QY1, QX1 - QX0, 2); c.fillRect(QX0 - 2, QY0, 2, QY1 - QY0 + 2);
+  c.textAlign = 'center'; for (const x of V.xt) { c.fillRect(qX(V, x) - 1, QY1, 2, 10); c.fillText(String(x), qX(V, x), QY1 + 33); }
+  c.textAlign = 'left'; c.font = `italic 600 27px ${FONT.math}`; c.fillText('x', QX1 + 9, QY1 + 8);
+  if (reg) c.fillText('y', QX0 - 54, QY0 + 12); else { c.font = `600 22px ${FONT.body}`; c.fillText('probability of yes', QX0 + 14, QY0 + 26); }
+  c.save(); c.beginPath(); c.rect(QX0, QY0, QX1 - QX0, QY1 - QY0); c.clip();
+  if (mode === 'blank') { /* the page under the card: axes only */ } else if (reg) {
+    c.strokeStyle = GOLD; c.lineWidth = 3.4; c.setLineDash([7, 5]);
+    RX.forEach((x, i) => { c.beginPath(); c.moveTo(qX(V, x), qY(V, RY[i])); c.lineTo(qX(V, x), qY(V, regFit(b, x))); c.stroke(); });
+    c.setLineDash([]); c.strokeStyle = INK; c.lineWidth = 4.5; c.beginPath(); c.moveTo(qX(V, V.x0), qY(V, regFit(b, V.x0))); c.lineTo(qX(V, V.x1), qY(V, regFit(b, V.x1))); c.stroke();
+  } else {
+    c.strokeStyle = 'rgba(8,16,34,0.45)'; c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.moveTo(QX0, qY(V, 0.5)); c.lineTo(QX1, qY(V, 0.5)); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = INK; c.lineWidth = 4.5; c.lineJoin = 'round'; c.beginPath();
+    grid(V.x0, V.x1, 180).forEach((x, i) => (i ? c.lineTo(qX(V, x), qY(V, clsP(b, x))) : c.moveTo(qX(V, x), qY(V, clsP(b, x))))); c.stroke();
+  }
+  c.restore();
+  if (mode !== 'print') return;   // lying flat during a page turn: the fins folded down sideways, the sticks and the points
+  if (reg) for (const x of RX) {
+    const yh = regFit(b, x), ys = grid(yh - 3.2 * SD_R, yh + 3.2 * SD_R, 120);
+    c.beginPath(); ys.forEach((y, i) => { const X = qX(V, x) + finW(y, yh), Y = qY(V, y); if (i) c.lineTo(X, Y); else c.moveTo(X, Y); });
+    c.lineTo(qX(V, x), qY(V, ys[120])); c.lineTo(qX(V, x), qY(V, ys[0])); c.closePath(); c.fillStyle = 'rgba(157,179,234,0.55)'; c.fill(); c.strokeStyle = BLUE; c.lineWidth = 2.5; c.stroke();
+  }
+  for (const [x, y, w] of sameData(s)) {
+    c.strokeStyle = AMBER; c.lineWidth = 4; c.beginPath(); c.moveTo(qX(V, x), qY(V, y)); c.lineTo(qX(V, x) + w, qY(V, y)); c.stroke();
+    c.beginPath(); c.arc(qX(V, x), qY(V, y), 8, 0, Math.PI * 2); c.fillStyle = INK; c.fill();
+  }
+}
+
+// the likelihood surface (§7.2, §7.3): the center μ across, the width σ narrowing away from you (log scale), height = likelihood
+const sX = m => -DOM + ((m - MUA) / (MUB - MUA)) * 2 * DOM, muOf = x => MUA + ((x + DOM) / (2 * DOM)) * (MUB - MUA);
+const sY = s => -DOM + (Math.log(SB / s) / LSR) * 2 * DOM, sgOf = y => SB * Math.exp(-((y + DOM) / (2 * DOM)) * LSR);   // σ = 4 at the near edge, 0.05 at the far edge
+const S5 = stats(X5);
+let LS = S5, LMAX = logLik(S5, S5.xbar, S5.s), BLEND = 1;   // BLEND 0 = the raw likelihood, 1 = its log
+const hRel = d => lerp(Math.exp(d), clamp(1 + d / (DROP * LS.n), 0, 1), BLEND);
+const SURF = {
+  hOf(x, y) { return hRel(logLik(LS, clamp(muOf(x), MUA, MUB), clamp(sgOf(y), SA, SB)) - LMAX); },
+  map: (() => { const c = document.createElement('canvas'); c.width = c.height = 900; return c; })(),
+};
+const STOPS = [[0, 40, 24, 92], [0.3, 98, 72, 166], [0.65, 182, 164, 220], [1, 242, 234, 216]];
+function drawSurfMap() {
+  const R = SURF.map.width, hA = new Float32Array(R * R);
+  for (let py = 0; py < R; py++) { const y = DOM - ((py + 0.5) / R) * 2 * DOM; for (let px = 0; px < R; px++) hA[py * R + px] = SURF.hOf(-DOM + ((px + 0.5) / R) * 2 * DOM, y); }
+  const ctx = SURF.map.getContext('2d'), img = ctx.createImageData(R, R), d = img.data, STEP = 0.1, lw = (R / 800) * 0.9;
+  for (let py = 0; py < R; py++) for (let px = 0; px < R; px++) {
+    const i = py * R + px, h = hA[i];
+    const gx = (hA[py * R + Math.min(px + 1, R - 1)] - hA[py * R + Math.max(px - 1, 0)]) * 0.5;
+    const gy = (hA[Math.min(py + 1, R - 1) * R + px] - hA[Math.max(py - 1, 0) * R + px]) * 0.5;
+    const gm = Math.hypot(gx, gy);
+    let line = 0;
+    if (gm > 1e-6) { const t = h / STEP, fr = t - Math.floor(t); line = clamp(lw + 0.5 - (Math.min(fr, 1 - fr) * STEP) / gm, 0, 1) * 0.6; }
+    let k = 1; while (k < STOPS.length - 1 && h > STOPS[k][0]) k++;
+    const a = STOPS[k - 1], b = STOPS[k], u = clamp((h - a[0]) / (b[0] - a[0]), 0, 1), p = i * 4;
+    d[p] = lerp(lerp(a[1], b[1], u) * 0.84 + 39, 20, line);
+    d[p + 1] = lerp(lerp(a[2], b[2], u) * 0.84 + 38, 12, line);
+    d[p + 2] = lerp(lerp(a[3], b[3], u) * 0.84 + 36, 58, line);
+    d[p + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  // a coordinate grid painted on the surface itself, so a point high on the hill can still be read off: its center and its width
+  const gx = m => ((sX(m) + DOM) / (2 * DOM)) * R, gy = s => ((DOM - sY(s)) / (2 * DOM)) * R;
+  ctx.save(); ctx.lineWidth = R / 420; ctx.setLineDash([R / 110, R / 150]); ctx.strokeStyle = 'rgba(128,104,200,0.9)';
+  for (const m of [4, 5, 6, 7, 8, 9, 10]) { ctx.beginPath(); ctx.moveTo(gx(m), 0); ctx.lineTo(gx(m), R); ctx.stroke(); }
+  for (const s of [0.1, 0.3, 1, 3]) { ctx.beginPath(); ctx.moveTo(0, gy(s)); ctx.lineTo(R, gy(s)); ctx.stroke(); }
+  ctx.setLineDash([]); ctx.font = `600 ${Math.round(R / 34)}px ${FONT.math}`; ctx.fillStyle = '#1c1238'; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = R / 150; ctx.lineJoin = 'round'; ctx.textAlign = 'center';
+  const lab = (s, x, y) => { ctx.strokeText(s, x, y); ctx.fillText(s, x, y); };
+  for (const m of [4, 6, 8, 10]) lab(`μ = ${m}`, gx(m), R - R / 60);
+  ctx.textAlign = 'left'; for (const s of [0.1, 0.3, 1, 3]) lab(`σ = ${s}`, R / 90, gy(s) - R / 110);
+  ctx.restore();
+}
+const mapXY = (m, s) => [((sX(m) + DOM) / (2 * DOM)) * MS, ((DOM - sY(s)) / (2 * DOM)) * MS];
+const CLOUD = new Map();
+function cloudTops(n) { if (!CLOUD.has(n)) CLOUD.set(n, Array.from({ length: NCLOUD }, (_, j) => { const S = stats(sample(n, 100 + j)); return [S.xbar, clamp(S.s, SA, SB)]; })); return CLOUD.get(n); }
+function plotSurfaceMap(c, sp, print) {
+  c.drawImage(SURF.map, 0, 0, MS, MS);
+  c.strokeStyle = INK; c.lineWidth = 2.5; c.strokeRect(0, 0, MS, MS);
+  c.font = `600 19px ${FONT.mono}`; c.fillStyle = INK;
+  for (const m of [4, 6, 8, 10]) { const X = mapXY(m, 1)[0]; c.fillRect(X - 1, MS, 2, 10); c.textAlign = 'center'; c.fillText(String(m), X, MS + 33); }
+  for (const s of [0.1, 0.3, 1, 3]) { const Y = mapXY(5, s)[1]; c.fillRect(-10, Y - 1, 10, 2); c.textAlign = 'right'; c.fillText(String(s), -16, Y + 7); }
+  c.textAlign = 'left'; c.font = `italic 600 29px ${FONT.math}`; c.fillText('μ', MS + 14, MS + 10); c.fillText('σ', -62, MS + 12);
+  if (!print) return;
+  const dot = (m, s, col, r) => { const [x, y] = mapXY(m, s); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); };
+  if (sp.id === 'hill') { dot(MU0, SD0, BLUE, 11); dot(CANDS[1].m, 1, RED, 11); dot(CANDS[2].m, 1, GREEN, 11); dot(...sp.st.path[sp.st.k], '#c9973a', 12); }
+  else { cloudTops(sp.st.n).slice(0, sp.st.k).forEach(([m, s]) => dot(m, s, '#3a66d6', 6)); dot(MU0, SD0, BLUE, 11); dot(LS.xbar, LS.s, '#c9973a', 12); }
+}
+
+/* ================= simulation state ================= */
+let spread = 0, cfg = null, st = null, playing = false, busy = false, acc = 0, liveDirty = true, cardDirty = true;
+const sim = { status: 'ready', t0: 0 };
+const pop = { rise: 0 };
+let HL = null;   // the video's highlighter: { sp, i } marks one line of a left page (unused in the book itself)
+function hlBand(c, sp, i, y0, h) {
+  if (!HL || HL.sp !== sp || HL.i !== i) return;
+  c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(255,208,40,0.62)'; c.fillRect(X0 + 8, y0, TW - 16, h); c.restore();
+}
+function setMark(sp, i) { HL = sp == null ? null : { sp, i }; if (sp === spread || sp == null) { drawLeftTop(); TX.top.needsUpdate = true; } }
+const hfmt = h => (h >= 0.001 ? h.toFixed(3) : h >= 1e-7 ? h.toFixed(6) : fmtL(Math.log(h)));
+
+/* ================= spreads: copy, figures, live read-outs ================= */
+const SPREADS = [
+  {
+    id: 'pop', kind: 'card', stepMs: 420, st: { cand: 1, seed: 0, k: 0 },
+    hint: 'Press Play to draw five numbers from the hidden population. Then pick a candidate: the sticks are its heights at the five numbers, and their product is the likelihood. New sample draws five other numbers. Drag to orbit. Press ? Guide for labels.',
+    reset(s) { s.k = 0; }, step(s) { if (s.k < 5) s.k++; return s.k >= 5; }, done: s => s.k >= 5,
+    plot(c, mode) { plotPop(c, this, mode); },
+    static(c) {
+      let y = header(c, '7.1', 'The Population You Never See');
+      y = para(c, 'A population follows a bell curve with a mean μ, its center, and a standard deviation σ, its width. You never see it. You see one sample: five draws.', y);
+      const eqTop = y - 24;
+      y = eqBox(c, ['X ~ N(μ, σ²)', 'L = f(x_1) · f(x_2) ··· f(x_5)'], '(7.1)', y);
+      [0, 1].forEach(i => hlBand(c, 0, i, eqTop + 58 + i * 56 - 40, 54));
+      return para(c, 'Assume the shape. For any candidate curve, read its height f at each of your numbers and multiply. That product is the likelihood, L.', y);
+    },
+    live(c) {
+      const xs = sample(5, st.seed), cd = CANDS[st.cand], done = st.k >= 5 && SHOW.sticks, a = Math.min(...xs) - 0.15, b = Math.max(...xs) + 0.15, gx = grid(a, b, 40), h = x => dens(x, cd.m, cd.s);
+      liveHead(c, done ? `HEIGHTS UNDER CANDIDATE ${cd.name.toUpperCase()}` : 'YOUR SAMPLE');
+      rows(c, xs.map((x, i) => [done ? `height at ${x}` : `number ${i + 1}`, i < st.k ? (done ? hfmt(h(x)) : String(x)) : '', done ? cd.col : INK]).concat([[done ? 'L = their product' : 'likelihood L', done ? fmtL(logLik(stats(xs), cd.m, cd.s)) : '–', cd.col]]), X0, 886, 396, 38);
+      chart(c, 580, 838, 348, 250, { title: 'ZOOM ON YOUR NUMBERS', x0: a, x1: b, y0: 0, y1: 0.45, xticks: [[a, f2(a)], [(a + b) / 2, f2((a + b) / 2)], [b, f2(b)]], xlabel: 'x',
+        series: (done ? [{ xs: gx, v: gx.map(h), color: cd.col, w: 4 }] : []).concat(xs.slice(0, st.k).map(x => ({ xs: [x, x], v: [0, done ? h(x) : 0.03], color: done ? cd.col : INK, w: 3 }))),
+        dots: done ? xs.map(x => [x, h(x), cd.col, 6]) : [] });
+      statusLine(c, statusPop(), INK, 1146);
+      note(c, 'which curve more likely produced my five numbers?', 1214);
+      pageNum(c, PAGE0);
+    },
+    fig: () => ({ num: '7.1', title: 'A hidden population, five numbers, two candidates', caption: 'Above, the population you never see. Below, the five numbers it produced and two candidate bell curves. The sticks are the heights of the chosen candidate at the five numbers.', legend: [['population', BLUE, true], ['candidate one', RED], ['candidate two', GREEN]] }),
+  },
+  {
+    id: 'hill', kind: 'surface', stepMs: 70, st: { ht: 'log', k: 0, start: [CANDS[2].m, CANDS[2].s], path: [[CANDS[2].m, CANDS[2].s]] },
+    hint: 'Every point on the floor is one bell curve. Press Play: the bead starts at candidate two and climbs. Switch the height to Likelihood to see the raw product, flat almost everywhere, and try the climb again. Click the surface to start somewhere else. Press ? Guide for labels.',
+    stats: () => S5,
+    reset(s) { s.k = 0; s.path = climbPath(S5, s.start[0], s.start[1], s.ht === 'L'); },
+    step(s) { if (s.k < s.path.length - 1) s.k++; return s.k >= s.path.length - 1; }, done: s => s.k >= s.path.length - 1,
+    static(c) {
+      let y = header(c, '7.2', 'The Likelihood Hill');
+      y = para(c, 'Why stop at two candidates? Every point on the floor is one bell curve, a center μ and a width σ. Its height is the likelihood.', y);
+      const eqTop = y - 24;
+      y = eqBox(c, ['log L = Σ log f(x_i)', 'max L over μ, σ²'], '(7.2)', y);
+      [0, 1].forEach(i => hlBand(c, 1, i, eqTop + 58 + i * 56 - 40, 54));
+      return para(c, 'Raw, L is flat almost everywhere, with one peak. The log turns the product into a sum and the peak into a hill a solver can climb from anywhere. Same top.', y);
+    },
+    live(c) {
+      const [m, s] = st.path[st.k], ll = logLik(S5, m, s), gx = grid(3, 11, 320);
+      liveHead(c, 'CLIMB LOG');
+      rows(c, [['center μ', f2(m), BLUE], ['width σ', f3(s), GOLD], ['likelihood L', fmtL(ll), PURPLE], ['log L', f2(ll), PURPLE], ['step', String(st.k)]], X0, 892, 396, 40);
+      chart(c, 580, 838, 348, 250, { title: 'THE CURVE AT THE BEAD', x0: 3, x1: 11, y0: 0, y1: Math.max(0.45, dens(m, m, s) * 1.12), xticks: [[3, '3'], [5, '5'], [7, '7'], [9, '9'], [11, '11']], xlabel: 'x',
+        series: [{ xs: gx, v: gx.map(x => dens(x, m, s)), color: INK, w: 3.5 }], dots: X5.map(x => [x, 0, INK, 5]) });
+      statusLine(c, statusHill(), INK, 1146);
+      note(c, 'the same top, with or without the log', 1214);
+      pageNum(c, PAGE0 + 2);
+    },
+    fig: s => ({ num: '7.2', title: s.ht === 'L' ? 'The likelihood of every candidate' : 'The log likelihood of every candidate', caption: 'Each point on the floor is one bell curve: its center μ runs left to right, and its width σ gets narrower away from you. The height is the likelihood of the five numbers under that curve.', legend: [['candidate one', RED], ['candidate two', GREEN], ['the truth', BLUE], ['the climb', GOLD]] }),
+    plot(c, mode) { plotSurfaceMap(c, this, mode === 'print'); },
+  },
+  {
+    id: 'small', kind: 'surface', stepMs: 110, st: { n: 5, seed: 0, k: 0 },
+    hint: 'The ring is the top of the hill for your sample, and the blue pin is the truth. Press Play: each blue dot is the top for another sample of the same size. Try 50 and 500 numbers, or draw a new sample. Press ? Guide for labels.',
+    stats: s => stats(sample(s.n, s.seed)),
+    reset(s) { s.k = 0; }, step(s) { if (s.k < NCLOUD) s.k++; return s.k >= NCLOUD; }, done: s => s.k >= NCLOUD,
+    static(c) {
+      let y = header(c, '7.3', 'Small Samples');
+      y = para(c, 'For a bell curve the top has a formula: the average of the numbers, and their average squared distance from it.', y);
+      const eqTop = y - 24;
+      y = eqBox(c, ['μ̂ = x̄', 'σ̂² = (1/n) Σ (x_i − x̄)²'], '(7.3)', y);
+      [0, 1].forEach(i => hlBand(c, 2, i, eqTop + 58 + i * 56 - 40, 54));
+      return para(c, 'My five numbers give a center of 5.2 and a width of 0.88, against the true 5 and 1. Another sample gives another top: small samples give noisy estimates.', y);
+    },
+    live(c) {
+      const S = LS, ss = cloudTops(st.n).slice(0, st.k).map(t => t[1]), gx = grid(2, 8, 300), pk = Math.max(0.45, dens(0, 0, S.s) * 1.12);
+      liveHead(c, 'ESTIMATE LOG');
+      rows(c, [['sample size n', String(st.n)], ['your center', f2(S.xbar), INK], ['your width', f3(S.s), INK], ['in other samples', ss.length ? `${f2(Math.min(...ss))} to ${f2(Math.max(...ss))}` : '–', '#2f5fd0'], ['the truth: center · width', '5 · 1', BLUE]], X0, 892, 396, 40);
+      chart(c, 580, 838, 348, 250, { title: 'YOUR CURVE AND THE TRUTH', x0: 2, x1: 8, y0: 0, y1: pk, xticks: [[2, '2'], [5, '5'], [8, '8']], xlabel: 'x',
+        series: [{ xs: gx, v: gx.map(x => dens(x, MU0, SD0)), color: BLUE, w: 3, dash: true }, { xs: gx, v: gx.map(x => dens(x, S.xbar, S.s)), color: INK, w: 3.5 }] });
+      statusLine(c, statusSmall(), INK, 1146);
+      note(c, 'a different sample, a different top', 1214);
+      pageNum(c, PAGE0 + 4);
+    },
+    fig: s => ({ num: '7.3', title: `The top, from ${s.n} numbers`, caption: 'The log likelihood hill for your sample. The ring is its top and the blue pin is the truth. Each blue dot is the top for another sample of the same size from the same population.', legend: [['your top', GOLD], ['the truth', BLUE], ['other samples', '#3a66d6']] }),
+    plot(c, mode) { plotSurfaceMap(c, this, mode === 'print'); },
+  },
+  {
+    id: 'same', kind: 'card', stepMs: 110, st: { model: 'reg', b: 0, k: 0 },
+    hint: 'Press Play: the slope climbs to the top of the log likelihood. Each stick is the height of one point under the model. Move the slope yourself, or switch to a yes or no outcome. Drag to orbit. Press ? Guide for labels.',
+    reset(s) { s.k = 0; s.b = 0; },
+    step(s) { const B = MODELS[s.model].best; s.k++; s.b = s.k >= 30 ? B : B * (1 - 0.86 ** s.k); return s.k >= 30; }, done: s => s.k >= 30,
+    plot(c, mode) { plotSame(c, this, mode); },
+    static(c) {
+      let y = header(c, '7.4', 'One Idea, Many Models');
+      y = para(c, 'A regression line with bell curve errors: read each point’s height on its own curve and multiply. Take the log:', y);
+      const eqTop = y - 24;
+      y = eqBox(c, ['log L = c − Σ (y_i − ŷ_i)² / 2σ²'], '(7.4)', y);
+      hlBand(c, 3, 0, eqTop + 58 - 40, 54);
+      return para(c, 'So least squares is maximum likelihood. For a yes or no outcome the same recipe gives log loss, and the two usual neural network losses, squared error and cross-entropy, are negative log likelihoods.', y);
+    },
+    live(c) {
+      const M = MODELS[st.model], reg = st.model === 'reg', ll = M.ll(st.b), bs = grid(0, M.max, 70), v = bs.map(M.ll), lo = Math.min(...v), hi = Math.max(...v), pad = (hi - lo) * 0.1;
+      liveHead(c, reg ? 'REGRESSION LOG' : 'YES OR NO LOG');
+      rows(c, [[reg ? 'slope b' : 'steepness b', f2(st.b)], reg ? ['sum of squared errors', f2(regSSE(st.b)), GOLD] : ['log loss', f3(-ll / CX.length), GOLD], ['log L', f2(ll), PURPLE], ['likelihood L', fmtL(ll), PURPLE], ['best b', f2(M.best)]], X0, 892, 396, 40);
+      chart(c, 580, 838, 348, 250, { title: 'LOG L AGAINST b', x0: 0, x1: M.max, y0: lo - pad, y1: hi + pad, xticks: [[0, '0'], [M.max / 2, String(M.max / 2)], [M.max, String(M.max)]], xlabel: 'b',
+        series: [{ xs: bs, v, color: INK, w: 4 }], dots: [[st.b, ll, PURPLE]] });
+      statusLine(c, statusSame(), INK, 1146);
+      note(c, reg ? 'largest likelihood = smallest squared error' : 'largest likelihood = smallest log loss', 1214);
+      pageNum(c, PAGE0 + 6);
+    },
+    fig: s => (s.model === 'reg'
+      ? { num: '7.4', title: 'Least squares is maximum likelihood', caption: 'Each fin is the bell curve the model puts at that x, centered on the line. A stick is the height of the fin at the observed point. The dashed gold lines are the errors.', legend: [['the fit', INK], ['bell curve at each x', BLUE], ['height of a point', AMBER]] }
+      : { num: '7.4', title: 'Log loss is maximum likelihood', caption: 'The curve is the probability of a yes at each x. A stick is the probability the model gave to what actually happened: long when the model was right.', legend: [['probability of yes', INK], ['probability of what happened', AMBER]] }),
+  },
+];
+function statusPop() {
+  if (st.k < 5) return st.k ? `Drawing from the population: ${st.k} of 5` : 'Ready: press Play to draw five numbers';
+  if (!SHOW.sticks) return 'Five numbers: one realization of the population';
+  return st.cand === 1 ? 'Candidate one: the curve is close to the numbers' : 'Candidate two: the numbers are far out in its tail';
+}
+function climbStuck(s) { const e = s.path[s.path.length - 1]; return Math.abs(e[0] - S5.xbar) > 0.05 || Math.abs(Math.log(e[1] / S5.s)) > 0.2; }
+function statusHill() {
+  const raw = st.ht === 'L';
+  if (sim.status === 'ready') return 'Ready: press Play and the bead starts to climb';
+  if (sim.status === 'done') return raw && climbStuck(st) ? 'Stuck: the raw likelihood is flat here, no slope to follow' : `The top: center ${f2(S5.xbar)}, width ${f3(S5.s)}, L = ${fmtL(logLik(S5, S5.xbar, S5.s))}`;
+  return raw ? 'On the raw likelihood: looking for a slope…' : 'Climbing: every step raises the log likelihood';
+}
+function statusSmall() {
+  if (!st.k) return `n = ${st.n}: press Play to see forty other samples`;
+  return `n = ${st.n}: ${{ 5: 'the tops scatter: five numbers are not much', 50: 'the tops are closing in on the truth', 500: 'every top sits on the truth' }[st.n]}`;
+}
+function statusSame() {
+  const M = MODELS[st.model], reg = st.model === 'reg';
+  if (Math.abs(st.b - M.best) < 0.006) return reg ? 'The top of log L: this is the least-squares line' : 'The top of log L: this curve has the smallest log loss';
+  return reg ? 'Tilt the line: the sticks and the errors move together' : 'Change the steepness: the sticks grow and shrink';
+}
+
+function drawLeftTop() { const c = P.top.ctx; prep(c); paper(c, true, 0, SPLIT); LAYOUT[spread] = cfg.static(c, st); }
+function drawLeftLive() { const c = P.live.ctx; prep(c, SPLIT); paper(c, true, SPLIT, CH); cfg.live(c); }
+function drawLeftFull(c) { prep(c); paper(c, true, 0, CH); cfg.static(c, st); cfg.live(c); }
+function drawRight(c, i, print) {
+  const sp = SPREADS[i], fg = sp.fig(sp.st);
+  prep(c); paper(c, false, 0, CH);
+  c.fillStyle = INK_SOFT; c.font = `600 22px ${FONT.mono}`; spaced(c, `FIG. ${fg.num}`, MX0, MY0 + MS + 92, 3);
+  c.fillStyle = INK; fitText(c, fg.title, MX0 + 160, MY0 + MS + 92, MS - 160, 'italic 600', 33, FONT.body);
+  c.save(); c.translate(MX0, MY0); sp.plot(c, print && i === spread ? 'print' : 'blank'); c.restore();
+  c.font = `600 25px ${FONT.body}`; c.fillStyle = INK; wrap(c, fg.caption, MX0, MY0 + MS + 138, MS, 35);
+  let lx = MX0;
+  for (const [name, col, dash] of fg.legend || []) { swatch(c, col, lx, 1240, dash); c.font = `600 24px ${FONT.body}`; c.fillStyle = INK; c.fillText(name, lx + 46, 1240); lx += 46 + c.measureText(name).width + 44; }
+  pageNum(c, PAGE0 + 1 + 2 * i);
+}
+function drawCard() { const c = P.card.ctx; prep(c); if (cfg.kind === 'card') cfg.plot(c, 'card'); TX.card.needsUpdate = true; cardDirty = false; }
+
+/* ================= three.js scene ================= */
+const stage = $('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+catch (e) { $('fallback').hidden = false; throw e; }
+renderer.setPixelRatio(2);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NoToneMapping;
+stage.appendChild(renderer.domElement);
+renderer.domElement.setAttribute('aria-hidden', 'true');
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#120c08');
+scene.fog = new THREE.Fog('#120c08', 5, 11);
+const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 50);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 0.7; controls.maxDistance = 6.5; controls.maxPolarAngle = 1.4;
+
+// Light budget: with the reading light on, a flat page receives almost exactly 1.0, so white paper renders as
+// pure white. With it off only a dim room light is left: dark, but the page can still be read.
+const LIGHT = { key: 2.63, roomOn: 0.75, roomOff: 0.36, fillOn: 0.25, fillOff: 0.12 };
+const room = new THREE.HemisphereLight(0xffffff, 0x241a14, LIGHT.roomOn); scene.add(room);
+const lamp = new THREE.SpotLight(0xffffff, LIGHT.key, 0, 0.8, 0.45, 0);
+lamp.position.set(1.4, 2.9, 0.5); lamp.target.position.set(0, 0, 0.05);
+lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0003; lamp.shadow.normalBias = 0.01;
+lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 7;
+scene.add(lamp, lamp.target);
+const fill = new THREE.DirectionalLight(0xffffff, LIGHT.fillOn); fill.position.set(-2.2, 1.6, 2.6); scene.add(fill);
+
+function canvasTex(canvas, mirror) {
+  const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  if (mirror) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; }
+  return t;
+}
+
+// desk
+(() => {
+  const c = makeCanvas(1024, 1024), g = c.getContext('2d');
+  g.fillStyle = '#3a2416'; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 280; i++) {
+    const y = Math.random() * 1100 - 40, amp = 3 + Math.random() * 12, fr = 0.002 + Math.random() * 0.006, ph = Math.random() * 6;
+    g.strokeStyle = Math.random() < 0.5 ? `rgba(18,9,4,${0.12 + Math.random() * 0.25})` : `rgba(100,66,38,${0.1 + Math.random() * 0.22})`;
+    g.lineWidth = 1 + Math.random() * 3; g.beginPath();
+    for (let x = 0; x <= 1024; x += 16) { const yy = y + Math.sin(x * fr + ph) * amp; x ? g.lineTo(x, yy) : g.moveTo(x, yy); }
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }));
+  desk.rotation.x = -Math.PI / 2; desk.position.y = -0.022; desk.receiveShadow = true; scene.add(desk);
+})();
+
+// book: cloth cover, two page blocks with visible page edges, a ribbon
+const cover = new THREE.Mesh(new THREE.BoxGeometry(2 * W + 0.12, 0.022, H + 0.1), new THREE.MeshStandardMaterial({ color: 0x4d525b, roughness: 0.9 }));
+cover.position.y = -0.011; cover.castShadow = cover.receiveShadow = true; scene.add(cover);
+function stripeTex(alongU) {
+  const c = makeCanvas(alongU ? 128 : 4, alongU ? 4 : 128), g = c.getContext('2d');
+  for (let i = 0; i < 128; i++) { const v = 206 + Math.random() * 44; g.fillStyle = `rgb(${v},${v},${v})`; alongU ? g.fillRect(i, 0, 1, 4) : g.fillRect(0, i, 4, 1); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  alongU ? t.repeat.set(9, 1) : t.repeat.set(1, 9); return t;
+}
+const blockMats = [new THREE.MeshStandardMaterial({ map: stripeTex(false), roughness: 1 }), new THREE.MeshStandardMaterial({ map: stripeTex(true), roughness: 1 })];
+for (const side of [-1, 1]) {
+  const sh = new THREE.Shape(); sh.moveTo(0, 0);
+  for (let i = 0; i <= 40; i++) { const d = (i / 40) * W; sh.lineTo(side * d, pageY(d) - 0.0004); }
+  sh.lineTo(side * W, 0); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: H, bevelEnabled: false }); g.translate(0, 0, -H / 2);
+  const m = new THREE.Mesh(g, blockMats); m.castShadow = m.receiveShadow = true; scene.add(m);
+}
+(() => {
+  const z = H / 2, curve = new THREE.CatmullRomCurve3([[0, 0.016, z - 0.004], [0.003, 0.009, z + 0.02], [0.008, 0.004, z + 0.053], [0.015, -0.012, z + 0.07], [0.03, -0.0205, z + 0.11], [0.07, -0.021, z + 0.21]].map(p => new THREE.Vector3(...p)));
+  const pts = curve.getPoints(28), pos = [], idx = [];
+  pts.forEach((p, i) => { pos.push(p.x - 0.011, p.y, p.z, p.x + 0.011, p.y, p.z); if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x9a1f1a, roughness: 0.55, side: THREE.DoubleSide })); m.castShadow = true; scene.add(m);
+})();
+
+// Page textures are sampled one notch sharper than the default, so small text holds up when the book is far away.
+function crisp(mat) {
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor *= texture2D( map, vMapUv, -0.65 );\n#endif'); };
+  return mat;
+}
+function gridGeo(nu, nv) {
+  const uv = [], idx = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) uv.push(i / nu, 1 - j / nv);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((nu + 1) * (nv + 1) * 3), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+function pageSheet(side, tex, v0, v1) {
+  const nu = 56, nv = 2, g = gridGeo(nu, nv), a = g.attributes.position.array;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const u = i / nu, d = side > 0 ? u * W : (1 - u) * W, k = (j * (nu + 1) + i) * 3;
+    a[k] = side * d; a[k + 1] = pageY(d) + 0.0006; a[k + 2] = -H / 2 + lerp(v0, v1, j / nv) * H;
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, crisp(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }))); m.receiveShadow = true; scene.add(m); return m;
+}
+const TX = { top: canvasTex(P.top.canvas), live: canvasTex(P.live.canvas), right: canvasTex(P.right.canvas), front: canvasTex(P.front.canvas), back: canvasTex(P.back.canvas, true), card: canvasTex(P.card.canvas) };
+pageSheet(-1, TX.top, 0, SPLIT / CH); pageSheet(-1, TX.live, SPLIT / CH, 1); pageSheet(1, TX.right, 0, 1);
+
+// the turning leaf: its front carries the old right page, its back the new left page
+const FNU = 44, FNV = 2, flipGeo = gridGeo(FNU, FNV), flipper = new THREE.Group();
+for (const [tex, sideMode] of [[TX.front, THREE.FrontSide], [TX.back, THREE.BackSide]]) {
+  const m = new THREE.Mesh(flipGeo, crisp(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, side: sideMode })));
+  m.castShadow = m.receiveShadow = true; m.frustumCulled = false; flipper.add(m);
+}
+flipper.visible = false; scene.add(flipper);
+function setFlip(phi, dir) {
+  const a = flipGeo.attributes.position.array, D = W / FNU, xs = [0], ys = [0];
+  let x = 0, y = 0;
+  for (let i = 1; i <= FNU; i++) {
+    const ang = clamp(phi - dir * 0.85 * Math.sin(phi) * Math.pow(((i - 0.5) * D) / W, 1.3), 0, Math.PI);
+    x += Math.cos(ang) * D; y += Math.sin(ang) * D; xs.push(x); ys.push(y);
+  }
+  for (let j = 0; j <= FNV; j++) for (let i = 0; i <= FNU; i++) {
+    const k = (j * (FNU + 1) + i) * 3;
+    a[k] = xs[i]; a[k + 1] = BASE + ys[i] + (1 - Math.sin(phi)) * pageLift(i * D) + 0.0016; a[k + 2] = -H / 2 + (j / FNV) * H;
+  }
+  flipGeo.attributes.position.needsUpdate = true; flipGeo.computeVertexNormals();
+}
+
+// reading light: a desk lamp to the right of the book. Click it (or the Light button) to switch it on and off.
+const lampModel = new THREE.Group();
+const lampGlow = { bulb: new THREE.MeshBasicMaterial({ color: 0xfff4dc }), inner: new THREE.MeshBasicMaterial({ color: 0xffe3ad, side: THREE.BackSide }) };
+(() => {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3b3f47, roughness: 0.42, metalness: 0.25 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb98a3c, roughness: 0.35, metalness: 0.35 });
+  const rod = (p, q, r, mat) => { const d = q.clone().sub(p), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 14), mat); m.position.copy(p).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); return m; };
+  const ball = (p, r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat); m.position.copy(p); return m; };
+  const foot = V(1.46, -0.022, -0.12), elbow = V(1.57, 0.42, -0.32), head = V(1.27, 0.62, -0.14), aimAt = V(0.62, 0, 0.1);
+  const dir = aimAt.clone().sub(head).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), dir);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.108, 0.024, 40), dark); base.position.copy(foot).add(V(0, 0.012, 0));
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.03, 20), brass); collar.position.copy(foot).add(V(0, 0.038, 0));
+  const shadeGeo = new THREE.CylinderGeometry(0.032, 0.1, 0.15, 40, 1, true);
+  const shade = new THREE.Mesh(shadeGeo, dark), inner = new THREE.Mesh(shadeGeo, lampGlow.inner);
+  for (const m of [shade, inner]) { m.position.copy(head).addScaledVector(dir, 0.075); m.quaternion.copy(q); }
+  inner.scale.setScalar(0.985);
+  lampModel.add(base, collar, rod(foot.clone().add(V(0, 0.04, 0)), elbow, 0.0085, brass), rod(elbow, head, 0.0085, brass),
+    ball(elbow, 0.017, dark), ball(head, 0.034, dark), shade, inner, ball(head.clone().addScaledVector(dir, 0.1), 0.03, lampGlow.bulb));
+  base.receiveShadow = true;
+  scene.add(lampModel);
+})();
+let lampOn = true, lampLevel = 1;
+function setLampLevel(k) {
+  lampLevel = k; lamp.intensity = LIGHT.key * k; room.intensity = lerp(LIGHT.roomOff, LIGHT.roomOn, k); fill.intensity = lerp(LIGHT.fillOff, LIGHT.fillOn, k);
+  lampGlow.bulb.color.set(0x57534c).lerp(new THREE.Color(0xfff4dc), k); lampGlow.inner.color.set(0x25262a).lerp(new THREE.Color(0xffe3ad), k);
+}
+function setLamp(on, instant) {
+  lampOn = !!on; $('light').setAttribute('aria-pressed', String(lampOn));
+  if (!instant) sfx.lamp(lampOn);
+  const from = lampLevel, to = lampOn ? 1 : 0;
+  if (instant) setLampLevel(to); else tween(260, p => setLampLevel(lerp(from, to, p)));
+  $('live').textContent = lampOn ? 'Reading light on' : 'Reading light off';
+}
+
+/* ================= pop-up 1: a card that stands up off the right page; curves, sticks and fins stand in front of it ================= */
+const popRoot = new THREE.Group(); scene.add(popRoot);
+const CARD = { w: (MS / CW) * W, h: (MS / CH) * H }, ALPHA = THREE.MathUtils.degToRad(40), CARD_Y = 0.0032;
+const HINGE = new THREE.Vector3(((MX0 + MS / 2) / CW) * W, pageY(((MX0 + MS / 2) / CW) * W) + LIFT, -H / 2 + ((MY0 + MS) / CH) * H);
+const easel = new THREE.Group(); easel.position.copy(HINGE); popRoot.add(easel);
+const paperMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.95 });
+(() => {
+  const back = new THREE.Mesh(new THREE.BoxGeometry(CARD.w, 0.003, CARD.h), paperMat); back.position.set(0, 0.0015, -CARD.h / 2);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w, CARD.h), crisp(new THREE.MeshStandardMaterial({ map: TX.card, roughness: 0.95 })));
+  face.rotation.x = -Math.PI / 2; face.position.set(0, CARD_Y, -CARD.h / 2);
+  back.receiveShadow = face.receiveShadow = true;   // no cast shadow: a standing card would darken the left page
+  easel.add(back, face);
+})();
+const cardLocal = (px, py, off, out) => (out || new THREE.Vector3()).set((px / MS - 0.5) * CARD.w, CARD_Y + (off || 0), -(1 - py / MS) * CARD.h);
+function cardWorld(px, py, off) { easel.updateMatrixWorld(); return easel.localToWorld(cardLocal(px, py, off)); }
+const lineRes = new THREE.Vector2(800, 600), LINE_MATS = [];
+const lineMat = (color, width, extra) => { const m = new LineMaterial({ color, linewidth: width, ...extra }); m.resolution.copy(lineRes); LINE_MATS.push(m); return m; };
+function setLine(l, pts) { l.geometry.dispose(); const g = new LineGeometry(); g.setPositions(pts); l.geometry = g; }
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m4 = new THREE.Matrix4(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+const PXW = CARD.w / MS, FIN_ANG = THREE.MathUtils.degToRad(42), STICK_ANG = THREE.MathUtils.degToRad(42), FIN_N = 120, FIN_OFF = 0.0016;
+const cardG = new THREE.Group(); easel.add(cardG);
+function segs(color, width) { const l = new LineSegments2(new LineSegmentsGeometry(), lineMat(color, width)); l.frustumCulled = false; l.visible = false; cardG.add(l); return l; }
+function setSegs(l, arr) { l.geometry.dispose(); const g = new LineSegmentsGeometry(); if (arr.length) g.setPositions(arr); l.geometry = g; l.visible = arr.length > 0; }
+const wires = [1, 2].map(i => { const l = new Line2(new LineGeometry(), lineMat(CANDS[i].hex, 4, { transparent: true })); l.frustumCulled = false; l.visible = false; cardG.add(l); return l; });
+const rug = segs(0x0b0d12, 2.8), sticks = segs(0xb3261a, 3.2);
+const ballMat = () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+const tips = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0062, 12, 8), ballMat(), 8), pts = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0095, 16, 10), ballMat(), 8);
+tips.frustumCulled = pts.frustumCulled = false; cardG.add(tips, pts);
+const C_INK = new THREE.Color(0x0b0d12), C_AMB = new THREE.Color(0xc2660a), _col = new THREE.Color();
+// fins (§7.4): the bell curve the regression puts at each x, folded out of the card like pop-up flaps
+const finMat = new THREE.MeshStandardMaterial({ color: 0xa9bdf0, emissive: 0x30509e, emissiveIntensity: 0.55, roughness: 0.85, transparent: true, opacity: 0.66, side: THREE.DoubleSide, depthWrite: false });
+const finEdgeMat = lineMat(0x1f44a8, 2.6);
+const fins = RX.map(() => {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array((FIN_N + 1) * 6), idx = [];
+  for (let i = 0; i < FIN_N; i++) { const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, finMat); mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.visible = false; cardG.add(mesh);
+  const edge = new Line2(new LineGeometry(), finEdgeMat); edge.frustumCulled = false; edge.visible = false; cardG.add(edge);
+  return { g, pos, mesh, edge, peak: 0 };
+});
+let finOpen = 1;
+const candOff = i => (i === st.cand ? 0.016 : 0.009);   // the chosen candidate stands in front
+function buildCard() {
+  if (cfg.kind !== 'card') return;
+  let nT = 0, nP = 0; const ss = [], rs = [];
+  const put = (mesh, n, v, col) => { _m4.makeTranslation(v.x, v.y, v.z); mesh.setMatrixAt(n, _m4); mesh.setColorAt(n, col); };
+  for (const w of wires) w.visible = false;
+  for (const f of fins) f.mesh.visible = f.edge.visible = false;
+  if (cfg.id === 'pop') {
+    const xs = sample(5, st.seed), done = st.k >= 5, cd = CANDS[st.cand], now = performance.now();
+    xs.slice(0, st.k).forEach((x, i) => {   // the newest number falls from the population curve to the number line
+      const p = i === st.k - 1 && sim.status !== 'ready' ? clamp((now - sim.t0) / 360, 0, 1) : 1, y0 = lerp(dY1(dens(x, MU0, SD0)), AX2 + RUG0, p * p);
+      cardLocal(vX(x), y0, 0.006, _v); cardLocal(vX(x), y0 + RUG1 - RUG0, 0.006, _w); rs.push(_v.x, _v.y, _v.z, _w.x, _w.y, _w.z);
+    });
+    if (done) {
+      [1, 2].forEach((i, j) => {
+        const c = CANDS[i], a = [];
+        for (const x of grid(XA, XB, 200)) { cardLocal(vX(x), dY2(dens(x, c.m, c.s)), candOff(i), _v); a.push(_v.x, _v.y, _v.z); }
+        setLine(wires[j], a); wires[j].visible = SHOW['c' + i]; wires[j].material.linewidth = i === st.cand ? 4.6 : 2.6; wires[j].material.opacity = i === st.cand ? 1 : 0.5; wires[j].renderOrder = i === st.cand ? 3 : 1;
+      });
+      _col.set(cd.hex); sticks.material.color.set(cd.hex);
+      if (SHOW.sticks) for (const x of xs) { cardLocal(vX(x), AX2, 0.016, _v); cardLocal(vX(x), dY2(dens(x, cd.m, cd.s)), 0.016, _w); ss.push(_v.x, _v.y, _v.z, _w.x, _w.y, _w.z); put(tips, nT++, _w, _col); }
+    }
+  } else {
+    const V = qV(st), reg = st.model === 'reg', ang = (reg ? FIN_ANG : STICK_ANG) * finOpen, ca = Math.cos(ang), sa = Math.sin(ang);
+    if (reg) fins.forEach((f, j) => {
+      const x = RX[j], yh = regFit(st.b, x), X = (qX(V, x) / MS - 0.5) * CARD.w, e = []; let best = -1;
+      for (let i = 0; i <= FIN_N; i++) {
+        const y = yh + (i / FIN_N - 0.5) * 6.4 * SD_R, yc = clamp(y, V.y0, V.y1), wpx = y === yc ? finW(y, yh) : 0, w = wpx * PXW, z = -(1 - qY(V, yc) / MS) * CARD.h, k = i * 6;
+        if (wpx > best) { best = wpx; f.peak = i; }
+        f.pos[k] = X; f.pos[k + 1] = CARD_Y + FIN_OFF; f.pos[k + 2] = z;
+        f.pos[k + 3] = X + w * ca; f.pos[k + 4] = CARD_Y + FIN_OFF + w * sa; f.pos[k + 5] = z;
+        if (wpx > 0.6) e.push(X + w * ca, CARD_Y + FIN_OFF + w * sa, z);
+      }
+      f.g.attributes.position.needsUpdate = true; f.g.computeVertexNormals(); f.g.computeBoundingSphere();
+      f.mesh.visible = true; f.edge.visible = e.length >= 6; if (e.length >= 6) setLine(f.edge, e);
+    });
+    sticks.material.color.set(0xc2660a);
+    for (const [x, y, wpx] of sameData(st)) {
+      cardLocal(qX(V, x), qY(V, y), 0.004, _v); put(pts, nP++, _v, C_INK);
+      const w = wpx * PXW * Math.min(1, finOpen);
+      _w.set(_v.x + w * ca, CARD_Y + FIN_OFF + 0.0012 + w * sa, _v.z); _v.y = CARD_Y + FIN_OFF + 0.0012;
+      ss.push(_v.x, _v.y, _v.z, _w.x, _w.y, _w.z); put(tips, nT++, _w, C_AMB);
+    }
+  }
+  setSegs(rug, rs); setSegs(sticks, ss);
+  for (let i = nT; i < 8; i++) tips.setMatrixAt(i, ZERO);
+  for (let i = nP; i < 8; i++) pts.setMatrixAt(i, ZERO);
+  tips.instanceMatrix.needsUpdate = pts.instanceMatrix.needsUpdate = true;
+  if (tips.instanceColor) tips.instanceColor.needsUpdate = true;
+  if (pts.instanceColor) pts.instanceColor.needsUpdate = true;
+}
+const finPeak = (j, out) => { const f = fins[j], k = f.peak * 6; return easel.localToWorld(out.set(f.pos[k + 3], f.pos[k + 4], f.pos[k + 5])); };
+function tipAt(i, out) {   // the far end of stick i on the §7.4 card
+  const V = qV(st), reg = st.model === 'reg', ang = (reg ? FIN_ANG : STICK_ANG) * finOpen, [x, y, wpx] = sameData(st)[i], w = wpx * PXW;
+  cardLocal(qX(V, x), qY(V, y), 0, out); out.x += w * Math.cos(ang); out.y = CARD_Y + FIN_OFF + w * Math.sin(ang);
+  return easel.localToWorld(out);
+}
+
+/* ================= pop-up 2: the likelihood surface (§7.2, §7.3) ================= */
+function d2w(x, y, lift, out) {
+  const [X, Y] = toCanvas(x, y), d = (X / CW) * W;
+  return (out || new THREE.Vector3()).set(d, pageY(d) + LIFT + HS * pop.rise * SURF.hOf(x, y) + (lift || 0), -H / 2 + (Y / CH) * H);
+}
+function w2d(p) { const X = (p.x / W) * CW, Y = ((p.z + H / 2) / H) * CH; return [((X - MX0) / MS) * 2 * DOM - DOM, DOM - ((Y - MY0) / MS) * 2 * DOM]; }
+const surfG = new THREE.Group(); popRoot.add(surfG);
+SURF.tex = canvasTex(SURF.map);
+const NS = 160, NV = (NS + 1) * (NS + 1);
+const surfGeo = gridGeo(NS, NS), sPos = surfGeo.attributes.position.array, sBase = new Float32Array(NV), sH = new Float32Array(NV), sRel = new Float32Array(NV), sXY = new Float32Array(NV * 2);
+for (let j = 0; j <= NS; j++) for (let i = 0; i <= NS; i++) {
+  const k = j * (NS + 1) + i, x = -DOM + (i / NS) * 2 * DOM, y = DOM - (j / NS) * 2 * DOM, [X, Y] = toCanvas(x, y), d = (X / CW) * W;
+  sPos[3 * k] = d; sPos[3 * k + 2] = -H / 2 + (Y / CH) * H; sBase[k] = pageY(d) + LIFT; sXY[2 * k] = x; sXY[2 * k + 1] = y;
+}
+const surfMesh = new THREE.Mesh(surfGeo, new THREE.MeshStandardMaterial({ map: SURF.tex, roughness: 0.9, side: THREE.DoubleSide }));
+surfMesh.castShadow = surfMesh.receiveShadow = true; surfG.add(surfMesh);
+const EDGE = []; { const M = 96; for (let i = 0; i <= M; i++) EDGE.push([-DOM + (i / M) * 2 * DOM, DOM]); for (let i = 1; i <= M; i++) EDGE.push([DOM, DOM - (i / M) * 2 * DOM]); for (let i = 1; i <= M; i++) EDGE.push([DOM - (i / M) * 2 * DOM, -DOM]); for (let i = 1; i <= M; i++) EDGE.push([-DOM, -DOM + (i / M) * 2 * DOM]); }
+const skGeo = new THREE.BufferGeometry(), skPos = new Float32Array(EDGE.length * 6), skBase = new Float32Array(EDGE.length), skH = new Float32Array(EDGE.length), rimPos = new Float32Array(EDGE.length * 3);
+{ const idx = []; EDGE.forEach(([x, y], k) => {
+    const [X, Y] = toCanvas(x, y), d = (X / CW) * W, z = -H / 2 + (Y / CH) * H;
+    skPos[6 * k] = skPos[6 * k + 3] = rimPos[3 * k] = d; skPos[6 * k + 2] = skPos[6 * k + 5] = rimPos[3 * k + 2] = z;
+    skPos[6 * k + 4] = pageY(d) + 0.0008; skBase[k] = pageY(d) + LIFT;
+    if (k) { const a = (k - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  });
+  skGeo.setAttribute('position', new THREE.BufferAttribute(skPos, 3)); skGeo.setIndex(idx); }
+const skirt = new THREE.Mesh(skGeo, new THREE.MeshStandardMaterial({ color: 0xf0f0ee, roughness: 1, side: THREE.DoubleSide })); skirt.castShadow = true; skirt.frustumCulled = false; surfG.add(skirt);
+const rimGeo = new THREE.BufferGeometry(); rimGeo.setAttribute('position', new THREE.BufferAttribute(rimPos, 3));
+const rim = new THREE.Line(rimGeo, new THREE.LineBasicMaterial({ color: 0x0a1630 })); rim.frustumCulled = false; surfG.add(rim);
+const bead = new THREE.Mesh(new THREE.SphereGeometry(BEAD_R, 32, 16), new THREE.MeshStandardMaterial({ color: 0xc9973a, metalness: 0.75, roughness: 0.3 }));
+bead.castShadow = true; surfG.add(bead);
+const trail = new Line2(new LineGeometry(), lineMat(0xd9a92e, 3.8)); trail.frustumCulled = false; trail.visible = false; surfG.add(trail);
+const PIN_H = 0.075;
+function mkPin(hex, PIN_H = 0.075) {
+  const g = new THREE.Group(), stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0024, PIN_H, 8), new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.6 })), head = new THREE.Mesh(new THREE.SphereGeometry(0.0135, 20, 12), new THREE.MeshStandardMaterial({ color: hex, roughness: 0.4 }));
+  stem.position.y = PIN_H / 2; head.position.y = PIN_H; head.castShadow = true; g.add(stem, head); g.userData.h = PIN_H; surfG.add(g); return g;
+}
+const pin1 = mkPin(CANDS[1].hex), pin2 = mkPin(CANDS[2].hex), pinT = mkPin(0x1f44a8, 0.125);
+const pinHead = (pin, out) => out.copy(pin.position).setY(pin.position.y + pin.userData.h);
+const topRing = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.0036, 8, 30), new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.5 }));
+topRing.rotation.x = Math.PI / 2; surfG.add(topRing);
+const cloud = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0072, 12, 8), new THREE.MeshStandardMaterial({ color: 0x3a66d6, roughness: 0.45 }), NCLOUD);
+cloud.frustumCulled = false; surfG.add(cloud);
+const surfAt = (m, s, lift, out) => d2w(sX(m), sY(s), lift, out);
+function surfHeights() { for (let k = 0; k < NV; k++) sH[k] = hRel(sRel[k]); EDGE.forEach(([x, y], k) => { skH[k] = SURF.hOf(x, y); }); }
+function setSurf(S, blend) {
+  LS = S; LMAX = logLik(S, S.xbar, S.s); BLEND = blend;
+  for (let k = 0; k < NV; k++) sRel[k] = logLik(S, clamp(muOf(sXY[2 * k]), MUA, MUB), clamp(sgOf(sXY[2 * k + 1]), SA, SB)) - LMAX;
+  surfHeights(); drawSurfMap(); SURF.tex.needsUpdate = true;
+}
+let morphing = false;
+function morphTo(blend, then) {   // the needle turns into the hill, or back
+  const b0 = BLEND; morphing = true;
+  tween(900, p => { BLEND = lerp(b0, blend, easeIO(p)); surfHeights(); applyRise(pop.rise); }, () => {
+    BLEND = blend; surfHeights(); drawSurfMap(); SURF.tex.needsUpdate = true; applyRise(pop.rise); morphing = false; if (then) then();
+  });
+}
+const beadAt = { m: CANDS[2].m, t: 0 };   // t = log σ
+const beadTarget = () => (cfg.id === 'hill' ? st.path[st.k] : [LS.xbar, LS.s]);
+function surfOverlay() {
+  const hill = cfg.id === 'hill';
+  pin1.visible = pin2.visible = hill; cloud.visible = !hill; pinT.visible = true;
+  if (hill) { surfAt(CANDS[1].m, CANDS[1].s, 0, pin1.position); surfAt(CANDS[2].m, CANDS[2].s, 0, pin2.position); }
+  surfAt(MU0, SD0, 0, pinT.position);
+  surfAt(LS.xbar, LS.s, 0.005, topRing.position);
+  trail.visible = hill && st.k > 0;
+  if (trail.visible) { const a = []; for (let i = 0; i <= st.k; i++) { surfAt(st.path[i][0], st.path[i][1], 0.005, _v); a.push(_v.x, _v.y, _v.z); } setLine(trail, a); }
+  if (!hill) {
+    const T = cloudTops(st.n);
+    for (let j = 0; j < NCLOUD; j++) { if (j < st.k) { surfAt(T[j][0], T[j][1], 0.008, _v); _m4.makeTranslation(_v.x, _v.y, _v.z); cloud.setMatrixAt(j, _m4); } else cloud.setMatrixAt(j, ZERO); }
+    cloud.instanceMatrix.needsUpdate = true;
+  }
+}
+function placeBead() { surfAt(beadAt.m, Math.exp(beadAt.t), BEAD_R * 0.85, bead.position); }
+
+function applyRise(r) {
+  pop.rise = r;
+  if (cfg.kind === 'surface') {
+    for (let k = 0; k < NV; k++) sPos[3 * k + 1] = sBase[k] + HS * r * sH[k];
+    surfGeo.attributes.position.needsUpdate = true; surfGeo.computeVertexNormals(); surfGeo.computeBoundingSphere();
+    for (let k = 0; k < EDGE.length; k++) { const y = skBase[k] + HS * r * skH[k]; skPos[6 * k + 1] = y; rimPos[3 * k + 1] = y + 0.0006; }
+    skGeo.attributes.position.needsUpdate = true; skGeo.computeVertexNormals(); rimGeo.attributes.position.needsUpdate = true;
+    surfOverlay(); placeBead();
+  } else { easel.rotation.x = ALPHA * r; finOpen = clamp((r - 0.15) / 0.85, 0, 1.08); buildCard(); }
+}
+function showPop() { easel.visible = cfg.kind === 'card'; surfG.visible = cfg.kind === 'surface'; }
+
+/* ================= tweens, camera views ================= */
+const tweens = [];
+function tween(dur, fn, done) { if (reduced || dur <= 0) { fn(1); if (done) done(); return; } tweens.push({ t0: performance.now(), dur, fn, done }); }
+const easeOut = t => 1 - Math.pow(1 - t, 3), easeIO = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeBack = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+let view = 'book', camTween = null, lastW = 0;
+const BOOKX = 0.12, BOOKW = 2.9;
+function viewPose(name) {
+  const vf = THREE.MathUtils.degToRad(camera.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+  const cardC = [HINGE.x, HINGE.y + Math.sin(ALPHA) * CARD.h * 0.5, HINGE.z - Math.cos(ALPHA) * CARD.h * 0.5];
+  const fig = cfg.kind === 'surface' ? [[W / 2, 0.08, 0.03], [0.12, 1, 0.85], 1.22, 1.42] : [cardC, [0, Math.cos(ALPHA), Math.sin(ALPHA)], 1.2, 1.18];
+  let V = { book: [[BOOKX, 0.05, 0.04], [0, 1.35, 1], BOOKW, 1.72], text: [[-W / 2 - 0.01, 0.03, 0], [0, 1, 0.38], 1.2, 1.5], figure: fig, guide: fig }[name], lower = 0;
+  if (name === 'guide') {
+    // wide screens: the figure in the middle with a column of labels on each side; narrow ones: the list on top, the figure below it
+    // the surface is seen straight from the front, as in the Book view, so the wall doesn't hide the data axis;
+    // a card is seen square on, as in the Figure view
+    const w = stage.clientWidth, surf = cfg.kind === 'surface', dir = surf ? [0, 1.35, 1] : fig[1];
+    if (guideNarrow) {
+      lower = clamp((gList.offsetHeight + 16) / Math.max(1, stage.clientHeight), 0, 0.6);
+      V = [surf ? [W / 2, 0.08, -0.09] : fig[0], dir, surf ? 1.02 : 0.96, (surf ? 1.12 : 0.98) / (1 - lower)];
+    } else V = [fig[0], dir, Math.max(fig[2], (0.98 * w) / Math.max(w - 2 * (GUIDE_W + 64), 240)), fig[3] * 1.06];
+  }
+  const target = new THREE.Vector3(...V[0]), dist = Math.max(V[2] / 2 / Math.tan(hf / 2), V[3] / 2 / Math.tan(vf / 2));
+  const dir = new THREE.Vector3(...V[1]).normalize();
+  if (lower) target.addScaledVector(new THREE.Vector3(0, 1, 0).addScaledVector(dir, -dir.y).normalize(), lower * dist * Math.tan(vf / 2));
+  return { target, pos: target.clone().addScaledVector(dir, dist) };
+}
+function setView(name, instant) {
+  if (name !== 'guide' && guideOn) { guideOn = false; markGuide(false); gLayer.hidden = true; fadeDarts(false); }
+  view = name; const v = viewPose(name);
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
+  if (instant || reduced) { camTween = null; camera.position.copy(v.pos); controls.target.copy(v.target); controls.update(); }
+  else camTween = { p0: camera.position.clone(), q0: controls.target.clone(), p1: v.pos, q1: v.target, t0: performance.now() };
+}
+controls.addEventListener('start', () => { camTween = null; });
+function resize() {
+  const w = stage.clientWidth, h = Math.max(1, stage.clientHeight);
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  lineRes.set(w, h); for (const m of LINE_MATS) m.resolution.copy(lineRes);
+  if (guideOn) { guideNarrow = isNarrow(); gLayer.classList.toggle('narrow', guideNarrow); }
+  if (w !== lastW) { if (!lastW && w / h < 0.95) view = 'figure'; setView(view, true); lastW = w; }
+}
+
+/* ================= guide: red-pen labels that explain each figure (the Guide button) ================= */
+// Wide screens get a column of labels on each side of the figure with arrows to what they explain; narrow ones get
+// numbered badges on the figure and the same text as a list above it. The arrows follow the figure when you orbit.
+const GUIDE_W = 262, gLayer = $('guideLayer'), gSvg = $('guideSvg'), gList = $('guideList'), PEN = '#c8174f';
+let guideOn = false, guideNarrow = false, viewBeforeGuide = 'book', G = [];
+const isNarrow = () => stage.clientWidth < 900 || stage.clientWidth / Math.max(1, stage.clientHeight) < 1.15;
+const pageAt = (x, y, out) => { const [X, Y] = toCanvas(x, y), d = (X / CW) * W; return out.set(d, pageY(d) + LIFT + 0.002, -H / 2 + (Y / CH) * H); };
+const cardAt = (px, py, off, out) => easel.localToWorld(cardLocal(px, py, off, out));
+const AXL = -DOM - 0.62, AXB = -DOM - 0.52;   // the two direction arrows of §5.3 lie on the page, just outside the tick numbers
+const candLL = i => fmtL(logLik(stats(sample(5, st.seed)), CANDS[i].m, CANDS[i].s));
+const AX_SIGMA = { head: 'Away from you = narrower', col: 'left', slot: 0.62, body: () => 'The width σ of the bell curve: 4 at the near edge, 0.05 at the far edge.', axis: (a, b) => { pageAt(AXL, -DOM, a); pageAt(AXL, DOM - 0.1, b); } };
+const AX_MU = { head: 'Left to right = the center μ', col: 'bottom', body: () => 'Where the bell curve is centered, from 3 to 11.', axis: (a, b) => { pageAt(-DOM + 0.05, AXB, a); pageAt(DOM, AXB, b); } };
+const isReg = () => st.model === 'reg';
+const GUIDES = {
+  0: [
+    { head: 'Dashed blue = the population', col: 'left', slot: 0, body: () => 'A bell curve with center 5 and width 1. You never get to see it: it is unobserved.', at: v => cardAt(vX(4.2), dY1(dens(4.2, MU0, SD0)), 0.002, v) },
+    { head: 'Sticks = the five heights', col: 'left', slot: 0.34, when: () => st.k >= 5, body: () => 'The height of the chosen curve above each number. Multiply the five heights: that is the likelihood.', at: v => { const x = Math.min(...sample(5, st.seed)), cd = CANDS[st.cand]; return cardAt(vX(x), dY2(dens(x, cd.m, cd.s) * 0.55), 0.016, v); } },
+    { head: 'Black ticks = your sample', col: 'left', slot: 0.7, when: () => st.k > 0, body: () => 'Five draws from the population. One realization: that is all you are holding.', at: v => cardAt(vX(Math.min(...sample(5, st.seed).slice(0, st.k))) - 4, AX2 + RUG1, 0.006, v) },
+    { head: 'Red = candidate one', col: 'right', slot: 0.3, when: () => st.k >= 5, body: () => `Center 4, width 1. Its likelihood for these numbers: ${candLL(1)}.`, at: v => cardAt(vX(2.95), dY2(dens(2.95, 4, 1)), candOff(1), v) },
+    { head: 'Green = candidate two', col: 'right', slot: 0.64, when: () => st.k >= 5, body: () => `Center 10, same width. Its likelihood: ${candLL(2)}, practically zero.`, at: v => cardAt(vX(10.9), dY2(dens(10.9, 10, 1)), candOff(2), v) },
+  ],
+  1: [
+    { head: 'Height = the likelihood', col: 'left', slot: 0, body: () => (st.ht === 'L' ? 'The raw product L, scaled so the top is 1. Flat almost everywhere, then one peak.' : 'The log of L. The same top as the raw peak, but now there is a slope to follow from anywhere.'), at: v => surfAt(3.9, 2.4, 0, v) },
+    AX_SIGMA, AX_MU,
+    { head: 'Red and green pins = the candidates', col: 'right', slot: 0.05, body: () => 'Green: center 10. Red: center 4. Both have width 1.', at: v => pinHead(pin2, v) },
+    { head: 'Blue pin = the truth', col: 'left', slot: 0.5, body: () => 'Center 5, width 1: the population. The method never sees it.', at: v => pinHead(pinT, v) },
+    { head: 'Gold bead = the solver', col: 'right', slot: 0.5, body: () => 'It starts at candidate two and takes one step at a time, uphill.', at: v => v.copy(bead.position) },
+    { head: 'Ring = the top', col: 'left', slot: 0.24, body: () => `Center ${f2(S5.xbar)}, width ${f2(S5.s)}: the maximum likelihood estimate. Close to the truth, not on it: five numbers are all it sees.`, at: v => surfAt(S5.xbar, S5.s, 0.005, v) },
+  ],
+  2: [
+    { head: 'Ring = your top', col: 'left', slot: 0, body: () => `From your ${st.n} numbers: center ${f2(LS.xbar)}, width ${f3(LS.s)}.`, at: v => surfAt(LS.xbar, LS.s, 0.005, v) },
+    AX_SIGMA, AX_MU,
+    { head: 'Blue pin = the truth', col: 'right', slot: 0, body: () => 'Center 5, width 1. You only see it here because we built the population ourselves.', at: v => pinHead(pinT, v) },
+    { head: 'Blue dots = other samples', col: 'right', slot: 0.5, when: () => st.k > 0, body: () => `Each is the top for another sample of ${st.n} numbers. ${st.n === 5 ? 'They agree on the center far better than on the width.' : 'More numbers, tighter cloud.'}`, at: v => { const t = cloudTops(st.n)[0]; return surfAt(t[0], t[1], 0.008, v); } },
+  ],
+  3: [
+    { head: 'Black line = the model', col: 'left', slot: 0, body: () => (isReg() ? 'It predicts y at each x. Play tilts it toward the best slope.' : 'The probability of a yes at each x. Play steepens it toward the best fit.'), at: v => { const V = qV(st), x = isReg() ? 0.45 : 8.4; return cardAt(qX(V, x), qY(V, isReg() ? regFit(st.b, x) : clsP(st.b, x)), 0.002, v); } },
+    { head: 'Dashed gold = the errors', col: 'left', slot: 0.5, when: isReg, body: () => 'Tilt the line and the errors grow while the sticks shrink. The same thing, seen twice.', at: v => cardAt(qX(REGV, RX[1]), qY(REGV, (RY[1] + regFit(st.b, RX[1])) / 2), 0.002, v) },
+    { head: 'Fins = a bell curve at every x', col: 'right', slot: 0, when: isReg, body: () => 'The model says y is the line plus bell curve noise. Each fin is centered on the line.', at: v => finPeak(4, v) },
+    { head: 'Orange sticks = the heights', col: 'right', slot: 0.46, body: () => (isReg() ? 'How far the fin reaches at the observed point: the likelihood of that one point. Multiply them all.' : 'The probability the model gave to what actually happened at that point. Multiply them all.'), at: v => tipAt(isReg() ? 5 : 6, v) },
+  ],
+};
+function buildGuide(list) {
+  gSvg.replaceChildren(); gList.replaceChildren(); gLayer.querySelectorAll('.g-label, .g-badge').forEach(e => e.remove());
+  const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); gSvg.appendChild(e); return e; };
+  const make = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
+  G = list.map((g0, i) => {
+    const g = { ...g0 };
+    g.halo = svgEl('path', { fill: 'none', stroke: 'rgba(255,255,255,0.82)', 'stroke-width': g.axis ? 8 : 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    g.line = svgEl('path', { fill: 'none', stroke: PEN, 'stroke-width': g.axis ? 4 : 3, 'stroke-linecap': 'round' });
+    g.headEl = svgEl('path', { fill: PEN });
+    g.el = make('div', 'g-label' + (g.col === 'bottom' ? ' wide' : ''), gLayer);
+    make('b', '', g.el).textContent = g.head; g.bodyEl = make('span', '', g.el);
+    g.badge = make('div', 'g-badge', gLayer); g.badge.textContent = String(i + 1); g.badge.setAttribute('aria-hidden', 'true');
+    g.li = make('li', '', gList); const num = make('span', 'g-num', g.li), txt = make('span', '', g.li);
+    num.textContent = String(i + 1); num.setAttribute('aria-hidden', 'true');
+    make('b', '', txt).textContent = g.head + '. '; g.liBody = make('span', '', txt);
+    g.a = new THREE.Vector3(); g.b = new THREE.Vector3(); g.txt = ''; g.on = null;
+    return g;
+  });
+}
+const _gp = new THREE.Vector3(), _gb = new THREE.Vector3();
+let gW = 1, gH = 1;
+const scr = v => { _gp.copy(v).project(camera); return [((_gp.x + 1) / 2) * gW, ((1 - _gp.y) / 2) * gH]; };
+const f1 = v => v.toFixed(1);
+function arrowD(x0, y0, x1, y1, L, hw) {
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / len, uy = (y1 - y0) / len, bx = x1 - ux * L, by = y1 - uy * L;
+  const line = `M${f1(x0)} ${f1(y0)}L${f1(bx)} ${f1(by)}`, head = `M${f1(x1)} ${f1(y1)}L${f1(bx - uy * hw)} ${f1(by + ux * hw)}L${f1(bx + uy * hw)} ${f1(by - ux * hw)}Z`;
+  return [line, head];
+}
+function drawArrow(g, x0, y0, x1, y1) {
+  if (!g.axis) { const len = Math.hypot(x1 - x0, y1 - y0) || 1; x1 -= ((x1 - x0) / len) * 6; y1 -= ((y1 - y0) / len) * 6; }   // stop just short, so the target stays visible
+  const [line, head] = arrowD(x0, y0, x1, y1, g.axis ? 20 : 16, g.axis ? 9 : 7.5);
+  g.line.setAttribute('d', line); g.headEl.setAttribute('d', head); g.halo.setAttribute('d', line + head);
+}
+const clearArrow = g => { for (const e of [g.line, g.headEl, g.halo]) e.setAttribute('d', ''); };
+function guideTexts() {   // which labels apply right now, and their current wording
+  for (const g of G) {
+    const on = !g.when || g.when();
+    if (on !== g.on) { g.on = on; g.el.style.display = g.badge.style.display = on ? '' : 'none'; g.li.hidden = !on; if (!on) clearArrow(g); }
+    if (!on) continue;
+    const t = g.body(); if (t !== g.txt) { g.txt = t; g.bodyEl.textContent = t; g.liBody.textContent = t; }
+  }
+}
+function fadeDarts() {}
+// the figure's box on screen: the card's corners, or the surface corners on the page and at their heights plus the wall
+const gBox = [0, 0, 0, 0];
+const grow = v => { const p = scr(v); gBox[0] = Math.min(gBox[0], p[0]); gBox[2] = Math.max(gBox[2], p[0]); gBox[1] = Math.min(gBox[1], p[1]); gBox[3] = Math.max(gBox[3], p[1]); return p; };
+function figBox() {
+  gBox[0] = gBox[1] = Infinity; gBox[2] = gBox[3] = -Infinity;
+  if (cfg.kind === 'surface') {
+    for (const m of [MUA, MUB]) for (const s of [SA, SB]) { grow(surfAt(m, s, 0, _gb)); grow(pageAt(sX(m), sY(s), _gb)); }
+    grow(surfAt(LS.xbar, LS.s, 0.02, _gb));
+  } else for (const px of [0, MS]) for (const py of [0, MS]) grow(cardAt(px, py, 0, _gb));
+}
+const fab = $('guideFab');
+function markGuide(on) {
+  fab.setAttribute('aria-pressed', String(on)); $('guideFabText').textContent = on ? 'Hide guide' : 'Guide';
+  fab.title = on ? 'Hide the labels' : 'Show labels that explain the figure';
+}
+function placeFab(ready) {   // just above the figure's top-right corner; with the phone list showing, in the list's header
+  const [x0, y0, x1, y1] = gBox, ok = ready && x1 > 0 && x0 < gW && y1 > 0 && y0 < gH;
+  if (fab.hidden === ok) fab.hidden = !ok;
+  if (!ok) return;
+  const w = fab.offsetWidth, h = fab.offsetHeight;
+  let x = x1 - w, y = y0 - h - 12;
+  if (guideOn && guideNarrow) { const r = gList.getBoundingClientRect(); x = r.right - w - 6; y = r.top + 5; }
+  else if (y < 8) { x = x1 + 12; y = y0; }
+  fab.style.transform = `translate(${f1(clamp(x, 8, gW - w - 8))}px, ${f1(clamp(y, 8, gH - h - 8))}px)`;
+}
+function guideFrame() {
+  gW = stage.clientWidth; gH = stage.clientHeight;
+  const ready = !!GUIDES[spread] && !busy && pop.rise > 0.97 && popRoot.visible, show = guideOn && ready;
+  if (ready) figBox();
+  if (gLayer.hidden === show) gLayer.hidden = !show;
+  if (show) drawGuide();
+  placeFab(ready);
+}
+function drawGuide() {
+  guideTexts();
+  const V = G.filter(g => g.on);
+  for (const g of V) { if (g.axis) { g.axis(g.a, g.b); g.pa = grow(g.a); g.pb = grow(g.b); } else g.pa = scr(g.at(g.a)); }
+  const [x0, y0, x1, y1] = gBox;
+  if (guideNarrow) {
+    const ps = V.map(g => (g.axis ? [(g.pa[0] + g.pb[0]) / 2, (g.pa[1] + g.pb[1]) / 2] : [...g.pa]));
+    for (let j = 1; j < ps.length; j++) for (let i = 0; i < j; i++) {   // badges that land on the same spot step apart
+      const dx = ps[j][0] - ps[i][0], dy = ps[j][1] - ps[i][1], dd = Math.hypot(dx, dy);
+      if (dd < 28) { const ux = dd > 0.5 ? dx / dd : 0, uy = dd > 0.5 ? dy / dd : -1; ps[j][0] += ux * (28 - dd); ps[j][1] += uy * (28 - dd); }
+    }
+    V.forEach((g, i) => {
+      g.badge.style.transform = `translate(${f1(ps[i][0] - 12)}px, ${f1(ps[i][1] - 12)}px)`;
+      if (g.axis) drawArrow(g, ...g.pa, ...g.pb); else clearArrow(g);
+    });
+    return;
+  }
+  for (const g of V) { g.h = g.el.offsetHeight; g.w = g.el.offsetWidth; }   // read every size before moving anything
+  for (const side of ['left', 'right']) {
+    const items = V.filter(g => g.col === side).sort((a, b) => a.slot - b.slot);
+    let floor = 8;
+    for (const g of items) { g.ly = Math.max(y0 + g.slot * (y1 - y0) - 12, floor); floor = g.ly + g.h + 12; }
+    const over = floor - 12 - (gH - 8); if (over > 0) for (const g of items) g.ly = Math.max(8, g.ly - over);
+    const x = side === 'left' ? clamp(x0 - 34 - GUIDE_W, 8, gW - GUIDE_W - 8) : clamp(x1 + 34, 8, gW - GUIDE_W - 8);
+    for (const g of items) g.lx = x;
+  }
+  for (const g of V) if (g.col === 'bottom') {
+    g.lx = clamp((g.pa[0] + g.pb[0]) / 2 - g.w / 2, 8, gW - g.w - 8); g.ly = clamp(Math.max(g.pa[1], g.pb[1]) + 16, 8, gH - g.h - 8);
+  }
+  for (const g of V) {
+    g.el.style.transform = `translate(${f1(g.lx)}px, ${f1(g.ly)}px)`;
+    if (g.axis) drawArrow(g, ...g.pa, ...g.pb);
+    else drawArrow(g, g.col === 'left' ? g.lx + g.w + 2 : g.lx - 2, g.ly + 19, ...g.pa);
+  }
+}
+function setGuide(on) {
+  on = !!on && !!GUIDES[spread];
+  if (on === guideOn) return;
+  if (on) {
+    buildGuide(GUIDES[spread]);
+    guideOn = true; markGuide(true);
+    if (sim.status === 'ready' && cfg.kind !== 'surface') { play(); stepSim(); }   // an empty board or plot has nothing to label yet
+    guideNarrow = isNarrow(); gLayer.classList.toggle('narrow', guideNarrow);
+    guideTexts(); gLayer.hidden = false;         // filled and shown first, so the list can be measured for the camera
+    if (view !== 'guide') viewBeforeGuide = view;
+    setView('guide'); fadeDarts(cfg.kind === 'darts');
+  } else setView(viewBeforeGuide);              // any other view switches the guide off
+}
+
+/* ================= sound: page turns and the lamp switch ================= */
+// Synthesised with Web Audio, no files. Browsers allow sound only after a click or key press, so the darts thrown when
+// the page first opens are silent; everything after the first click is heard.
+let soundOn = true, actx = null, master = null, noiseBuf = null;
+function unlockAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  actx = new AC(); master = actx.createGain(); master.gain.value = 0.6; master.connect(actx.destination);
+  noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+addEventListener('pointerdown', unlockAudio, true); addEventListener('keydown', unlockAudio, true);
+const sfxReady = () => soundOn && actx && actx.state !== 'closed';
+function noise(t, dur, filters, env, out = master) {   // a noise burst through a filter chain, with a gain envelope [[time, level], ...]
+  const src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  let node = src; for (const [type, f, q, f2] of filters) {
+    const b = actx.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, t); b.Q.value = q;
+    if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + dur); node.connect(b); node = b;
+  }
+  const g = actx.createGain(); g.gain.setValueAtTime(0, t); for (const [dt, v] of env) g.gain.linearRampToValueAtTime(v, t + dt);
+  node.connect(g); g.connect(out); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+  return g;
+}
+function tone(t, f0, f1, dur, level, type = 'sine') {
+  const o = actx.createOscillator(), g = actx.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+// one soft click: a short, rounded blip with the faintest tick on top, nothing harsh
+function click(t, f, level) {
+  tone(t, f, f * 0.7, 0.045, level);
+  noise(t, 0.012, [['bandpass', f * 2, 1.2], ['lowpass', 4000, 0.7]], [[0.002, level * 0.35], [0.012, 0]]);
+}
+const sfx = {
+  page() { if (sfxReady()) click(actx.currentTime + 0.01, 900, 0.16); },                        // a soft click as the page turns
+  lamp(on) { if (sfxReady()) click(actx.currentTime + 0.005, on ? 1400 : 1100, 0.16); },        // on a little higher than off
+};
+async function renderSfx(name, arg) {   // testing: renders one effect offline and returns its peak and loudness per 50 ms
+  const save = [actx, master, noiseBuf, soundOn], R = 48000, off = new OfflineAudioContext(1, R * 1.4, R);
+  actx = off; master = off.createGain(); master.gain.value = 0.6; master.connect(off.destination);
+  noiseBuf = off.createBuffer(1, R, R); const d = noiseBuf.getChannelData(0); for (let i = 0; i < R; i++) d[i] = Math.random() * 2 - 1;
+  soundOn = true; sfx[name](arg); [actx, master, noiseBuf, soundOn] = save;
+  const ch = (await off.startRendering()).getChannelData(0), bins = [];
+  for (let i = 0; i < ch.length; i += R / 20) { let p = 0; for (let j = i; j < i + R / 20 && j < ch.length; j++) p = Math.max(p, Math.abs(ch[j])); bins.push(+p.toFixed(2)); }
+  return { peak: Math.max(...bins), bins };
+}
+
+/* ================= control flow ================= */
+const playBtn = $('play'), stepBtn = $('step'), liveEl = $('live');
+let lastLiveDraw = 0, autoplay = true;
+function updateButtons() { playBtn.textContent = playing ? 'Pause' : sim.status === 'done' ? 'Replay' : 'Play'; stepBtn.disabled = sim.status === 'done'; }
+const SEGS = [['cand', 0, Number], ['ht', 1, v => v], ['n', 2, Number], ['model', 3, v => v]];
+function syncSlope() { if (spread !== 3) return; const el = $('slope'); el.max = MODELS[st.model].max; el.value = st.b; $('slopeOut').textContent = st.b.toFixed(2); }
+function syncHud() {
+  document.querySelectorAll('[data-spreads]').forEach(el => { el.hidden = !el.dataset.spreads.split(' ').includes(String(spread)); });
+  $('pageLabel').textContent = `pp. ${PAGE0 + 2 * spread}–${PAGE0 + 1 + 2 * spread} · ${spread + 1} of ${SPREADS.length}`;
+  $('prev').disabled = spread === 0; $('next').disabled = spread === SPREADS.length - 1;
+  $('hint').textContent = cfg.hint;
+  for (const [key, sp] of SEGS) if (sp === spread) document.querySelectorAll(`[data-${key}]`).forEach(b => b.setAttribute('aria-pressed', String(String(st[key]) === b.dataset[key])));
+  syncSlope(); updateButtons();
+  document.documentElement.style.setProperty('--hud-h', $('hud').offsetHeight + 'px');
+}
+function resetSim() {
+  sim.status = 'ready'; playing = false;
+  cfg.reset(st);
+  if (cfg.kind === 'card') buildCard(); else { const b = beadTarget(); beadAt.m = b[0]; beadAt.t = Math.log(b[1]); surfOverlay(); placeBead(); }
+  cardDirty = true; liveDirty = true; syncSlope(); updateButtons();
+}
+function enterSpread() { cfg = SPREADS[spread]; st = cfg.st; if (cfg.kind === 'surface') setSurf(cfg.stats(st), cfg.id === 'hill' && st.ht === 'L' ? 0 : 1); showPop(); resetSim(); }
+function stepSim() {
+  if (sim.status === 'done') return;
+  const fin = cfg.step(st); sim.t0 = performance.now();
+  if (cfg.kind === 'card') { buildCard(); cardDirty = true; } else surfOverlay();
+  syncSlope(); liveDirty = true;
+  if (fin) { sim.status = 'done'; playing = false; }
+}
+function play() { if (busy || morphing) return; if (sim.status === 'done') resetSim(); playing = true; sim.status = 'running'; acc = cfg.stepMs; updateButtons(); liveDirty = true; }
+function pause() { playing = false; if (sim.status === 'running') sim.status = 'paused'; updateButtons(); liveDirty = true; }
+function restart() { if (busy || morphing) return; resetSim(); play(); }
+function refreshTex(...keys) { for (const k of keys) TX[k].needsUpdate = true; }
+function redrawAll() { drawLeftTop(); drawLeftLive(); drawRight(P.right.ctx, spread, false); drawCard(); refreshTex('top', 'live', 'right'); liveDirty = false; }
+const riseUp = then => tween(cfg.kind === 'surface' ? 850 : 1000, p => applyRise(easeBack(p)), () => { applyRise(1); if (then) then(); });
+function setParam(key, v) {
+  if (busy || morphing) return;
+  const sp = SEGS.find(s => s[0] === key)[1]; if (sp !== spread || st[key] === v) return;
+  st[key] = v; syncHud();
+  if (key === 'ht') { pause(); resetSim(); drawRight(P.right.ctx, spread, false); refreshTex('right'); morphTo(v === 'L' ? 0 : 1, () => { resetSim(); if (autoplay) play(); }); return; }
+  if (key === 'n') { setSurf(cfg.stats(st), 1); applyRise(pop.rise); resetSim(); redrawAll(); if (autoplay) play(); return; }
+  if (key === 'model') { resetSim(); redrawAll(); if (autoplay) play(); return; }
+  buildCard(); cardDirty = true; liveDirty = true;   // the other candidate
+  if (sim.status === 'ready' && autoplay) play();
+}
+function setSlope(b) {
+  if (spread !== 3 || busy) return;
+  playing = false; st.b = clamp(b, 0, MODELS[st.model].max); st.k = 30; sim.status = 'done';
+  buildCard(); cardDirty = true; liveDirty = true; syncSlope(); updateButtons();
+}
+function resample(seed) {
+  if (busy || morphing || !('seed' in st)) return;
+  st.seed = seed == null ? st.seed + 1 : seed;
+  if (cfg.kind === 'surface') { setSurf(cfg.stats(st), 1); applyRise(pop.rise); }
+  resetSim(); redrawAll(); if (autoplay) play();
+}
+function show(key, on) { SHOW[key] = on; buildCard(); cardDirty = true; liveDirty = true; }
+function setStart(m, s) { if (cfg.id !== 'hill' || busy || morphing) return; st.start = [clamp(m, MUA, MUB), clamp(s, SA, SB)]; resetSim(); if (autoplay) play(); }
+
+function goTo(n) {
+  if (busy || morphing || n < 0 || n >= SPREADS.length || n === spread) return;
+  setGuide(false); busy = true; pause();
+  drawLeftLive(); drawRight(P.right.ctx, spread, true); refreshTex('live', 'right');   // print the live figure before the pop-up folds flat
+  tween(cfg.kind === 'surface' ? 240 : 320, p => applyRise(1 - p * p), () => startFlip(n));
+}
+function startFlip(n) {
+  sfx.page();
+  const dir = n > spread ? 1 : -1, raw = c => c.setTransform(1, 0, 0, 1, 0, 0);
+  popRoot.visible = false;
+  if (dir > 0) { raw(P.front.ctx); P.front.ctx.drawImage(P.right.canvas, 0, 0); }
+  else { raw(P.back.ctx); P.back.ctx.drawImage(P.top.canvas, 0, 0); P.back.ctx.drawImage(P.live.canvas, 0, Math.round(SPLIT * SCALE)); }
+  spread = n; enterSpread(); applyRise(0);
+  if (dir > 0) { drawLeftFull(P.back.ctx); drawRight(P.right.ctx, n, false); }
+  else { drawRight(P.front.ctx, n, false); drawLeftTop(); drawLeftLive(); }
+  if (dir > 0) refreshTex('right', 'front', 'back'); else refreshTex('top', 'live', 'front', 'back');
+  syncHud(); liveEl.textContent = `Pages ${PAGE0 + 2 * n} and ${PAGE0 + 1 + 2 * n}`;
+  if (view === 'figure') setView('figure');
+  setFlip(dir > 0 ? 0 : Math.PI, dir); flipper.visible = true;
+  tween(FLIP_MS, p => { const e = easeIO(p); setFlip(dir > 0 ? e * Math.PI : (1 - e) * Math.PI, dir); }, () => {
+    flipper.visible = false; redrawAll();
+    popRoot.visible = true; busy = false;
+    riseUp(() => { if (!reduced && autoplay) play(); });
+  });
+}
+
+$('prev').addEventListener('click', () => goTo(spread - 1));
+$('next').addEventListener('click', () => goTo(spread + 1));
+addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') goTo(spread + 1);
+  else if (e.key === 'ArrowLeft') goTo(spread - 1);
+  else if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); }
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && guideOn) setGuide(false); });
+playBtn.addEventListener('click', () => (playing ? pause() : play()));
+stepBtn.addEventListener('click', () => { if (busy || morphing) return; playing = false; stepSim(); if (sim.status !== 'done') sim.status = 'paused'; updateButtons(); });
+$('reset').addEventListener('click', () => { if (busy || morphing) return; const a = autoplay; autoplay = false; if (st.seed) resample(0); else resetSim(); autoplay = a; });
+$('resample').addEventListener('click', () => { const a = autoplay; autoplay = true; resample(); autoplay = a; });
+for (const [key, , conv] of SEGS) document.querySelectorAll(`[data-${key}]`).forEach(b => b.addEventListener('click', () => { const a = autoplay; autoplay = true; setParam(key, conv(b.dataset[key])); autoplay = a; }));
+$('slope').addEventListener('input', e => setSlope(+e.target.value));
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+$('light').addEventListener('click', () => setLamp(!lampOn));
+$('guideFab').addEventListener('click', () => { if (!busy) setGuide(!guideOn); });
+
+// pointer: click the hill to start the climb there, click a page edge to turn, double-click the text to read it
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), cv = renderer.domElement;
+function aim(e) { const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function pickSurface() { if (busy || morphing || cfg.id !== 'hill' || pop.rise < 0.9 || !popRoot.visible) return null; const hit = ray.intersectObject(surfMesh)[0]; return hit ? w2d(hit.point) : null; }
+const pickLamp = () => ray.intersectObject(lampModel, true).length > 0;
+function pickPage() { const t = (BASE + 0.012 - ray.ray.origin.y) / ray.ray.direction.y; if (!(t > 0)) return null; const p = ray.ray.at(t, _v); return Math.abs(p.z) <= H / 2 && Math.abs(p.x) <= W ? p.x : null; }
+const edgeOf = x => (x === null ? 0 : x > W * 0.87 ? 1 : x < -W * 0.87 ? -1 : 0);
+let down = null, hoverT = 0;
+cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+cv.addEventListener('pointerup', e => {
+  if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), quick = performance.now() - down.t < 450; down = null;
+  if (moved > 6 || !quick) return;
+  aim(e); if (pickLamp()) { setLamp(!lampOn); return; }
+  const p = pickSurface();
+  if (p) { const a = autoplay; autoplay = true; setStart(muOf(p[0]), sgOf(p[1])); autoplay = a; return; }
+  const edge = edgeOf(pickPage()); if (edge) goTo(spread + edge);
+});
+cv.addEventListener('dblclick', e => { aim(e); if (pickLamp() || pickSurface()) return; const x = pickPage(); if (x !== null && x < 0) setView(view === 'text' ? 'book' : 'text'); else if (x === null) setView('book'); });
+cv.addEventListener('pointermove', e => {
+  if (e.buttons || performance.now() - hoverT < 60) return; hoverT = performance.now();
+  aim(e); cv.style.cursor = pickLamp() ? 'pointer' : pickSurface() ? 'crosshair' : edgeOf(pickPage()) ? 'pointer' : 'grab';
+});
+
+new ResizeObserver(() => { document.documentElement.style.setProperty('--hud-h', $('hud').offsetHeight + 'px'); resize(); }).observe($('hud'));
+addEventListener('resize', resize);
+
+/* ================= frame loop ================= */
+let prevT = performance.now();
+function tick(now) {
+  const dt = Math.min(100, now - prevT); prevT = now;
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i], p = clamp((now - tw.t0) / tw.dur, 0, 1); tw.fn(p);
+    if (p >= 1) { tweens.splice(i, 1); if (tw.done) tw.done(); }
+  }
+  if (playing && !busy && !morphing) {
+    acc += dt; let k = 0;
+    while (acc >= cfg.stepMs && playing && k < 4) { acc -= cfg.stepMs; stepSim(); k++; }
+    if (!playing) updateButtons();
+  }
+  if (cfg.kind === 'surface') {   // the bead glides to its place
+    const a = reduced ? 1 : 1 - Math.exp(-dt / 70), b = beadTarget();
+    beadAt.m = lerp(beadAt.m, b[0], a); beadAt.t = lerp(beadAt.t, Math.log(b[1]), a); placeBead();
+  } else if (cfg.id === 'pop' && sim.status !== 'ready' && !busy && performance.now() - sim.t0 < 440) buildCard();   // a number is falling
+  if (cardDirty && !busy) drawCard();
+  if (liveDirty && !busy && now - lastLiveDraw > 90) { drawLeftLive(); TX.live.needsUpdate = true; lastLiveDraw = now; liveDirty = false; }
+  if (camTween) {
+    const p = clamp((now - camTween.t0) / 700, 0, 1), e = easeIO(p);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, e); controls.target.lerpVectors(camTween.q0, camTween.q1, e);
+    if (p >= 1) camTween = null;
+  }
+  controls.update(); renderer.render(scene, camera);
+  guideFrame();
+  requestAnimationFrame(tick);
+}
+
+/* ================= start ================= */
+enterSpread(); syncHud(); resize(); redrawAll(); applyRise(0);
+requestAnimationFrame(tick);
+// scripting hook, used for testing and for recording walkthrough videos
+window.__book = {
+  P, sim, SPREADS, LAYOUT, MODEL: { X5, S5, CANDS, sample, stats, logLik, dens, climbPath, cloudTops, fmtL, RX, RY, RB, regSSE, regLL, CX, CYN, CB, clsLL, MODELS },
+  goTo, camera, controls, d2w, cardWorld, surfAt, finPeak, tipAt, applyRise, play, pause, restart, resetSim, setParam, setSlope, resample, setStart, show, SHOW,
+  easel, HINGE, CARD, ALPHA, bead, pin1, pin2, pinT,
+  setMark, setLamp, get lampOn() { return lampOn; }, setGuide, get guideOn() { return guideOn; }, sfx, renderSfx, get audioState() { return actx ? actx.state : 'none'; },
+  get spread() { return spread; }, get busy() { return busy || morphing; }, get st() { return st; }, get blend() { return BLEND; },
+  get autoplay() { return autoplay; }, set autoplay(v) { autoplay = v; },
+};
+Promise.all([
+  `700 68px "Libre Caslon Text"`, `600 30px "Source Serif 4"`, `700 30px "Source Serif 4"`, `italic 600 33px "Source Serif 4"`, `600 22px "IBM Plex Mono"`, `700 40px Caveat`,
+].map(f => document.fonts.load(f, 'Aaμσ⁻³⁰×')).concat(document.fonts.load(`italic 600 40px "STIX Two Text"`, 'μσμ̂σ̂x̄ŷxyfLXNb'), document.fonts.load(`600 40px "STIX Two Text"`, 'logmaxN()=+−~²ΣΠ…·/×.')))
+  .catch(() => {}).then(() => document.fonts.ready).catch(() => {}).then(() => {
+    redrawAll();
+    riseUp(() => { if (!reduced && autoplay) setTimeout(() => { if (sim.status === 'ready' && !busy && autoplay) play(); }, 350); });
+  });
+</script>
+
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"0e2de75cdba1455c80ef84d688b526f3"}'></script>
+<!-- End Cloudflare Web Analytics -->
