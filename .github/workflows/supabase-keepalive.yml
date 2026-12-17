@@ -1,0 +1,28 @@
+# Keeps the polls database awake. Supabase pauses a free project after a week with no requests,
+# and then every poll page hangs on "Loading". Twice a week this reads one row (read only, the same
+# public key the poll pages use) and fails if the database does not answer, so GitHub sends an email.
+name: Polls database keep-alive
+
+on:
+  schedule:
+    - cron: "17 15 * * 1,4"   # Mondays and Thursdays, 15:17 UTC (8:17 AM Mountain)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one poll session
+        env:
+          SUPABASE_URL: https://daimsfgtfrjbkegxmwag.supabase.co
+          SUPABASE_KEY: sb_publishable_O_xS8NobEAWlHn_cR0SwOw_LYnB9o2d
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 --max-time 30 \
+            "$SUPABASE_URL/rest/v1/poll_sessions?select=poll_slug&limit=1" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY"
+          echo
