@@ -130,6 +130,61 @@
     .pager { border-right: 0; padding-right: 0; flex-basis: 100%; justify-content: space-between; }
     .spacer { display: none; }
   }
+
+  /* ---- book layout A: slim dock + More card ---- */
+  .hud.dock-hud { padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .dock { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+  .dock .pager { gap: 6px; padding-right: 18px; border-right: 1px solid var(--panel-edge); }
+  .dock .pagelabel { min-width: 0; padding: 0 4px; }
+  .dock .pagelabel .pp { color: var(--muted); }
+  .dock .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
+  .dock .ctl .group { flex-wrap: wrap; row-gap: 8px; }
+  .dock .ctl .pair { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 9px; }
+  .dock #moreBtn[aria-expanded="true"] { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
+  .dock .acts { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .dock .acts .buttons { gap: 6px; }
+  @media (min-width: 701px) {
+    .dock { flex-wrap: nowrap; }
+    .dock .pager, .dock .acts { flex: none; }
+    .dock .ctl { flex: 1 1 auto; }
+  }
+  @media (min-width: 701px) and (max-width: 1180px) {
+    .dock .acts .ib:has(svg) { width: 38px; padding: 0; }
+    .dock .acts .ib:has(svg) .t { display: none; }
+  }
+  .dock .ic, .dock .ib, .sheet .ib { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+  .dock .ic { width: 38px; height: 38px; padding: 0; }
+  .dock .ib, .sheet .ib { min-height: 38px; padding: 6px 11px; }
+  .dock svg, .sheet .ib svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .dock button.primary { min-width: 78px; min-height: 38px; }
+  .sheet { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(100% + 10px); width: min(430px, calc(100vw - 24px));
+    max-height: calc(100vh - var(--hud-h, 120px) - 40px); overflow-y: auto; box-sizing: border-box; display: grid; gap: 14px; padding: 16px;
+    background: #1c140f; border: 1px solid var(--panel-edge); border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.55); }
+  .sheet .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .sheet .row .label { margin-right: 2px; }
+  .sheet .hint { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text); }
+  .sheet .tools { display: grid; gap: 6px; }
+  .sheet .tools a { white-space: normal; }
+  .sheet .book-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
+  .sheet .walkthrough { justify-content: center; white-space: nowrap; }
+  .sheet .site { font: 500 12.5px/1.45 var(--font-ui); letter-spacing: 0; }
+  @media (max-width: 700px) {
+    .dock { gap: 8px 6px; }
+    .dock .pager { flex-basis: auto; border-right: 0; padding-right: 0; justify-content: flex-start; gap: 4px; }
+    .dock .pagelabel { font-size: 12px; padding: 0 2px; }
+    .dock .pagelabel .pp, .dock .acts .ib .t { display: none; }
+    .dock .ctl { order: 3; flex-basis: 100%; justify-content: center; gap: 8px 12px; }
+    .dock .ctl .label { font-size: 10.5px; }
+    .dock .ctl .group, .dock .ctl .pair { justify-content: center; gap: 6px 8px; }
+    .dock .ctl .seg { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+    .dock .ctl button, .dock .ctl select { font-size: 13px; padding: 6px 9px; }
+    .dock .ctl input[type="range"] { width: 120px; }
+    .dock .acts, .dock .acts .buttons { gap: 4px; }
+    .dock .ic, .dock .acts .ib:has(svg) { width: 34px; height: 34px; min-height: 34px; padding: 0; }
+    .dock .acts .ib:not(:has(svg)) { min-height: 34px; padding: 5px 9px; font-size: 13px; }
+    .dock .acts button.primary { min-width: 62px; min-height: 34px; padding: 5px 10px; }
+    .sheet { left: 12px; right: 12px; width: auto; }
+  }
 </style>
 
 <div id="stage" role="img" aria-label="An open textbook on a desk about the bias-variance tradeoff. On every spread the left page explains one idea and a pop-up figure rises from the right page: a dartboard, a fan of fitted curves, and a surface of test error."></div>
@@ -141,72 +196,76 @@
 <button id="guideFab" class="guide-fab" aria-pressed="false" hidden title="Show labels that explain the figure"><span class="q" aria-hidden="true">?</span><span id="guideFabText">Guide</span></button>
 <p id="fallback" class="fallback" hidden>This page needs WebGL to draw the 3D book. Try a recent desktop browser.</p>
 
-<div class="hud" id="hud">
-  <div class="hud-inner">
-    <nav class="pager" aria-label="Book pages">
-      <button id="prev" aria-label="Previous pages">← Prev</button>
-      <span id="pageLabel" class="pagelabel">pp. 101–102 · 1 of 4</span>
-      <button id="next" aria-label="Next pages">Next →</button>
-    </nav>
-    <div class="group" data-spreads="0">
+<!-- book-layout: A -->
+<div class="hud dock-hud" id="hud">
+  <div class="dock">
+    <nav class="pager" aria-label="Book pages"><button id="prev" aria-label="Previous pages" class="ic" title="Previous pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="pageLabel" class="pagelabel">pp. 101–102 · 1 of 4</span><button id="next" aria-label="Next pages" class="ic" title="Next pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></nav>
+    <div class="ctl">
+      <div class="group" data-spreads="0">
       <span class="label" id="biasLbl">Bias</span>
       <div class="seg" role="group" aria-labelledby="biasLbl"><button data-bias="0">Low</button><button data-bias="1">High</button></div>
     </div>
-    <div class="group" data-spreads="0">
+      <div class="group" data-spreads="0">
       <span class="label" id="varLbl">Variance</span>
       <div class="seg" role="group" aria-labelledby="varLbl"><button data-vari="0">Low</button><button data-vari="1">High</button></div>
     </div>
-    <div class="group" data-spreads="1 2">
+      <div class="group" data-spreads="1 2">
       <label class="label" for="deg">Degree <span class="sym">d</span></label>
       <input type="range" id="deg" min="0" max="12" step="1">
       <output id="degOut" for="deg">3</output>
     </div>
-    <div class="buttons" data-spreads="1" role="group" aria-label="Degree presets">
+      <div class="buttons" data-spreads="1" role="group" aria-label="Degree presets">
       <button data-deg="1">Underfit</button>
       <button data-deg="3">Good balance</button>
       <button data-deg="12">Overfit</button>
     </div>
-    <div class="group" data-spreads="2">
+      <div class="group" data-spreads="2">
       <label class="label" for="nIdx">Data <span class="sym">n</span></label>
       <input type="range" id="nIdx" min="0" max="23" step="1">
       <output id="nOut" for="nIdx">15</output>
     </div>
-    <div class="group" data-spreads="3">
+      <div class="group" data-spreads="3">
       <label class="label" for="lam">Penalty <span class="sym">λ</span></label>
       <input type="range" id="lam" min="-4" max="2" step="0.05">
       <output id="lamOut" for="lam">0</output>
     </div>
-    <div class="buttons" data-spreads="3" role="group" aria-label="Penalty presets">
+      <div class="buttons" data-spreads="3" role="group" aria-label="Penalty presets">
       <button data-lam="none">None</button>
       <button data-lam="best">Best</button>
       <button data-lam="heavy">Heavy</button>
     </div>
-    <div class="buttons">
-      <button id="play" class="primary">Play</button>
-      <button id="step">Step</button>
-      <button id="reset">Reset</button>
-      <button id="resample" data-spreads="0 1 3">New samples</button>
     </div>
-    <span class="spacer"></span>
-    <button id="light" aria-pressed="true" title="Switch the reading light on or off">Light</button>
-    <div class="seg" role="group" aria-label="Camera view">
+    <div class="acts"><div class="buttons"><button id="play" class="primary">Play</button><button id="step" class="ib" title="Step" aria-label="Step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/></svg><span class="t">Step</span></button><button id="reset" class="ib" title="Reset" aria-label="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg><span class="t">Reset</span></button><button id="resample" data-spreads="0 1 3" class="ib" title="New samples" aria-label="New samples"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01" stroke-width="3"/></svg><span class="t">New samples</span></button></div><button id="moreBtn" class="ib" aria-expanded="false" aria-pressed="false" aria-controls="sheet" title="View, light, notes and links"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/></svg><span class="t">More</span></button></div>
+  </div>
+  <div class="sheet" id="sheet" hidden>
+    <div class="row"><span class="label">View</span><div class="seg" role="group" aria-label="Camera view">
       <button id="viewBook" data-view="book" aria-pressed="true">Book</button>
       <button id="viewText" data-view="text" aria-pressed="false">Text</button>
       <button id="viewFigure" data-view="figure" aria-pressed="false">Figure</button>
-    </div>
-    <span class="rowbreak"></span>
+    </div><button id="light" aria-pressed="true" title="Switch the reading light on or off" class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg><span class="t">Light</span></button></div>
     <p class="hint" id="hint"></p>
+    
     <div class="book-links">
       <a class="walkthrough" id="walkthrough" href="https://www.youtube.com/watch?v=Joy1_FR3Y4c" target="_blank" rel="noopener" aria-label="Watch the bias-variance walkthrough on YouTube (opens in a new tab)">
         <svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0033"/><path d="M11 5.5 19 10 11 14.5Z" fill="#fff"/></svg>
-        <span>Watch the walkthrough on YouTube</span>
+        <span>Watch the walkthrough</span>
       </a>
-      <a class="site" href="https://pedramjahangiry.com/newsletter.html" target="_blank" rel="noopener">For more tools, sign up for the weekly newsletter at <span>pedramjahangiry.com &rarr;</span></a>
     </div>
+    <a class="site" href="https://pedramjahangiry.com/newsletter.html" target="_blank" rel="noopener">More tools every week: get the newsletter &rarr;</a>
   </div>
 </div>
+
 <p id="live" class="sr-only" aria-live="polite"></p>
 
+<script>
+(() => {
+  const more = document.getElementById('moreBtn'), sheet = document.getElementById('sheet');
+  const set = o => { sheet.hidden = !o; more.setAttribute('aria-expanded', String(o)); more.setAttribute('aria-pressed', String(o)); };
+  more.addEventListener('click', e => { e.stopPropagation(); set(sheet.hidden); });
+  document.addEventListener('click', e => { if (!sheet.hidden && !sheet.contains(e.target)) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+})();
+</script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -1381,7 +1440,7 @@ function updateButtons() { playBtn.textContent = playing ? 'Pause' : sim.status 
 function syncSurfHud() { const s = SPREADS[2].st; $('deg').value = s.d; $('degOut').textContent = String(s.d); $('nIdx').value = s.k; $('nOut').textContent = String(NL[s.k]); }
 function syncHud() {
   document.querySelectorAll('[data-spreads]').forEach(el => { el.hidden = !el.dataset.spreads.split(' ').includes(String(spread)); });
-  $('pageLabel').textContent = `pp. ${PAGE0 + 2 * spread}–${PAGE0 + 1 + 2 * spread} · ${spread + 1} of ${SPREADS.length}`;
+  $('pageLabel').innerHTML = `<span class="pp">pp. ${PAGE0 + 2 * spread}–${PAGE0 + 1 + 2 * spread} · </span>${spread + 1} of ${SPREADS.length}`;
   $('prev').disabled = spread === 0; $('next').disabled = spread === SPREADS.length - 1;
   $('hint').textContent = cfg.hint;
   if (spread === 0) { document.querySelectorAll('[data-bias]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.bias === st.bias))); document.querySelectorAll('[data-vari]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.vari === st.vari))); }
