@@ -1336,12 +1336,72 @@ function guideFrame() {
   if (show) drawGuide();
   placeFab(ready);
 }
+// Which side each label stands on, and in what order, is worked out from where its arrow points, so that no arrow crosses
+// another arrow, an axis or a label (Pedram, 2026-12-22). It is worked out again when the set of labels changes or when an
+// orbit, or a target that moves, makes arrows cross; in between, every label keeps its place.
+const gPlan = { key: '', pos: new THREE.Vector3(), t: 0, bad: 0 };
+let guideCam = null, guideFoot = 8;   // for the walkthrough video: the pose the camera is moving to, and room for its caption
+const segHit = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+const segBox = (a, b, x, y, w, h) => segHit(a, b, [x, y], [x + w, y + h]) || segHit(a, b, [x + w, y], [x, y + h]);
+function colPlace(items, want) {   // tops of the labels of one column: as near as possible to where each wants to be, in this order, not touching
+  const Z = []; let s = 0; const S = items.map(g => { const v = s; s += g.h + 12; return v; });
+  items.forEach((g, i) => { Z.push({ z: want(g) - S[i], n: 1 }); while (Z.length > 1 && Z[Z.length - 2].z > Z[Z.length - 1].z) { const b = Z.pop(), a = Z.pop(); Z.push({ z: (a.z * a.n + b.z * b.n) / (a.n + b.n), n: a.n + b.n }); } });
+  const hi = gH - guideFoot - (s - 12); let i = 0;
+  for (const c of Z) for (let k = 0; k < c.n; k++, i++) items[i].ly = Math.max(8, Math.min(c.z, hi)) + S[i];
+  return s - 12 > gH - guideFoot - 8;
+}
+const colX = side => (side === 'left' ? clamp(gBox[0] - 34 - GUIDE_W, 8, gW - GUIDE_W - 8) : clamp(gBox[2] + 34, 8, gW - GUIDE_W - 8));
+const guideTail = g => [g.col === 'left' ? g.lx + g.w + 2 : g.lx - 2, clamp(g.pa[1], g.ly + 19, g.ly + Math.max(19, g.h - 16))];
+const guidePts = V => { for (const g of V) { if (g.axis) { g.axis(g.a, g.b); g.pa = grow(g.a); g.pb = grow(g.b); } else g.pa = scr(g.at(g.a)); } };
+function guideCost(V) {
+  let bad = 0, len = 0; const L = V.map(g => (g.axis ? [g.pa, g.pb] : [guideTail(g), g.pa]));
+  V.forEach((g, i) => {
+    if (g.axis) { len += 0.4 * Math.abs(g.ly + g.h / 2 - (g.col === 'left' ? (g.pa[1] + g.pb[1]) / 2 : g.pb[1])); return; }
+    len += Math.hypot(L[i][0][0] - L[i][1][0], L[i][0][1] - L[i][1][1]) + (g.col === g.col0 ? 0 : 40);
+    V.forEach((q, j) => {
+      if (i === j) return;
+      if ((q.axis || j > i) && segHit(...L[i], ...L[j])) bad++;
+      if (segBox(...L[i], q.lx, q.ly, q.w, q.h)) bad++;
+      if (!q.axis && segDist(q.pa, ...L[i]) < 16) len += 400;
+    });
+  });
+  return [bad, bad * 1e4 + len];
+}
+function planGuide(V) {
+  const aim = guideCam || (camTween ? { p: camTween.p1, q: camTween.q1 } : null), p0 = camera.position.clone(), q0 = camera.quaternion.clone();
+  const old = new Map(V.map(g => [g, g.ly == null || !g.shown ? null : [g.col, g.ly]]));
+  if (aim) { camera.position.copy(aim.p); camera.lookAt(aim.q); }
+  camera.updateMatrixWorld(); figBox(); guidePts(V);
+  const want = g => (g.axis ? (g.col === 'left' ? (g.pa[1] + g.pb[1]) / 2 : g.pb[1]) : g.pa[1]) - g.h / 2;
+  const F = V.filter(g => !g.axis && g.col !== 'bottom'), A = V.filter(g => g.axis && g.col !== 'bottom'), all = F.concat(A);
+  const lay = cols => { let over = 0; for (const side of ['left', 'right']) { if (colPlace(cols[side], want)) over++; for (const g of cols[side]) { g.col = side; g.lx = colX(side); } } const c = guideCost(all); return [c[0], c[1] + over * 1e6]; };
+  let best = null;
+  for (let m = 0; m < 1 << F.length; m++) {
+    const cols = { left: A.filter(g => g.col === 'left'), right: A.filter(g => g.col === 'right') };
+    F.forEach((g, i) => cols[m >> i & 1 ? 'right' : 'left'].push(g));
+    for (const s in cols) cols[s].sort((a, b) => want(a) - want(b));
+    let c = lay(cols), go = true;
+    while (go && c[0]) {   // only a side whose arrows still cross needs its labels swapped
+      go = false;
+      for (const s in cols) for (let i = 0; i < cols[s].length; i++) for (let j = i + 1; j < cols[s].length; j++) {
+        const K = cols[s]; [K[i], K[j]] = [K[j], K[i]]; const d = lay(cols);
+        if (d[1] < c[1] - 1) { c = d; go = true; } else [K[i], K[j]] = [K[j], K[i]];
+      }
+    }
+    if (!best || c[1] < best.c[1]) best = { c, cols: { left: [...cols.left], right: [...cols.right] } };
+  }
+  lay(best.cols); gPlan.bad = best.c[0];
+  for (const s in best.cols) best.cols[s].forEach((g, i) => { g.ord = i; g.slot = (g.ly - gBox[1]) / Math.max(1, gBox[3] - gBox[1]); });
+  gPlan.pos.copy(camera.position); gPlan.t = performance.now();
+  camera.position.copy(p0); camera.quaternion.copy(q0); camera.updateMatrixWorld(); figBox();
+  return old;
+}
 function drawGuide() {
   guideTexts();
   const V = G.filter(g => g.on);
-  for (const g of V) { if (g.axis) { g.axis(g.a, g.b); g.pa = grow(g.a); g.pb = grow(g.b); } else g.pa = scr(g.at(g.a)); }
-  const [x0, y0, x1, y1] = gBox;
   if (guideNarrow) {
+    guidePts(V);
     const ps = V.map(g => (g.axis ? [(g.pa[0] + g.pb[0]) / 2, (g.pa[1] + g.pb[1]) / 2] : [...g.pa]));
     for (let j = 1; j < ps.length; j++) for (let i = 0; i < j; i++) {   // badges that land on the same spot step apart
       const dx = ps[j][0] - ps[i][0], dy = ps[j][1] - ps[i][1], dd = Math.hypot(dx, dy);
@@ -1353,22 +1413,26 @@ function drawGuide() {
     });
     return;
   }
-  for (const g of V) { g.h = g.el.offsetHeight; g.w = g.el.offsetWidth; }   // read every size before moving anything
-  for (const side of ['left', 'right']) {
-    const items = V.filter(g => g.col === side).sort((a, b) => a.slot - b.slot);
-    let floor = 8;
-    for (const g of items) { g.ly = Math.max(y0 + g.slot * (y1 - y0) - 12, floor); floor = g.ly + g.h + 12; }
-    const over = floor - 12 - (gH - 8); if (over > 0) for (const g of items) g.ly = Math.max(8, g.ly - over);
-    const x = side === 'left' ? clamp(x0 - 34 - GUIDE_W, 8, gW - GUIDE_W - 8) : clamp(x1 + 34, 8, gW - GUIDE_W - 8);
-    for (const g of items) g.lx = x;
-  }
+  for (const g of V) { g.h = g.el.offsetHeight; g.w = g.el.offsetWidth; g.col0 = g.col0 || g.col; }   // read every size before moving anything
+  const now = performance.now(), key = V.map(g => G.indexOf(g)).join() + '|' + gW + 'x' + gH;
+  let old = null;
+  if (key !== gPlan.key || gPlan.G !== G) { old = planGuide(V); gPlan.key = key; gPlan.G = G; }
+  const place = () => {
+    guidePts(V); const y0 = gBox[1], dy = gBox[3] - gBox[1];
+    for (const side of ['left', 'right']) { const items = V.filter(g => g.col === side).sort((a, b) => a.ord - b.ord); colPlace(items, g => y0 + g.slot * dy); for (const g of items) g.lx = colX(side); }
+  };
+  place();
+  if (!old && !guideCam && !camTween && now - gPlan.t > 500 && (camera.position.distanceTo(gPlan.pos) > 0.04 || now - gPlan.t > 900) && guideCost(V)[0] > 0) { old = planGuide(V); place(); }
+  if (old) for (const g of V) { const o = old.get(g); g.move = o && o[0] === g.col ? { d: o[1] - g.ly, t: now } : null; }
+  for (const g of V) { g.shown = true; if (g.move) { const e = 1 - clamp((now - g.move.t) / 350, 0, 1); if (e > 0) g.ly += g.move.d * e * e * (3 - 2 * e); else g.move = null; } }
+  for (const g of G) if (!g.on) g.shown = false;
   for (const g of V) if (g.col === 'bottom') {
     g.lx = clamp((g.pa[0] + g.pb[0]) / 2 - g.w / 2, 8, gW - g.w - 8); g.ly = clamp(Math.max(g.pa[1], g.pb[1]) + 16, 8, gH - g.h - 8);
   }
   for (const g of V) {
     g.el.style.transform = `translate(${f1(g.lx)}px, ${f1(g.ly)}px)`;
     if (g.axis) drawArrow(g, ...g.pa, ...g.pb);
-    else drawArrow(g, g.col === 'left' ? g.lx + g.w + 2 : g.lx - 2, g.ly + 19, ...g.pa);
+    else drawArrow(g, ...guideTail(g), ...g.pa);
   }
 }
 function setGuide(on) {
@@ -1471,12 +1535,13 @@ const riseUp = then => tween(cfg.kind === 'surface' ? 850 : 900, p => applyRise(
 function goTo(n) {
   if (busy || n < 0 || n >= SPREADS.length || n === spread) return;
   setGuide(false); busy = true; pause();
-  drawLeftLive(); drawRight(P.right.ctx, spread, true); refreshTex('live', 'right');   // print the live figure before the pop-up folds flat
+  drawLeftLive(); refreshTex('live');
   dartsG.visible = false;
   tween(cfg.kind === 'surface' ? 240 : 320, p => applyRise(1 - p * p), () => startFlip(n));
 }
 function startFlip(n) {
   sfx.page();
+  drawRight(P.right.ctx, spread, true); refreshTex('right');   // print the figure only now that the pop-up lies flat: earlier, its flat copy showed through under it
   const dir = n > spread ? 1 : -1, raw = c => c.setTransform(1, 0, 0, 1, 0, 0);
   popRoot.visible = false;
   if (dir > 0) { raw(P.front.ctx); P.front.ctx.drawImage(P.right.canvas, 0, 0); }
@@ -1589,7 +1654,7 @@ window.__book = {
   P, sim, SPREADS, MODEL: { model, ERR, BEST, NL, RIDGE, BEST_LAM, TRUTH, SIG, NPTS }, LAYOUT,
   goTo, camera, controls, d2w, cardWorld, applyRise, play, pause, restart, resetSim,
   setDegree, setLam, setSurfPoint: (d, k) => setSurfPoint(SPREADS[2].st, d, k), easel, HINGE, CARD, ALPHA,
-  setLamp, get lampOn() { return lampOn; }, setGuide, get guideOn() { return guideOn; }, sfx, renderSfx, get audioState() { return actx ? actx.state : 'none'; },
+  setLamp, get lampOn() { return lampOn; }, setGuide, get guideOn() { return guideOn; }, set guideCam(v) { guideCam = v; }, set guideFoot(v) { guideFoot = v; }, get guideBad() { return gPlan.bad; }, guideCross: () => guideCost(G.filter(g => g.on))[0], sfx, renderSfx, get audioState() { return actx ? actx.state : 'none'; },
   get spread() { return spread; }, get busy() { return busy; }, get st() { return st; },
   get autoplay() { return autoplay; }, set autoplay(v) { autoplay = v; },
 };
