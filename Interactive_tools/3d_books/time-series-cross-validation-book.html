@@ -148,6 +148,11 @@
     .dock .pager, .dock .acts { flex: none; }
     .dock .ctl { flex: 1 1 auto; }
   }
+  @media (min-width: 701px) { .dock .ctl .seg { flex-wrap: wrap; row-gap: 4px; } }
+  @media (min-width: 701px) and (max-width: 960px) {
+    .dock { flex-wrap: wrap; }
+    .dock .ctl { order: 3; flex-basis: 100%; }
+  }
   @media (min-width: 701px) and (max-width: 1180px) {
     .dock .acts .ib:has(svg) { width: 38px; padding: 0; }
     .dock .acts .ib:has(svg) .t { display: none; }
