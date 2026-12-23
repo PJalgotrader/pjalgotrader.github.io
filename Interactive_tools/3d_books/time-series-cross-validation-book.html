@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Time Series Cross-Validation, a 3D Book | Pedram Jahangiry</title>
+<meta name="description" content="An interactive 3D pop-up book on time series cross-validation: a model that memorizes Apple's price, why shuffled folds let it see the future, how walking forward in time gives an honest score, and how to use that score to prune a model back. Press Guide for labels.">
+<link rel="canonical" href="https://pedramjahangiry.com/Interactive_tools/3d_books/time-series-cross-validation-book.html">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Libre+Caslon+Text:wght@700&family=STIX+Two+Text:ital,wght@0,600;1,600;1,700&family=Source+Serif+4:ital,wght@0,600;0,700;1,600&display=swap">
+<style>
+  /* Layout: one full-bleed WebGL desk scene (a single night-desk look, by choice) above a docked control bar. */
+  :root {
+    color-scheme: dark;
+    --desk: #120c08;
+    --panel: rgba(28, 20, 15, 0.94);
+    --panel-edge: rgba(240, 226, 204, 0.16);
+    --text: #f3e9d8;
+    --muted: #bfae94;
+    --lamp: #e8a640;
+    --lamp-ink: #1d1209;
+    --field: rgba(240, 226, 204, 0.09);
+    --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    background: var(--desk);
+    color: var(--text);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  #stage { position: fixed; inset: 0 0 var(--hud-h, 120px) 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .vignette {
+    position: fixed; inset: 0 0 var(--hud-h, 120px) 0; pointer-events: none;
+    background: radial-gradient(120% 95% at 45% 40%, transparent 60%, rgba(6, 4, 2, 0.5) 100%);
+  }
+  .hud {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 11px calc(11px + env(safe-area-inset-bottom, 0px));
+    background: var(--panel);
+    border-top: 1px solid var(--panel-edge);
+  }
+  .hud-inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 9px 20px; }
+  .group { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .label .sym { text-transform: none; letter-spacing: 0; font-size: 14px; }
+  select, button {
+    font: 500 14px var(--font-ui); color: var(--text);
+    background: var(--field); border: 1px solid var(--panel-edge);
+    border-radius: 6px; padding: 7px 12px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover:not(:disabled) { background: rgba(240, 226, 204, 0.16); }
+  button.primary, button[aria-pressed="true"] { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
+  button.primary { min-width: 82px; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  :is(select, button, input):focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  input[type="range"] { width: 150px; accent-color: var(--lamp); }
+  output { font: 500 14px var(--font-mono); font-variant-numeric: tabular-nums; min-width: 3.4em; }
+  .buttons { display: flex; gap: 8px; }
+  .seg { display: flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .pager { display: flex; align-items: center; gap: 10px; padding-right: 20px; border-right: 1px solid var(--panel-edge); }
+  .pagelabel { font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); min-width: 9em; text-align: center; }
+  .spacer { flex: 1 1 0; }
+  .hint { flex: 1 1 320px; margin: 0; font-size: 12.5px; color: var(--muted); }
+  .site { flex: 0 1 auto; min-width: 0; font: 600 12.5px/1.5 var(--font-mono); letter-spacing: 0.02em; color: var(--lamp); text-decoration: none; }
+  .site span { white-space: nowrap; }
+  .site:hover { text-decoration: underline; }
+  .site:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  .book-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-width: 0; }
+  .walkthrough { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; box-sizing: border-box; padding: 7px 12px; border: 1px solid var(--panel-edge); border-radius: 6px; color: var(--text); background: var(--field); text-decoration: none; font: 500 13px/1.35 var(--font-ui); }
+  .walkthrough svg { width: 25px; height: 18px; flex: none; }
+  .walkthrough:hover { border-color: var(--lamp); background: rgba(240, 226, 204, 0.12); }
+  .walkthrough:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+  @media (max-width: 700px) { .book-links { width: 100%; } .walkthrough { min-height: 44px; } }
+  .rowbreak { flex-basis: 100%; height: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fallback { position: fixed; inset: 0 0 var(--hud-h, 120px) 0; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; }
+  /* Guide: red-pen labels over the figure, with arrows to what they explain */
+  .guide-layer { position: fixed; inset: 0 0 var(--hud-h, 120px) 0; pointer-events: none; --g-red: #c8174f; }
+  .guide-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .g-label {
+    position: absolute; left: 0; top: 0; box-sizing: border-box; width: 262px; padding: 9px 12px 10px;
+    background: #fbf8f1; color: #1b1511; border-radius: 7px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    font: 400 14px/1.42 var(--font-ui); will-change: transform;
+  }
+  .g-label.wide { width: auto; max-width: 660px; white-space: nowrap; }
+  .g-label b { display: block; font-weight: 600; font-size: 15px; color: var(--g-red); margin-bottom: 2px; }
+  .g-list {
+    position: absolute; top: 8px; left: 16px; right: 16px; margin: 0; padding: 9px 12px; list-style: none;
+    background: #fbf8f1; color: #1b1511; border-radius: 7px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    font: 400 12.5px/1.36 var(--font-ui);
+    max-height: 42%; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;   /* long lists scroll, so the figure keeps most of the screen */
+  }
+  .g-list li { display: flex; gap: 8px; }
+  .g-list li + li { margin-top: 5px; }
+  .g-list b { font-weight: 600; color: var(--g-red); }
+  .g-num, .g-badge {
+    flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--g-red); color: #fff;
+    font: 600 12px/20px var(--font-ui); text-align: center;
+  }
+  .g-badge { position: absolute; left: 0; top: 0; width: 24px; height: 24px; line-height: 24px; font-size: 13px; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, 0.4); }
+  .guide-layer.narrow .g-label, .guide-layer:not(.narrow) .g-list, .guide-layer:not(.narrow) .g-badge { display: none; }
+  .g-list::before { content: "Guide"; display: block; margin: -1px 0 10px; line-height: 26px; font: 600 12px/26px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--g-red); }
+  /* the Guide button floats beside the figure, so it is always in the same place relative to the picture */
+  .guide-fab {
+    position: fixed; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 7px;
+    min-height: 36px; padding: 6px 14px 6px 7px; border: 0; border-radius: 999px;
+    background: #fbf8f1; color: #1b1511; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    font: 600 14px var(--font-ui); will-change: transform;
+  }
+  .guide-fab .q { width: 23px; height: 23px; border-radius: 50%; background: #c8174f; color: #fff; font: 700 14px/23px var(--font-ui); text-align: center; }
+  .guide-fab:hover:not(:disabled) { background: #ffffff; }
+  .guide-fab[aria-pressed="true"], .guide-fab[aria-pressed="true"]:hover { background: #c8174f; color: #fff; }
+  .guide-fab[aria-pressed="true"] .q { background: #fff; color: #c8174f; }
+  .guide-fab:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+  @media (max-width: 700px) {
+    input[type="range"] { width: 112px; }
+    .hud-inner { gap: 9px 14px; }
+    .pager { border-right: 0; padding-right: 0; flex-basis: 100%; justify-content: space-between; }
+    .spacer { display: none; }
+  }
+
+  /* ---- book layout A: slim dock + More card ---- */
+  .hud.dock-hud { padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .dock { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+  .dock .pager { gap: 6px; padding-right: 18px; border-right: 1px solid var(--panel-edge); }
+  .dock .pagelabel { min-width: 0; padding: 0 4px; }
+  .dock .pagelabel .pp { color: var(--muted); }
+  .dock .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
+  .dock .ctl .group { flex-wrap: wrap; row-gap: 8px; }
+  .dock .ctl .pair { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 9px; }
+  .dock #moreBtn[aria-expanded="true"] { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
+  .dock .acts { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .dock .acts .buttons { gap: 6px; }
+  @media (min-width: 701px) {
+    .dock { flex-wrap: nowrap; }
+    .dock .pager, .dock .acts { flex: none; }
+    .dock .ctl { flex: 1 1 auto; }
+  }
+  @media (min-width: 701px) and (max-width: 1180px) {
+    .dock .acts .ib:has(svg) { width: 38px; padding: 0; }
+    .dock .acts .ib:has(svg) .t { display: none; }
+  }
+  .dock .ic, .dock .ib, .sheet .ib { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+  .dock .ic { width: 38px; height: 38px; padding: 0; }
+  .dock .ib, .sheet .ib { min-height: 38px; padding: 6px 11px; }
+  .dock svg, .sheet .ib svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .dock button.primary { min-width: 78px; min-height: 38px; }
+  .sheet { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(100% + 10px); width: min(430px, calc(100vw - 24px));
+    max-height: calc(100vh - var(--hud-h, 120px) - 40px); overflow-y: auto; box-sizing: border-box; display: grid; gap: 14px; padding: 16px;
+    background: #1c140f; border: 1px solid var(--panel-edge); border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.55); }
+  .sheet .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .sheet .row .label { margin-right: 2px; }
+  .sheet .hint { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text); }
+  .sheet .tools { display: grid; gap: 6px; }
+  .sheet .tools a { white-space: normal; }
+  .sheet .book-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
+  .sheet .walkthrough { justify-content: center; white-space: nowrap; }
+  .sheet .site { font: 500 12.5px/1.45 var(--font-ui); letter-spacing: 0; }
+  @media (max-width: 700px) {
+    .dock { gap: 8px 6px; }
+    .dock .pager { flex-basis: auto; border-right: 0; padding-right: 0; justify-content: flex-start; gap: 4px; }
+    .dock .pagelabel { font-size: 12px; padding: 0 2px; }
+    .dock .pagelabel .pp, .dock .acts .ib .t { display: none; }
+    .dock .ctl { order: 3; flex-basis: 100%; justify-content: center; gap: 8px 12px; }
+    .dock .ctl .label { font-size: 10.5px; }
+    .dock .ctl .group, .dock .ctl .pair { justify-content: center; gap: 6px 8px; }
+    .dock .ctl .seg { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+    .dock .ctl button, .dock .ctl select { font-size: 13px; padding: 6px 9px; }
+    .dock .ctl input[type="range"] { width: 120px; }
+    .dock .acts, .dock .acts .buttons { gap: 4px; }
+    .dock .ic, .dock .acts .ib:has(svg) { width: 34px; height: 34px; min-height: 34px; padding: 0; }
+    .dock .acts .ib:not(:has(svg)) { min-height: 34px; padding: 5px 9px; font-size: 13px; }
+    .dock .acts button.primary { min-width: 62px; min-height: 34px; padding: 5px 10px; }
+    .sheet { left: 12px; right: 12px; width: auto; }
+  }
+</style>
+<style>
+  .tools { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font: 500 13px var(--font-ui); }
+  .tools a { color: var(--lamp); text-decoration: none; white-space: nowrap; }
+  .tools a:hover { text-decoration: underline; }
+</style>
+
+<div id="stage" role="img" aria-label="An open textbook on a desk about time series cross-validation. On every spread the left page explains one idea and a figure rises from the right page: Apple's price on cards standing on steps, one card per model or per fold, with the days used for training in blue and the days held out in amber, orange sticks for the misses and arcs that show which day a model copied; and last, four ribbons that show four scores against how flexible the model is."></div>
+<div class="vignette"></div>
+<div id="guideLayer" class="guide-layer" hidden>
+  <svg id="guideSvg" aria-hidden="true"></svg>
+  <ol id="guideList" class="g-list" aria-label="Guide to the figure"></ol>
+</div>
+<button id="guideFab" class="guide-fab" aria-pressed="false" hidden title="Show labels that explain the figure"><span class="q" aria-hidden="true">?</span><span id="guideFabText">Guide</span></button>
+<p id="fallback" class="fallback" hidden>This page needs WebGL to draw the 3D book. Try a recent desktop browser.</p>
+
+<!-- book-layout: A -->
+<div class="hud dock-hud" id="hud">
+  <div class="dock">
+    <nav class="pager" aria-label="Book pages"><button id="prev" aria-label="Previous pages" class="ic" title="Previous pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="pageLabel" class="pagelabel">pp. 181–182 · 1 of 4</span><button id="next" aria-label="Next pages" class="ic" title="Next pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></nav>
+    <div class="ctl">
+      <div class="group" data-spreads="1 2">
+      <span class="label" id="modelLbl">Model</span>
+      <div class="seg" role="group" aria-labelledby="modelLbl"><button data-model="naive">Do nothing</button><button data-model="linear">Straight line</button><button data-model="knn">Memorizer</button></div>
+    </div>
+      <div class="group" data-spreads="0 1 2">
+      <label class="label" for="kS">Memorizer <span class="sym">K</span></label>
+      <input type="range" id="kS" min="0" max="11" step="1">
+      <output id="kOut" for="kS">1</output>
+    </div>
+      <div class="group" data-spreads="2"><span class="pair"><span class="label" id="winLbl">Window</span><div class="seg" role="group" aria-labelledby="winLbl"><button data-win="expanding">Expanding</button><button data-win="rolling">Rolling</button></div></span><span class="pair"><span class="label" id="gapLbl">Gap</span><div class="seg" role="group" aria-labelledby="gapLbl"><button data-gap="on">On</button><button data-gap="off">Off</button></div></span></div>
+      <div class="group" data-spreads="3">
+      <span class="label" id="seriesLbl">Series</span>
+      <div class="seg" role="group" aria-labelledby="seriesLbl"><button data-series="curve">Curve series</button><button data-series="apple">Apple price</button></div>
+    </div>
+      <div class="group" data-spreads="3">
+      <label class="label" for="flex">Flexibility</label>
+      <input type="range" id="flex" min="0" max="16" step="1">
+      <output id="flexOut" for="flex">2</output>
+    </div>
+    </div>
+    <div class="acts"><div class="buttons"><button id="play" class="primary">Play</button><button id="step" class="ib" title="Step" aria-label="Step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/></svg><span class="t">Step</span></button><button id="reset" class="ib" title="Reset" aria-label="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/></svg><span class="t">Reset</span></button><button id="nextDay" data-spreads="1 2" title="Show what the model copied for one more held-out day" class="ib">Next day</button><button id="drawer" data-spreads="0 3" aria-pressed="false" title="Open the drawer: the real future, 2023" class="ib">Open the drawer</button></div><button id="moreBtn" class="ib" aria-expanded="false" aria-pressed="false" aria-controls="sheet" title="View, light, notes and links"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/></svg><span class="t">More</span></button></div>
+  </div>
+  <div class="sheet" id="sheet" hidden>
+    <div class="row"><span class="label">View</span><div class="seg" role="group" aria-label="Camera view">
+      <button id="viewBook" data-view="book" aria-pressed="true">Book</button>
+      <button id="viewText" data-view="text" aria-pressed="false">Text</button>
+      <button id="viewFigure" data-view="figure" aria-pressed="false">Figure</button>
+    </div><button id="light" aria-pressed="true" title="Switch the reading light on or off" class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg><span class="t">Light</span></button></div>
+    <p class="hint" id="hint"></p>
+    <div class="tools" data-spreads="2 3">
+      <span class="label">More</span>
+      <a href="https://pedramjahangiry.com/Interactive_tools/m5_ml/ts-cross-validation-visualization.html" target="_blank" rel="noopener">The time series cross-validation tool: gap, purged k-fold, CPCV &rarr;</a>
+      <a href="https://pedramjahangiry.com/Interactive_tools/3d_books/nonlinearity-book.html" target="_blank" rel="noopener">The nonlinearity book &rarr;</a>
+    </div>
+    <div class="book-links">
+      <a class="walkthrough" id="walkthrough" href="https://www.youtube.com/watch?v=TZybRXaQ2K0" target="_blank" rel="noopener" aria-label="Watch the time series cross-validation walkthrough on YouTube (opens in a new tab)">
+        <svg viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#ff0033"/><path d="M11 5.5 19 10 11 14.5Z" fill="#fff"/></svg>
+        <span>Watch the walkthrough</span>
+      </a>
+    </div>
+    <a class="site" href="https://pedramjahangiry.com/newsletter.html" target="_blank" rel="noopener">More tools every week: get the newsletter &rarr;</a>
+  </div>
+</div>
+
+<p id="live" class="sr-only" aria-live="polite"></p>
+
+<script>
+(() => {
+  const more = document.getElementById('moreBtn'), sheet = document.getElementById('sheet');
+  const set = o => { sheet.hidden = !o; more.setAttribute('aria-expanded', String(o)); more.setAttribute('aria-pressed', String(o)); };
+  more.addEventListener('click', e => { e.stopPropagation(); set(sheet.hidden); });
+  document.addEventListener('click', e => { if (!sheet.hidden && !sheet.contains(e.target)) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+})();
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+
+/* ================= constants =================
+   Colours, one per idea (pages, figure and the video's labels), the website tool's where they meet: days used for training
+   blue, days held out (validation) amber, the gap green, the future and the drawer purple, misses (sticks) orange.
+   Look-up arcs ink; an arc that lands on a later day red. Ribbons in §9.4: fitted rows blue, shuffled red, walk-forward
+   green, the future purple; do nothing and the straight line grey, dashed. Dots and beads ink, apart from every line. */
+const W = 1.1, H = 1.45, BASE = 0.03, LIFT = 0.004, HB = 0.5;   // HB: the height of the figure box above the page
+const CW = 1024, CH = 1350, SPLIT = 800;                       // page in logical px; the left page is static above SPLIT, live below
+const SCALE = Math.min(innerWidth, innerHeight) < 600 ? 1.5 : 2; // backing-store scale of the page canvases
+const MX0 = 112, MY0 = 150, MS = 800, DOM = 0.5;                // the floor of the figure on the right page; floor coordinates u, v in [0, 1]
+const X0 = 96, XR = 928, TW = XR - X0;                          // text column on left pages
+const FLIP_MS = 950, PAGE0 = 181;
+const INK = '#000000', INK_SOFT = '#1a2130', PAPER = '#ffffff';
+const AMBER = '#a85300', RED = '#a01a10', GREEN = '#0f6b3a', BLUE = '#1f44a8', HAND = '#1f44a8', GOLD = '#9a7212', PURPLE = '#5a2f9e', TEAL = '#0b6b70', SLATE = '#4a5a78', GREY = '#6b7280';
+const ORANGE = '#c2660a';
+const ROLE = {   // the tool's colours: line (dark) and fill (light) for each role a day can have on a card
+  train: ['#1d4ed8', 'rgba(59,130,246,0.30)'], val: ['#b45309', 'rgba(245,158,11,0.55)'], gap: ['#15803d', 'rgba(22,163,74,0.42)'],
+  none: ['#4b5563', 'rgba(107,114,128,0.10)'], future: ['#5a2f9e', 'rgba(122,79,196,0.22)'],
+};
+const HEX = { blue: 0x2f5fd0, green: 0x1c8a4c, purple: 0x7a4fc4, gold: 0xc9973a, red: 0xc0281c, teal: 0x14868c, orange: 0xc2660a, ink: 0x0b0d12, grey: 0x6b7280, amber: 0xd97706 };
+const FONT = {
+  head: '"Libre Caslon Text", Georgia, serif',
+  body: '"Source Serif 4", Georgia, serif',
+  math: '"STIX Two Text", "Cambria Math", "Times New Roman", serif',
+  mono: '"IBM Plex Mono", ui-monospace, monospace',
+  hand: 'Caveat, "Segoe Print", cursive',
+};
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const pageLift = d => 0.02 * (1 - Math.exp(-d / 0.08)) - 0.006 * (d / W);
+const pageY = d => BASE + pageLift(d);
+const toCanvas = (x, y) => [MX0 + ((x + DOM) / (2 * DOM)) * MS, MY0 + ((DOM - y) / (2 * DOM)) * MS];
+const neg = s => s.replace('-', '−');
+const d1 = v => neg(v.toFixed(1)), f2 = v => neg((Math.abs(v) < 0.005 ? 0 : v).toFixed(2));
+const pc = v => d1(v) + '%';
+
+/* ================= the model =================
+   Every score printed in this book is computed here, from the data below (made by work/make_data.py; work/numbers_check.py
+   recomputes every number with scikit-learn, on the same folds).
+   Apple: adjusted close, 2018-01-02 to 2023-12-29 (1,509 trading days). A row = the last 20 closes (Tx = 20) and the answer,
+     the close 20 trading days later (one output, 20 steps ahead). Training rows: every answer before 2023 (1,220 rows);
+     the real future: rows that start in 2023 (230 rows). Error: the average percentage miss (MAPE).
+     Models: do nothing (today's close); a straight line (least squares on the 20 closes, with an intercept); the memorizer,
+     K nearest neighbours (the 20 closes standardized on the rows it trains on; the forecast is the average answer of the K
+     most similar windows; K = 1 copies one).
+     Shuffled 5-fold: the folds are scikit-learn's (KFold, shuffle, random_state 0), stored in the data.
+     Walk forward: 5 folds of 126 rows (half a year each), the last 630 training rows; train on every row before the
+     cutoff (expanding) or the last 504 (rolling); the gap drops the h − 1 = 19 rows whose answers come after the cutoff.
+   Curve series (from the nonlinearity book, with more noise): x_t = 4 x_{t−1}(1 − x_{t−1}) + noise 0.05, 700 points, the
+     last 100 the future. Rows: (x_{t−1}, x_t) → x_{t+1}. Models: a regression tree on the two lags, grown best first to a
+     number of leaves (as scikit-learn grows it with max_leaf_nodes); the straight line. Error: average miss × 100.
+     Walk forward: 5 folds of 60 rows, h = 1, so no gap; rolling 240. */
+const DATA = {"apple":[40.7229,40.7158,40.9049,41.3706,41.2169,41.2122,41.2028,41.4368,41.8647,41.6519,42.3399,42.3777,42.1886,41.8434,41.8529,41.1862,40.451,40.5456,39.7063,39.4723,39.581,39.6638,37.9428,36.9948,38.5409,37.7158,36.678,37.1266,38.6221,39.009,39.7282,41.0622,40.9293,40.7916,40.6064,40.9459,41.658,42.4816,42.344,42.2799,41.5393,41.8265,41.9713,41.9357,41.5464,41.9998,42.7214,43.1344,42.719,42.3558,42.4057,42.2561,41.6105,41.5963,40.6539,40.0795,39.1514,41.01,39.9584,39.5169,39.8255,39.5644,39.9703,40.7346,41.0171,39.9679,40.3643,41.1239,40.9316,41.3352,41.4752,41.7339,42.3084,42.2134,41.0171,39.3365,39.2226,38.6767,38.8452,38.9805,38.5295,39.2273,40.1388,41.912,41.9879,43.6353,43.9509,44.1622,44.4731,45.1093,44.9377,44.8329,44.4254,44.84,44.5565,44.3945,44.709,44.597,44.8829,44.8329,44.9354,44.7733,44.678,44.5279,45.3309,45.7098,46.0624,46.2221,46.0982,45.6788,45.5668,45.817,45.4405,45.4643,44.9973,44.9735,44.2467,44.4397,44.1919,44.0632,43.408,43.9465,43.8821,44.2014,44.1085,44.6018,43.825,44.1776,44.79,45.4119,45.3571,44.7686,45.5191,45.5906,45.4906,45.6192,45.369,45.7217,45.6168,45.6573,45.9886,46.4222,46.2769,45.5072,45.2523,45.3428,48.014,49.4175,49.5604,49.8178,49.3507,49.3841,49.7725,49.6242,49.9447,50.1551,50.2723,51.0087,52.0274,51.5204,51.42,51.4224,51.5276,51.6878,52.1135,52.5343,53.3186,53.8088,54.4305,54.6051,54.2488,53.3473,52.9169,52.2067,53.5267,52.8619,54.1388,53.5243,52.0991,52.1852,52.2163,52.6132,52.0465,52.795,53.1297,52.7065,53.7897,53.9786,54.342,54.8251,55.4922,54.5166,53.6319,53.5075,54.2488,51.7357,51.2789,53.1106,51.9748,53.1201,52.8906,51.6544,52.4411,52.7615,53.2589,51.432,52.5582,51.7213,50.7505,51.0039,52.3335,53.1369,49.6123,48.2039,48.7252,50.2029,50.0277,49.0631,46.5916,46.1261,44.8232,45.9293,46.4381,44.5976,42.4668,42.4188,41.3414,41.9005,41.8094,43.417,43.0835,42.8508,44.3481,42.3972,41.9245,40.4296,40.696,40.4632,40.576,41.0199,39.7074,39.3378,39.849,38.606,37.6318,36.1681,35.2323,37.7134,37.4686,37.4878,37.8501,37.8933,34.1189,35.5754,35.4962,36.1729,36.7872,36.9047,36.5424,35.9929,36.7296,37.1783,37.399,37.6294,36.7848,36.9335,36.6408,37.8549,37.5046,37.1159,39.6522,39.9377,39.9569,41.0919,41.795,41.8094,41.0175,41.0657,40.8296,41.1814,41.0103,41.1597,41.0681,41.191,41.4561,41.2223,41.6826,41.9863,42.0104,42.1405,41.726,42.1646,42.3767,42.2995,42.0561,41.5694,41.6682,43.1117,43.596,43.7888,44.2756,44.8515,45.3094,44.9503,45.3431,47.0131,46.0396,45.4829,45.013,45.4178,45.4781,45.7745,46.0854,46.7553,47.0758,47.1577,47.4734,48.2205,48.0759,48.3458,47.9433,47.924,48.0108,48.0156,48.9506,49.1266,49.288,49.9989,49.9218,49.4688,49.2326,49.3073,48.3578,50.7315,50.4014,51.0279,50.2399,48.8856,48.8952,48.3699,47.6998,44.9275,45.6387,46.1854,45.9822,45.721,44.2913,45.1404,44.2163,43.4615,43.2946,43.1156,42.91,43.1325,42.3512,41.923,43.4567,44.1582,44.8065,45.9992,46.587,47.1265,46.9765,46.9668,46.6257,46.9039,48.007,47.8667,48.2513,48.0868,48.0385,47.3103,48.3336,48.3191,47.8788,48.7569,49.0424,49.4488,49.4052,48.3868,48.6819,49.1633,48.8053,49.1803,49.6423,49.4706,49.1924,49.7512,49.0085,50.1286,50.5204,50.4793,50.0802,50.2544,50.7237,50.5059,51.5365,50.4213,49.3545,46.7708,47.6562,48.1497,49.2117,48.8062,48.6824,50.744,49.2336,48.9883,50.1442,51.0791,51.0815,51.6352,51.5914,49.2069,50.1418,49.576,49.9086,50.7537,50.6881,49.9499,50.7974,51.7906,51.7857,52.0067,52.621,54.2941,54.1727,53.1188,53.3981,53.5924,54.095,53.6555,52.8712,53.1116,52.859,53.6725,53.3957,53.1358,54.3864,54.537,53.1698,53.6215,55.1246,55.1367,54.4908,55.1295,55.8725,57.3586,57.2761,57.1425,56.9118,57.1328,57.4072,58.4028,58.2692,59.0511,59.1483,59.8768,60.4766,59.0779,59.0706,60.4061,62.1205,62.5285,62.4386,62.4653,63.1863,63.3592,63.8609,63.8025,64.4138,63.9681,64.728,65.0543,64.8571,64.102,63.8146,63.7586,64.8765,64.3699,65.2346,65.0909,64.3383,63.1911,63.7489,64.6841,65.9336,65.0105,65.3904,65.9482,66.1163,67.015,68.1621,68.2961,68.1329,68.2011,68.0599,69.1705,69.2362,70.6099,70.5831,71.002,71.5208,73.1526,72.4415,73.0187,72.6753,73.8444,75.4128,75.5834,77.1981,76.1557,75.8294,76.7792,77.6292,77.1032,77.3784,77.751,77.5269,75.2472,77.3759,78.9956,78.8811,75.3836,75.1766,77.6585,78.2917,79.2075,78.1309,78.5019,78.0283,79.8813,79.3125,79.332,77.8794,79.0073,78.1968,76.4268,72.7965,70.3307,71.4464,66.7761,66.737,72.9503,70.6334,73.9098,71.5123,70.5626,64.9817,69.6618,67.2424,60.6019,67.8625,59.1322,61.7322,60.221,59.7596,55.9658,54.7768,60.2723,59.9403,63.0945,60.4823,62.2083,62.0814,58.8148,59.7962,58.9369,64.0784,63.3362,64.9573,65.426,66.7102,70.0793,69.4396,69.9914,69.0417,67.6086,65.5188,67.406,67.1447,69.0832,69.132,68.0114,70.2453,71.7272,70.5724,71.5709,72.6451,73.3946,74.1539,75.9189,77.1135,76.2322,75.3118,75.7744,75.3265,77.1012,76.6557,78.1465,77.5639,78.0633,77.5345,77.8724,77.9066,77.8307,78.7879,79.1526,79.5884,78.903,81.1502,81.63,84.2077,86.3741,82.2273,82.9372,83.9629,86.1881,86.0682,86.1024,85.6104,87.8503,89.7254,88.1416,89.3117,86.5675,88.5626,89.3019,89.133,89.133,91.5173,91.2334,93.3582,93.7597,93.9237,93.4904,95.0375,95.6911,94.5136,94.3227,96.3105,94.9812,95.248,90.9127,90.6875,92.8368,91.3117,93.062,94.188,104.0485,106.6703,107.3826,107.7719,111.5319,108.9962,110.5804,107.2917,110.8575,112.8194,112.7189,112.4246,113.3614,113.5036,116.0222,122.0011,123.4603,122.4475,124.1126,122.629,122.4303,126.5822,131.6243,128.8972,118.5776,118.6561,110.6711,115.0854,111.3284,109.8668,113.1628,113.3393,109.9943,108.2384,104.805,107.9833,109.6804,105.0797,106.1588,110.1414,112.7704,111.9169,113.6042,114.5655,110.8673,114.2811,111.0047,112.8881,112.7802,114.7421,122.0306,118.7934,118.8817,118.4109,116.753,113.771,115.2718,114.644,113.5453,112.8488,112.8587,114.3791,109.082,113.1235,106.7866,106.6983,108.3365,112.7606,116.7628,116.6302,114.3013,113.9574,117.4163,117.1412,117.1903,118.2123,117.318,115.9817,116.5811,115.3036,111.8742,113.1713,114.0164,114.5666,116.984,120.5903,120.944,120.8064,120.1284,121.6024,122.2215,119.6666,121.1012,120.2856,119.6666,125.6607,125.5919,126.4665,124.4619,126.0046,129.5913,128.6873,129.6797,134.3178,132.5294,131.3994,130.3872,127.1642,128.7364,124.4029,128.6479,129.7583,126.7416,126.5648,128.6185,126.6728,124.9335,125.6116,129.7387,134.4947,136.6565,140.4397,140.6755,139.5946,134.7109,129.6699,131.8121,132.6473,131.6155,135.0057,134.5874,134.735,133.8493,133.2392,132.9833,133.2195,131.0741,128.7615,127.6494,127.8069,123.9984,123.8606,123.3587,119.0679,119.3337,125.7599,123.1323,120.1209,118.2216,119.4911,114.5115,119.1663,118.074,120.0225,119.1073,122.0203,123.5752,122.7781,118.6152,118.0838,121.4298,120.5933,118.1822,118.6743,119.2844,119.4616,117.9953,120.2095,121.046,123.8999,124.205,125.8682,128.2891,130.8871,129.1551,132.2944,129.9326,132.3633,132.0287,132.6979,130.9954,131.3792,129.844,132.1862,132.5798,132.2551,131.4579,131.3595,129.3716,130.4344,125.819,126.065,127.6789,128.3591,125.0469,124.1203,121.0249,123.1936,125.6384,124.4751,123.0753,122.9176,125.5003,123.6471,125.2933,125.0962,125.0469,123.4992,122.8387,122.5134,123.2823,121.7839,124.1005,124.1104,124.9385,125.3229,124.3174,125.5398,128.6253,127.7972,128.3,129.9167,128.6056,130.4194,132.0756,131.7995,131.5137,131.2179,132.8642,134.3922,135.0132,135.3188,137.9705,140.0013,142.515,141.2039,143.0473,142.446,143.5698,147.0299,146.3694,144.3091,140.4252,144.0725,143.3332,144.7133,146.4483,146.8722,144.6838,142.9192,143.5698,143.7867,143.4515,145.2653,144.8612,144.9696,144.2785,144.2292,143.7454,144.0021,146.9935,147.2008,149.1951,148.2769,144.4958,144.8314,146.3024,147.8031,147.7142,146.4703,145.6607,146.7072,151.1696,149.8961,150.5674,151.6929,152.3346,154.6941,153.1343,152.1075,147.0725,147.6451,146.2333,147.1317,146.8948,144.1996,141.1193,141.603,143.9922,144.9598,145.0486,143.5183,140.1024,141.0107,139.6976,140.833,137.3677,139.3126,140.1913,141.4648,141.0798,140.991,139.7075,139.1152,141.9288,142.9951,144.6833,146.8652,147.3588,147.576,146.796,146.7467,147.418,146.954,150.6266,147.8919,147.0626,148.1091,149.5604,149.0372,149.5711,148.7405,149.1063,146.249,146.1996,148.2956,148.3055,149.2942,151.7561,156.0866,158.7363,159.201,159.5866,160.1106,155.0385,158.4298,163.4327,162.9087,161.91,160.0118,163.4524,169.2462,173.1022,172.588,177.4228,173.7547,172.3606,177.2745,170.314,169.2067,167.8324,171.0358,173.6559,174.2886,178.2929,177.2646,177.3536,176.1869,175.564,179.9539,177.67,172.944,170.057,170.2251,170.2449,173.1022,173.5471,170.2449,171.1149,167.8818,164.3522,162.6516,160.5753,159.7943,157.975,157.886,157.4213,168.4058,172.8056,172.6375,173.8536,170.9468,170.6597,169.937,173.0752,174.5107,170.3924,166.9474,167.185,171.0557,170.8181,167.185,165.6208,162.6707,158.4634,161.1066,163.1954,163.4627,161.562,164.8882,164.5616,161.5323,157.7011,155.8598,161.3145,156.929,153.177,149.1082,153.5334,157.9882,159.0079,162.3342,163.7201,167.1256,168.5016,172.3229,172.9663,173.8375,177.1638,175.9857,172.8575,172.5604,176.649,173.3029,170.1053,170.4122,168.3828,164.0864,165.9772,168.6897,163.631,163.4132,165.7198,165.5515,164.7497,160.1661,161.2452,155.2262,154.9985,161.9975,156.0677,156.3746,157.8793,164.3537,155.1965,155.9301,150.7549,153.1839,145.2427,141.3365,145.8474,144.2909,147.9592,139.6114,136.1712,136.4091,141.8817,139.1553,139.314,142.546,148.3557,147.5626,147.4337,149.9123,144.1323,144.8858,147.4337,146.6901,141.4158,135.9531,130.7481,131.6206,134.2677,128.9438,130.4309,134.7039,134.1884,137.0833,140.4442,140.4442,136.2604,138.035,135.5466,137.7376,140.3451,141.6934,145.094,145.778,143.6266,144.6081,144.2413,147.1957,148.8812,145.8078,149.704,151.7265,154.0167,152.7675,151.6373,150.2989,155.4443,155.9996,161.1152,160.1239,158.6367,164.7042,164.3869,164.1586,163.682,163.7317,168.0206,167.276,170.86,171.9421,171.7832,173.2923,172.8952,170.2841,166.3626,166.0251,166.3229,168.8049,162.441,160.2172,157.765,156.0872,156.8218,154.6873,153.4165,154.8363,153.3471,156.2361,162.2524,152.7315,154.1909,151.2721,149.6142,153.3669,155.7695,152.6124,151.6395,149.3461,149.6836,150.6665,148.7603,141.4534,137.2042,141.4236,145.0473,145.3451,144.3821,139.0806,139.4082,137.9786,137.3432,141.9597,137.3829,141.3839,142.7142,142.8234,142.3568,146.2089,148.3731,151.2423,148.2739,143.7567,154.6179,152.2351,149.5645,143.985,137.8793,137.6108,138.1478,138.7246,134.1203,146.0536,148.8679,147.4558,149.206,147.9629,149.8822,150.4491,147.1873,149.3452,150.2303,147.2867,143.4184,140.3853,147.2072,147.4856,146.9884,145.815,142.1156,140.1566,141.8571,141.3698,143.6869,144.6614,142.414,135.7413,133.7623,131.6342,131.5646,134.6971,131.495,131.1271,129.3072,125.3394,128.8896,129.2078,124.3748,125.6576,124.3251,128.8995,129.4266,130.0033,132.748,132.6685,134.0109,135.1844,134.4585,134.5181,137.1037,140.3257,141.7378,141.0715,143.1598,145.1188,142.2051,143.488,144.6216,149.9817,153.6412,150.8866,153.7904,151.0756,150.0314,150.3999,153.2284,152.5811,154.7024,153.089,151.9337,147.8801,148.3084,148.7964,146.1173,147.3224,146.8144,144.7229,145.3205,150.4198,153.2085,150.9875,152.2524,149.9816,147.9,149.8621,151.9735,152.3719,155.2204,154.3738,156.7641,158.6365,157.1924,158.2879,159.6026,157.6405,157.0131,160.1205,161.7041,164.2338,165.4987,164.9608,163.0984,163.9948,161.3754,160.1504,159.4532,164.8911,164.5425,164.5625,165.7975,166.9528,165.9767,164.3533,164.6621,163.1084,163.0984,167.7296,168.9945,168.9048,167.8591,166.7735,165.1202,172.8688,172.799,171.076,172.8588,173.048,172.1105,171.6119,171.6119,172.2302,174.5839,174.6936,173.7362,171.1032,171.3825,172.5294,174.9629,176.8279,176.7781,179.6105,180.4682,179.1019,178.7328,177.3466,180.0892,180.4782,183.3006,182.8219,183.4602,185.5147,184.4276,184.5174,183.4702,186.5021,186.183,184.7767,187.5593,188.7461,189.0852,193.4536,191.9476,190.8206,191.2993,190.1723,188.1078,187.5793,189.2647,190.0327,190.1823,193.4735,193.2142,194.5806,192.6158,191.429,192.2368,193.1045,193.9821,192.7056,195.3086,195.927,195.0892,192.0672,190.661,181.5055,178.3738,179.3213,177.7156,177.4962,177.5561,179.2239,177.2165,176.3377,173.7711,174.2604,175.6086,176.9968,180.8817,176.1479,178.375,179.9529,183.8777,187.4031,187.6228,189.2107,189.4504,182.6693,177.3264,177.9456,179.124,176.068,173.9808,175.5088,174.7797,177.7358,178.8344,175.2591,173.7012,174.56,175.8483,171.7337,170.2057,170.4654,170.9847,173.5214,172.1732,173.4315,174.6799,177.2565,178.7545,178.1553,179.5634,180.4722,178.6147,178.4849,176.9169,175.6086,175.2292,172.6525,172.7724,173.2118,170.8749,166.6704,167.9987,170.0659,170.5453,173.7411,177.3364,176.4176,178.9942,181.5808,182.6494,182.17,186.4,184.8,187.44,188.01,189.71,189.69,191.45,190.64,191.31,189.97,189.79,190.4,189.37,189.95,191.24,189.43,193.42,192.32,194.27,195.71,193.18,194.71,197.96,198.11,197.57,195.89,196.94,194.83,194.68,193.6,193.05,193.15,193.58,192.53],"dates":["2018-01-02","2018-01-03","2018-01-04","2018-01-05","2018-01-08","2018-01-09","2018-01-10","2018-01-11","2018-01-12","2018-01-16","2018-01-17","2018-01-18","2018-01-19","2018-01-22","2018-01-23","2018-01-24","2018-01-25","2018-01-26","2018-01-29","2018-01-30","2018-01-31","2018-02-01","2018-02-02","2018-02-05","2018-02-06","2018-02-07","2018-02-08","2018-02-09","2018-02-12","2018-02-13","2018-02-14","2018-02-15","2018-02-16","2018-02-20","2018-02-21","2018-02-22","2018-02-23","2018-02-26","2018-02-27","2018-02-28","2018-03-01","2018-03-02","2018-03-05","2018-03-06","2018-03-07","2018-03-08","2018-03-09","2018-03-12","2018-03-13","2018-03-14","2018-03-15","2018-03-16","2018-03-19","2018-03-20","2018-03-21","2018-03-22","2018-03-23","2018-03-26","2018-03-27","2018-03-28","2018-03-29","2018-04-02","2018-04-03","2018-04-04","2018-04-05","2018-04-06","2018-04-09","2018-04-10","2018-04-11","2018-04-12","2018-04-13","2018-04-16","2018-04-17","2018-04-18","2018-04-19","2018-04-20","2018-04-23","2018-04-24","2018-04-25","2018-04-26","2018-04-27","2018-04-30","2018-05-01","2018-05-02","2018-05-03","2018-05-04","2018-05-07","2018-05-08","2018-05-09","2018-05-10","2018-05-11","2018-05-14","2018-05-15","2018-05-16","2018-05-17","2018-05-18","2018-05-21","2018-05-22","2018-05-23","2018-05-24","2018-05-25","2018-05-29","2018-05-30","2018-05-31","2018-06-01","2018-06-04","2018-06-05","2018-06-06","2018-06-07","2018-06-08","2018-06-11","2018-06-12","2018-06-13","2018-06-14","2018-06-15","2018-06-18","2018-06-19","2018-06-20","2018-06-21","2018-06-22","2018-06-25","2018-06-26","2018-06-27","2018-06-28","2018-06-29","2018-07-02","2018-07-03","2018-07-05","2018-07-06","2018-07-09","2018-07-10","2018-07-11","2018-07-12","2018-07-13","2018-07-16","2018-07-17","2018-07-18","2018-07-19","2018-07-20","2018-07-23","2018-07-24","2018-07-25","2018-07-26","2018-07-27","2018-07-30","2018-07-31","2018-08-01","2018-08-02","2018-08-03","2018-08-06","2018-08-07","2018-08-08","2018-08-09","2018-08-10","2018-08-13","2018-08-14","2018-08-15","2018-08-16","2018-08-17","2018-08-20","2018-08-21","2018-08-22","2018-08-23","2018-08-24","2018-08-27","2018-08-28","2018-08-29","2018-08-30","2018-08-31","2018-09-04","2018-09-05","2018-09-06","2018-09-07","2018-09-10","2018-09-11","2018-09-12","2018-09-13","2018-09-14","2018-09-17","2018-09-18","2018-09-19","2018-09-20","2018-09-21","2018-09-24","2018-09-25","2018-09-26","2018-09-27","2018-09-28","2018-10-01","2018-10-02","2018-10-03","2018-10-04","2018-10-05","2018-10-08","2018-10-09","2018-10-10","2018-10-11","2018-10-12","2018-10-15","2018-10-16","2018-10-17","2018-10-18","2018-10-19","2018-10-22","2018-10-23","2018-10-24","2018-10-25","2018-10-26","2018-10-29","2018-10-30","2018-10-31","2018-11-01","2018-11-02","2018-11-05","2018-11-06","2018-11-07","2018-11-08","2018-11-09","2018-11-12","2018-11-13","2018-11-14","2018-11-15","2018-11-16","2018-11-19","2018-11-20","2018-11-21","2018-11-23","2018-11-26","2018-11-27","2018-11-28","2018-11-29","2018-11-30","2018-12-03","2018-12-04","2018-12-06","2018-12-07","2018-12-10","2018-12-11","2018-12-12","2018-12-13","2018-12-14","2018-12-17","2018-12-18","2018-12-19","2018-12-20","2018-12-21","2018-12-24","2018-12-26","2018-12-27","2018-12-28","2018-12-31","2019-01-02","2019-01-03","2019-01-04","2019-01-07","2019-01-08","2019-01-09","2019-01-10","2019-01-11","2019-01-14","2019-01-15","2019-01-16","2019-01-17","2019-01-18","2019-01-22","2019-01-23","2019-01-24","2019-01-25","2019-01-28","2019-01-29","2019-01-30","2019-01-31","2019-02-01","2019-02-04","2019-02-05","2019-02-06","2019-02-07","2019-02-08","2019-02-11","2019-02-12","2019-02-13","2019-02-14","2019-02-15","2019-02-19","2019-02-20","2019-02-21","2019-02-22","2019-02-25","2019-02-26","2019-02-27","2019-02-28","2019-03-01","2019-03-04","2019-03-05","2019-03-06","2019-03-07","2019-03-08","2019-03-11","2019-03-12","2019-03-13","2019-03-14","2019-03-15","2019-03-18","2019-03-19","2019-03-20","2019-03-21","2019-03-22","2019-03-25","2019-03-26","2019-03-27","2019-03-28","2019-03-29","2019-04-01","2019-04-02","2019-04-03","2019-04-04","2019-04-05","2019-04-08","2019-04-09","2019-04-10","2019-04-11","2019-04-12","2019-04-15","2019-04-16","2019-04-17","2019-04-18","2019-04-22","2019-04-23","2019-04-24","2019-04-25","2019-04-26","2019-04-29","2019-04-30","2019-05-01","2019-05-02","2019-05-03","2019-05-06","2019-05-07","2019-05-08","2019-05-09","2019-05-10","2019-05-13","2019-05-14","2019-05-15","2019-05-16","2019-05-17","2019-05-20","2019-05-21","2019-05-22","2019-05-23","2019-05-24","2019-05-28","2019-05-29","2019-05-30","2019-05-31","2019-06-03","2019-06-04","2019-06-05","2019-06-06","2019-06-07","2019-06-10","2019-06-11","2019-06-12","2019-06-13","2019-06-14","2019-06-17","2019-06-18","2019-06-19","2019-06-20","2019-06-21","2019-06-24","2019-06-25","2019-06-26","2019-06-27","2019-06-28","2019-07-01","2019-07-02","2019-07-03","2019-07-05","2019-07-08","2019-07-09","2019-07-10","2019-07-11","2019-07-12","2019-07-15","2019-07-16","2019-07-17","2019-07-18","2019-07-19","2019-07-22","2019-07-23","2019-07-24","2019-07-25","2019-07-26","2019-07-29","2019-07-30","2019-07-31","2019-08-01","2019-08-02","2019-08-05","2019-08-06","2019-08-07","2019-08-08","2019-08-09","2019-08-12","2019-08-13","2019-08-14","2019-08-15","2019-08-16","2019-08-19","2019-08-20","2019-08-21","2019-08-22","2019-08-23","2019-08-26","2019-08-27","2019-08-28","2019-08-29","2019-08-30","2019-09-03","2019-09-04","2019-09-05","2019-09-06","2019-09-09","2019-09-10","2019-09-11","2019-09-12","2019-09-13","2019-09-16","2019-09-17","2019-09-18","2019-09-19","2019-09-20","2019-09-23","2019-09-24","2019-09-25","2019-09-26","2019-09-27","2019-09-30","2019-10-01","2019-10-02","2019-10-03","2019-10-04","2019-10-07","2019-10-08","2019-10-09","2019-10-10","2019-10-11","2019-10-14","2019-10-15","2019-10-16","2019-10-17","2019-10-18","2019-10-21","2019-10-22","2019-10-23","2019-10-24","2019-10-25","2019-10-28","2019-10-29","2019-10-30","2019-10-31","2019-11-01","2019-11-04","2019-11-05","2019-11-06","2019-11-07","2019-11-08","2019-11-11","2019-11-12","2019-11-13","2019-11-14","2019-11-15","2019-11-18","2019-11-19","2019-11-20","2019-11-21","2019-11-22","2019-11-25","2019-11-26","2019-11-27","2019-11-29","2019-12-02","2019-12-03","2019-12-04","2019-12-05","2019-12-06","2019-12-09","2019-12-10","2019-12-11","2019-12-12","2019-12-13","2019-12-16","2019-12-17","2019-12-18","2019-12-19","2019-12-20","2019-12-23","2019-12-24","2019-12-26","2019-12-27","2019-12-30","2019-12-31","2020-01-02","2020-01-03","2020-01-06","2020-01-07","2020-01-08","2020-01-09","2020-01-10","2020-01-13","2020-01-14","2020-01-15","2020-01-16","2020-01-17","2020-01-21","2020-01-22","2020-01-23","2020-01-24","2020-01-27","2020-01-28","2020-01-29","2020-01-30","2020-01-31","2020-02-03","2020-02-04","2020-02-05","2020-02-06","2020-02-07","2020-02-10","2020-02-11","2020-02-12","2020-02-13","2020-02-14","2020-02-18","2020-02-19","2020-02-20","2020-02-21","2020-02-24","2020-02-25","2020-02-26","2020-02-27","2020-02-28","2020-03-02","2020-03-03","2020-03-04","2020-03-05","2020-03-06","2020-03-09","2020-03-10","2020-03-11","2020-03-12","2020-03-13","2020-03-16","2020-03-17","2020-03-18","2020-03-19","2020-03-20","2020-03-23","2020-03-24","2020-03-25","2020-03-26","2020-03-27","2020-03-30","2020-03-31","2020-04-01","2020-04-02","2020-04-03","2020-04-06","2020-04-07","2020-04-08","2020-04-09","2020-04-13","2020-04-14","2020-04-15","2020-04-16","2020-04-17","2020-04-20","2020-04-21","2020-04-22","2020-04-23","2020-04-24","2020-04-27","2020-04-28","2020-04-29","2020-04-30","2020-05-01","2020-05-04","2020-05-05","2020-05-06","2020-05-07","2020-05-08","2020-05-11","2020-05-12","2020-05-13","2020-05-14","2020-05-15","2020-05-18","2020-05-19","2020-05-20","2020-05-21","2020-05-22","2020-05-26","2020-05-27","2020-05-28","2020-05-29","2020-06-01","2020-06-02","2020-06-03","2020-06-04","2020-06-05","2020-06-08","2020-06-09","2020-06-10","2020-06-11","2020-06-12","2020-06-15","2020-06-16","2020-06-17","2020-06-18","2020-06-19","2020-06-22","2020-06-23","2020-06-24","2020-06-25","2020-06-26","2020-06-29","2020-06-30","2020-07-01","2020-07-02","2020-07-06","2020-07-07","2020-07-08","2020-07-09","2020-07-10","2020-07-13","2020-07-14","2020-07-15","2020-07-16","2020-07-17","2020-07-20","2020-07-21","2020-07-22","2020-07-23","2020-07-24","2020-07-27","2020-07-28","2020-07-29","2020-07-30","2020-07-31","2020-08-03","2020-08-04","2020-08-05","2020-08-06","2020-08-07","2020-08-10","2020-08-11","2020-08-12","2020-08-13","2020-08-14","2020-08-17","2020-08-18","2020-08-19","2020-08-20","2020-08-21","2020-08-24","2020-08-25","2020-08-26","2020-08-27","2020-08-28","2020-08-31","2020-09-01","2020-09-02","2020-09-03","2020-09-04","2020-09-08","2020-09-09","2020-09-10","2020-09-11","2020-09-14","2020-09-15","2020-09-16","2020-09-17","2020-09-18","2020-09-21","2020-09-22","2020-09-23","2020-09-24","2020-09-25","2020-09-28","2020-09-29","2020-09-30","2020-10-01","2020-10-02","2020-10-05","2020-10-06","2020-10-07","2020-10-08","2020-10-09","2020-10-12","2020-10-13","2020-10-14","2020-10-15","2020-10-16","2020-10-19","2020-10-20","2020-10-21","2020-10-22","2020-10-23","2020-10-26","2020-10-27","2020-10-28","2020-10-29","2020-10-30","2020-11-02","2020-11-03","2020-11-04","2020-11-05","2020-11-06","2020-11-09","2020-11-10","2020-11-11","2020-11-12","2020-11-13","2020-11-16","2020-11-17","2020-11-18","2020-11-19","2020-11-20","2020-11-23","2020-11-24","2020-11-25","2020-11-27","2020-11-30","2020-12-01","2020-12-02","2020-12-03","2020-12-04","2020-12-07","2020-12-08","2020-12-09","2020-12-10","2020-12-11","2020-12-14","2020-12-15","2020-12-16","2020-12-17","2020-12-18","2020-12-21","2020-12-22","2020-12-23","2020-12-24","2020-12-28","2020-12-29","2020-12-30","2020-12-31","2021-01-04","2021-01-05","2021-01-06","2021-01-07","2021-01-08","2021-01-11","2021-01-12","2021-01-13","2021-01-14","2021-01-15","2021-01-19","2021-01-20","2021-01-21","2021-01-22","2021-01-25","2021-01-26","2021-01-27","2021-01-28","2021-01-29","2021-02-01","2021-02-02","2021-02-03","2021-02-04","2021-02-05","2021-02-08","2021-02-09","2021-02-10","2021-02-11","2021-02-12","2021-02-16","2021-02-17","2021-02-18","2021-02-19","2021-02-22","2021-02-23","2021-02-24","2021-02-25","2021-02-26","2021-03-01","2021-03-02","2021-03-03","2021-03-04","2021-03-05","2021-03-08","2021-03-09","2021-03-10","2021-03-11","2021-03-12","2021-03-15","2021-03-16","2021-03-17","2021-03-18","2021-03-19","2021-03-22","2021-03-23","2021-03-24","2021-03-25","2021-03-26","2021-03-29","2021-03-30","2021-03-31","2021-04-01","2021-04-05","2021-04-06","2021-04-07","2021-04-08","2021-04-09","2021-04-12","2021-04-13","2021-04-14","2021-04-15","2021-04-16","2021-04-19","2021-04-20","2021-04-21","2021-04-22","2021-04-23","2021-04-26","2021-04-27","2021-04-28","2021-04-29","2021-04-30","2021-05-03","2021-05-04","2021-05-05","2021-05-06","2021-05-07","2021-05-10","2021-05-11","2021-05-12","2021-05-13","2021-05-14","2021-05-17","2021-05-18","2021-05-19","2021-05-20","2021-05-21","2021-05-24","2021-05-25","2021-05-26","2021-05-27","2021-05-28","2021-06-01","2021-06-02","2021-06-03","2021-06-04","2021-06-07","2021-06-08","2021-06-09","2021-06-10","2021-06-11","2021-06-14","2021-06-15","2021-06-16","2021-06-17","2021-06-18","2021-06-21","2021-06-22","2021-06-23","2021-06-24","2021-06-25","2021-06-28","2021-06-29","2021-06-30","2021-07-01","2021-07-02","2021-07-06","2021-07-07","2021-07-08","2021-07-09","2021-07-12","2021-07-13","2021-07-14","2021-07-15","2021-07-16","2021-07-19","2021-07-20","2021-07-21","2021-07-22","2021-07-23","2021-07-26","2021-07-27","2021-07-28","2021-07-29","2021-07-30","2021-08-02","2021-08-03","2021-08-04","2021-08-05","2021-08-06","2021-08-09","2021-08-10","2021-08-11","2021-08-12","2021-08-13","2021-08-16","2021-08-17","2021-08-18","2021-08-19","2021-08-20","2021-08-23","2021-08-24","2021-08-25","2021-08-26","2021-08-27","2021-08-30","2021-08-31","2021-09-01","2021-09-02","2021-09-03","2021-09-07","2021-09-08","2021-09-09","2021-09-10","2021-09-13","2021-09-14","2021-09-15","2021-09-16","2021-09-17","2021-09-20","2021-09-21","2021-09-22","2021-09-23","2021-09-24","2021-09-27","2021-09-28","2021-09-29","2021-09-30","2021-10-01","2021-10-04","2021-10-05","2021-10-06","2021-10-07","2021-10-08","2021-10-11","2021-10-12","2021-10-13","2021-10-14","2021-10-15","2021-10-18","2021-10-19","2021-10-20","2021-10-21","2021-10-22","2021-10-25","2021-10-26","2021-10-27","2021-10-28","2021-10-29","2021-11-01","2021-11-02","2021-11-03","2021-11-04","2021-11-05","2021-11-08","2021-11-09","2021-11-10","2021-11-11","2021-11-12","2021-11-15","2021-11-16","2021-11-17","2021-11-18","2021-11-19","2021-11-22","2021-11-23","2021-11-24","2021-11-26","2021-11-29","2021-11-30","2021-12-01","2021-12-02","2021-12-03","2021-12-06","2021-12-07","2021-12-08","2021-12-09","2021-12-10","2021-12-13","2021-12-14","2021-12-15","2021-12-16","2021-12-17","2021-12-20","2021-12-21","2021-12-22","2021-12-23","2021-12-27","2021-12-28","2021-12-29","2021-12-30","2021-12-31","2022-01-03","2022-01-04","2022-01-05","2022-01-06","2022-01-07","2022-01-10","2022-01-11","2022-01-12","2022-01-13","2022-01-14","2022-01-18","2022-01-19","2022-01-20","2022-01-21","2022-01-24","2022-01-25","2022-01-26","2022-01-27","2022-01-28","2022-01-31","2022-02-01","2022-02-02","2022-02-03","2022-02-04","2022-02-07","2022-02-08","2022-02-09","2022-02-10","2022-02-11","2022-02-14","2022-02-15","2022-02-16","2022-02-17","2022-02-18","2022-02-22","2022-02-23","2022-02-24","2022-02-25","2022-02-28","2022-03-01","2022-03-02","2022-03-03","2022-03-04","2022-03-07","2022-03-08","2022-03-09","2022-03-10","2022-03-11","2022-03-14","2022-03-15","2022-03-16","2022-03-17","2022-03-18","2022-03-21","2022-03-22","2022-03-23","2022-03-24","2022-03-25","2022-03-28","2022-03-29","2022-03-30","2022-03-31","2022-04-01","2022-04-04","2022-04-05","2022-04-06","2022-04-07","2022-04-08","2022-04-11","2022-04-12","2022-04-13","2022-04-14","2022-04-18","2022-04-19","2022-04-20","2022-04-21","2022-04-22","2022-04-25","2022-04-26","2022-04-27","2022-04-28","2022-04-29","2022-05-02","2022-05-03","2022-05-04","2022-05-05","2022-05-06","2022-05-09","2022-05-10","2022-05-11","2022-05-12","2022-05-13","2022-05-16","2022-05-17","2022-05-18","2022-05-19","2022-05-20","2022-05-23","2022-05-24","2022-05-25","2022-05-26","2022-05-27","2022-05-31","2022-06-01","2022-06-02","2022-06-03","2022-06-06","2022-06-07","2022-06-08","2022-06-09","2022-06-10","2022-06-13","2022-06-14","2022-06-15","2022-06-16","2022-06-17","2022-06-21","2022-06-22","2022-06-23","2022-06-24","2022-06-27","2022-06-28","2022-06-29","2022-06-30","2022-07-01","2022-07-05","2022-07-06","2022-07-07","2022-07-08","2022-07-11","2022-07-12","2022-07-13","2022-07-14","2022-07-15","2022-07-18","2022-07-19","2022-07-20","2022-07-21","2022-07-22","2022-07-25","2022-07-26","2022-07-27","2022-07-28","2022-07-29","2022-08-01","2022-08-02","2022-08-03","2022-08-04","2022-08-05","2022-08-08","2022-08-09","2022-08-10","2022-08-11","2022-08-12","2022-08-15","2022-08-16","2022-08-17","2022-08-18","2022-08-19","2022-08-22","2022-08-23","2022-08-24","2022-08-25","2022-08-26","2022-08-29","2022-08-30","2022-08-31","2022-09-01","2022-09-02","2022-09-06","2022-09-07","2022-09-08","2022-09-09","2022-09-12","2022-09-13","2022-09-14","2022-09-15","2022-09-16","2022-09-19","2022-09-20","2022-09-21","2022-09-22","2022-09-23","2022-09-26","2022-09-27","2022-09-28","2022-09-29","2022-09-30","2022-10-03","2022-10-04","2022-10-05","2022-10-06","2022-10-07","2022-10-10","2022-10-11","2022-10-12","2022-10-13","2022-10-14","2022-10-17","2022-10-18","2022-10-19","2022-10-20","2022-10-21","2022-10-24","2022-10-25","2022-10-26","2022-10-27","2022-10-28","2022-10-31","2022-11-01","2022-11-02","2022-11-03","2022-11-04","2022-11-07","2022-11-08","2022-11-09","2022-11-10","2022-11-11","2022-11-14","2022-11-15","2022-11-16","2022-11-17","2022-11-18","2022-11-21","2022-11-22","2022-11-23","2022-11-25","2022-11-28","2022-11-29","2022-11-30","2022-12-01","2022-12-02","2022-12-05","2022-12-06","2022-12-07","2022-12-08","2022-12-09","2022-12-12","2022-12-13","2022-12-14","2022-12-15","2022-12-16","2022-12-19","2022-12-20","2022-12-21","2022-12-22","2022-12-23","2022-12-27","2022-12-28","2022-12-29","2022-12-30","2023-01-03","2023-01-04","2023-01-05","2023-01-06","2023-01-09","2023-01-10","2023-01-11","2023-01-12","2023-01-13","2023-01-17","2023-01-18","2023-01-19","2023-01-20","2023-01-23","2023-01-24","2023-01-25","2023-01-26","2023-01-27","2023-01-30","2023-01-31","2023-02-01","2023-02-02","2023-02-03","2023-02-06","2023-02-07","2023-02-08","2023-02-09","2023-02-10","2023-02-13","2023-02-14","2023-02-15","2023-02-16","2023-02-17","2023-02-21","2023-02-22","2023-02-23","2023-02-24","2023-02-27","2023-02-28","2023-03-01","2023-03-02","2023-03-03","2023-03-06","2023-03-07","2023-03-08","2023-03-09","2023-03-10","2023-03-13","2023-03-14","2023-03-15","2023-03-16","2023-03-17","2023-03-20","2023-03-21","2023-03-22","2023-03-23","2023-03-24","2023-03-27","2023-03-28","2023-03-29","2023-03-30","2023-03-31","2023-04-03","2023-04-04","2023-04-05","2023-04-06","2023-04-10","2023-04-11","2023-04-12","2023-04-13","2023-04-14","2023-04-17","2023-04-18","2023-04-19","2023-04-20","2023-04-21","2023-04-24","2023-04-25","2023-04-26","2023-04-27","2023-04-28","2023-05-01","2023-05-02","2023-05-03","2023-05-04","2023-05-05","2023-05-08","2023-05-09","2023-05-10","2023-05-11","2023-05-12","2023-05-15","2023-05-16","2023-05-17","2023-05-18","2023-05-19","2023-05-22","2023-05-23","2023-05-24","2023-05-25","2023-05-26","2023-05-30","2023-05-31","2023-06-01","2023-06-02","2023-06-05","2023-06-06","2023-06-07","2023-06-08","2023-06-09","2023-06-12","2023-06-13","2023-06-14","2023-06-15","2023-06-16","2023-06-20","2023-06-21","2023-06-22","2023-06-23","2023-06-26","2023-06-27","2023-06-28","2023-06-29","2023-06-30","2023-07-03","2023-07-05","2023-07-06","2023-07-07","2023-07-10","2023-07-11","2023-07-12","2023-07-13","2023-07-14","2023-07-17","2023-07-18","2023-07-19","2023-07-20","2023-07-21","2023-07-24","2023-07-25","2023-07-26","2023-07-27","2023-07-28","2023-07-31","2023-08-01","2023-08-02","2023-08-03","2023-08-04","2023-08-07","2023-08-08","2023-08-09","2023-08-10","2023-08-11","2023-08-14","2023-08-15","2023-08-16","2023-08-17","2023-08-18","2023-08-21","2023-08-22","2023-08-23","2023-08-24","2023-08-25","2023-08-28","2023-08-29","2023-08-30","2023-08-31","2023-09-01","2023-09-05","2023-09-06","2023-09-07","2023-09-08","2023-09-11","2023-09-12","2023-09-13","2023-09-14","2023-09-15","2023-09-18","2023-09-19","2023-09-20","2023-09-21","2023-09-22","2023-09-25","2023-09-26","2023-09-27","2023-09-28","2023-09-29","2023-10-02","2023-10-03","2023-10-04","2023-10-05","2023-10-06","2023-10-09","2023-10-10","2023-10-11","2023-10-12","2023-10-13","2023-10-16","2023-10-17","2023-10-18","2023-10-19","2023-10-20","2023-10-23","2023-10-24","2023-10-25","2023-10-26","2023-10-27","2023-10-30","2023-10-31","2023-11-01","2023-11-02","2023-11-03","2023-11-06","2023-11-07","2023-11-08","2023-11-09","2023-11-10","2023-11-13","2023-11-14","2023-11-15","2023-11-16","2023-11-17","2023-11-20","2023-11-21","2023-11-22","2023-11-24","2023-11-27","2023-11-28","2023-11-29","2023-11-30","2023-12-01","2023-12-04","2023-12-05","2023-12-06","2023-12-07","2023-12-08","2023-12-11","2023-12-12","2023-12-13","2023-12-14","2023-12-15","2023-12-18","2023-12-19","2023-12-20","2023-12-21","2023-12-22","2023-12-26","2023-12-27","2023-12-28","2023-12-29"],"years":{"2018":0,"2019":251,"2020":503,"2021":756,"2022":1008,"2023":1259},"n2023":1259,"apple_fold":[3,0,1,3,3,0,2,3,0,1,0,4,2,3,0,0,3,2,0,1,2,2,2,4,4,4,3,0,4,4,1,0,4,4,0,2,4,1,2,0,2,4,2,3,0,0,2,2,2,0,2,2,0,3,1,0,3,4,0,3,1,1,2,3,0,1,2,4,2,4,0,2,4,4,3,0,2,1,2,2,4,1,1,3,4,1,4,4,1,3,2,4,2,3,4,1,3,1,4,4,2,1,3,1,2,2,3,3,0,2,1,4,3,1,4,4,2,1,2,2,3,4,1,4,0,2,3,1,4,4,4,1,2,2,3,3,4,3,2,4,0,0,0,1,1,1,4,3,3,4,1,4,0,3,1,2,0,2,2,0,3,0,2,3,3,1,4,2,4,4,2,2,2,2,4,1,4,2,2,2,4,2,1,1,0,2,0,1,1,4,1,3,1,2,0,3,1,4,0,4,1,4,0,4,0,2,1,4,2,4,2,0,4,3,1,1,4,2,2,3,2,4,2,3,0,3,3,3,3,2,1,0,4,0,4,2,2,3,2,1,0,1,2,2,4,2,3,0,3,1,2,0,1,1,4,1,4,4,2,3,1,1,2,1,1,3,2,1,0,0,0,1,1,4,4,4,3,4,1,1,3,3,3,0,3,2,4,4,2,4,4,4,3,2,1,0,4,4,0,2,3,2,0,0,2,3,2,4,0,2,1,0,1,2,4,1,1,1,1,1,1,2,4,4,4,2,3,3,0,3,1,2,2,0,2,4,3,2,1,3,4,4,0,3,2,2,2,4,3,0,2,0,1,3,2,3,0,4,1,1,3,1,1,1,1,3,1,0,4,3,4,3,2,4,2,2,4,4,2,2,2,0,2,4,0,2,1,4,4,2,0,2,3,0,2,0,2,1,4,0,3,2,0,1,2,3,0,3,0,2,2,3,0,1,3,2,0,3,0,3,0,2,1,4,2,0,3,0,2,4,4,1,0,3,0,0,1,3,1,2,1,2,0,0,4,0,4,2,4,3,4,2,0,0,3,3,2,0,0,4,2,1,2,3,1,0,1,1,3,4,3,0,1,3,1,3,3,0,0,0,3,0,1,1,2,1,0,0,4,1,3,1,1,2,0,0,2,2,3,3,1,1,3,0,3,0,1,2,4,4,4,0,0,1,4,2,2,3,2,3,2,0,2,2,2,4,0,2,1,2,1,0,3,0,3,0,3,4,2,1,3,0,3,4,4,2,1,4,0,1,3,4,0,1,1,4,4,1,3,4,4,2,4,3,2,2,3,0,0,1,3,0,3,3,2,3,2,3,0,1,0,1,2,1,3,2,3,1,2,2,0,4,2,3,4,3,1,1,4,4,4,0,2,3,2,2,3,4,0,1,1,4,3,1,2,0,2,3,0,2,3,1,1,4,2,1,2,2,3,1,2,3,1,4,1,3,3,4,0,4,2,0,0,3,0,4,2,3,3,0,3,0,2,3,0,1,1,3,0,4,2,1,3,4,2,1,3,1,0,2,3,0,0,4,2,4,2,1,1,3,3,2,0,3,4,2,0,0,0,0,2,3,1,1,3,0,4,4,3,1,1,4,2,0,1,4,2,3,2,1,3,1,1,0,4,3,1,1,2,4,3,3,1,2,1,0,0,4,0,2,4,1,3,1,4,4,3,2,1,4,1,1,2,1,0,2,1,2,0,4,3,0,0,4,0,4,4,1,1,2,2,2,2,4,0,4,1,4,4,1,4,2,0,0,4,2,3,4,4,4,2,3,4,1,1,1,3,0,3,0,2,4,3,2,0,2,1,4,4,1,3,0,4,4,4,0,4,4,2,3,3,1,4,1,1,1,4,0,0,3,3,4,1,3,0,1,3,0,1,0,0,1,3,1,0,4,0,0,3,0,2,0,0,4,0,4,1,3,1,4,4,1,1,0,0,3,2,3,0,3,3,1,1,3,0,4,1,0,4,0,1,4,4,3,2,1,4,0,2,2,0,1,4,1,4,4,4,3,4,4,3,3,2,1,4,3,3,1,3,1,0,1,1,3,0,1,2,3,4,4,4,3,3,0,3,1,1,4,2,4,1,0,2,0,2,4,0,3,4,3,2,4,0,3,2,2,2,3,3,0,0,1,1,0,3,2,3,1,0,4,3,3,0,2,4,2,4,3,0,2,3,2,3,1,4,0,3,2,1,2,1,3,4,4,2,0,4,0,4,2,0,3,3,0,2,1,1,2,0,2,2,0,3,3,2,3,3,1,3,1,0,3,3,0,4,3,0,4,3,1,0,3,1,1,0,1,2,3,3,0,4,0,4,0,3,0,2,2,3,2,2,2,1,4,2,4,1,1,1,4,3,3,3,4,4,0,1,2,3,0,0,0,4,2,1,2,0,3,1,0,4,1,2,1,3,4,4,4,1,0,0,4,2,1,0,1,2,4,3,2,1,2,4,1,2,3,3,3,4,2,0,1,0,1,4,4,3,1,1,3,1,1,4,4,4,1,4,1,0,0,1,2,3,3,3,2,4,3,2,4,0,0,1,0,0,0,1,4,2,0,3,0,4,3,2,3,3,1,2,2,3,1,2,4,4,0,0,1,0,1,3,3,0,1,0,4,1,0,3,1,1,4,3,4,0,0,0,0,0,1,0,4,1,1,3,4,4,2,3,0,1,2,1,0,4,0,4,3,3,0,4,2,0,2,2,0,2,4,3,2,4,3,0,4,0,3,3,3,4,3,0,3,1,0,0,4,4,3,2,1],"curve":[0.3,0.84171,0.600925,0.99,0.014085,0.040647,0.129609,0.479727,0.99,0.076944,0.191729,0.698204,0.838039,0.576937,0.969495,0.099344,0.381055,0.984634,0.050393,0.183775,0.634291,0.884346,0.333392,0.908716,0.298276,0.741213,0.726563,0.771296,0.645933,0.840191,0.538911,0.99,0.027943,0.07147,0.284699,0.850444,0.493754,0.99,0.091744,0.32296,0.833951,0.571289,0.99,0.094541,0.278182,0.770106,0.666262,0.802726,0.639749,0.948271,0.159271,0.604898,0.99,0.070969,0.283814,0.860839,0.412583,0.99,0.069739,0.171115,0.584691,0.958789,0.197129,0.611122,0.949695,0.208239,0.615689,0.976394,0.086948,0.342178,0.874277,0.493978,0.99,0.030699,0.150623,0.574731,0.99,0.01,0.083757,0.330219,0.880005,0.372052,0.99,0.01,0.067947,0.318415,0.788124,0.652812,0.841134,0.546714,0.99,0.140778,0.394932,0.927095,0.305536,0.927703,0.289342,0.785184,0.689536,0.855474,0.484367,0.962299,0.164482,0.565105,0.978396,0.073463,0.20802,0.634681,0.987766,0.038809,0.077225,0.351767,0.938621,0.335852,0.895347,0.351734,0.839687,0.604643,0.99,0.01,0.01,0.069409,0.21685,0.665776,0.872581,0.45433,0.99,0.040703,0.202132,0.624104,0.954783,0.06578,0.173314,0.6129,0.919507,0.325051,0.904689,0.411021,0.99,0.09045,0.32349,0.840463,0.499762,0.975598,0.038736,0.121571,0.422538,0.988579,0.028217,0.013501,0.04966,0.200044,0.694329,0.877838,0.396775,0.92119,0.390927,0.99,0.131172,0.562336,0.943553,0.232307,0.73627,0.804686,0.655762,0.913056,0.326246,0.804113,0.621792,0.903286,0.355746,0.893386,0.411917,0.99,0.055035,0.223832,0.699571,0.818295,0.586528,0.945269,0.226341,0.701148,0.867223,0.394158,0.99,0.01,0.01,0.029728,0.087207,0.332965,0.859689,0.429023,0.937559,0.299768,0.841842,0.474199,0.99,0.01,0.129078,0.373445,0.959873,0.18125,0.521094,0.99,0.089459,0.349202,0.92209,0.334813,0.898899,0.38034,0.93639,0.269844,0.741044,0.807179,0.5973,0.907598,0.353718,0.99,0.087684,0.294199,0.865487,0.442966,0.980787,0.07985,0.178035,0.594936,0.912468,0.28461,0.740708,0.69241,0.804751,0.669788,0.96799,0.122682,0.485114,0.985915,0.01,0.047096,0.201794,0.622861,0.954732,0.201504,0.60043,0.885814,0.393528,0.944102,0.193462,0.673499,0.965871,0.111023,0.429733,0.99,0.075258,0.330751,0.865956,0.501294,0.99,0.079783,0.262677,0.805097,0.690783,0.872857,0.415742,0.99,0.01,0.064771,0.241495,0.673017,0.941233,0.23865,0.668444,0.916592,0.284223,0.718622,0.774372,0.712058,0.851911,0.512913,0.99,0.0631,0.225923,0.758375,0.740402,0.783524,0.705496,0.778227,0.654897,0.980457,0.09341,0.324609,0.894026,0.354893,0.929704,0.228125,0.718138,0.730778,0.853511,0.474471,0.918331,0.288804,0.803036,0.640297,0.864005,0.489876,0.99,0.01,0.056486,0.197645,0.643955,0.826517,0.515996,0.99,0.037679,0.226799,0.666206,0.898227,0.511316,0.96121,0.103951,0.370823,0.931026,0.299076,0.844997,0.486071,0.99,0.17153,0.632018,0.791176,0.653764,0.861672,0.507888,0.99,0.136235,0.517261,0.99,0.048929,0.184123,0.617897,0.99,0.066319,0.230128,0.772431,0.712731,0.815102,0.563274,0.955686,0.137599,0.335044,0.942001,0.246866,0.732979,0.835183,0.572509,0.99,0.01,0.027949,0.135282,0.548406,0.99,0.110892,0.336299,0.782925,0.708338,0.827761,0.618418,0.937615,0.244962,0.664822,0.913735,0.293048,0.846182,0.543602,0.986534,0.068978,0.2562,0.800205,0.664594,0.864275,0.439821,0.99,0.03452,0.182905,0.617472,0.916596,0.268342,0.791345,0.673306,0.910579,0.262353,0.744362,0.756406,0.817062,0.479879,0.99,0.012598,0.071325,0.240352,0.748558,0.831107,0.579183,0.99,0.058243,0.181887,0.622367,0.929688,0.220888,0.686459,0.849567,0.548885,0.988299,0.019784,0.150368,0.56045,0.99,0.069983,0.254858,0.738667,0.758186,0.780744,0.690325,0.780963,0.682285,0.796283,0.657158,0.841014,0.47164,0.99,0.035689,0.054574,0.243794,0.84559,0.448202,0.99,0.01,0.014895,0.04975,0.116836,0.477698,0.99,0.01,0.025746,0.024515,0.078269,0.335382,0.805839,0.604039,0.964043,0.191068,0.685711,0.839183,0.502804,0.99,0.021437,0.06841,0.308929,0.938454,0.244325,0.72891,0.818964,0.498671,0.99,0.01,0.159071,0.571081,0.986859,0.042157,0.03577,0.173601,0.655323,0.867058,0.495245,0.99,0.01,0.086387,0.383436,0.957076,0.161169,0.580171,0.897253,0.373425,0.988633,0.01,0.089229,0.304156,0.742539,0.759412,0.682226,0.883137,0.354217,0.967503,0.088823,0.34155,0.869876,0.436623,0.99,0.050364,0.171558,0.505928,0.99,0.076241,0.265385,0.791989,0.607492,0.90304,0.308926,0.871634,0.462346,0.957064,0.20126,0.682253,0.875781,0.487073,0.984963,0.053591,0.226519,0.69913,0.881084,0.356466,0.98888,0.01,0.031365,0.052648,0.229517,0.771048,0.759685,0.771923,0.626374,0.89701,0.346404,0.858897,0.540908,0.99,0.038376,0.17199,0.522058,0.952636,0.136408,0.496086,0.99,0.068505,0.309166,0.786465,0.643727,0.924747,0.210923,0.63913,0.973273,0.159184,0.589214,0.970315,0.104618,0.428669,0.961016,0.166771,0.622097,0.921991,0.257167,0.76366,0.751853,0.770401,0.715326,0.842359,0.451181,0.947503,0.207124,0.610461,0.88411,0.349448,0.863429,0.462755,0.94332,0.225615,0.783663,0.67076,0.947099,0.214831,0.618723,0.930799,0.208557,0.698641,0.784512,0.74234,0.793994,0.553155,0.99,0.117251,0.374486,0.986248,0.01,0.052208,0.114859,0.430786,0.891439,0.255457,0.7806,0.79945,0.611535,0.99,0.045136,0.156218,0.558025,0.99,0.01,0.067795,0.270052,0.717278,0.891897,0.483134,0.951224,0.272484,0.795754,0.641957,0.99,0.050972,0.209653,0.738678,0.836542,0.591615,0.896399,0.292851,0.884665,0.361797,0.931024,0.203171,0.638386,0.859463,0.564654,0.932334,0.246251,0.733036,0.843082,0.458184,0.99,0.029138,0.139653,0.504202,0.976742,0.102847,0.350348,0.933822,0.242064,0.701097,0.836862,0.564285,0.99,0.015038,0.074582,0.34923,0.805165,0.540346,0.934056,0.24067,0.852991,0.521157,0.99,0.028498,0.01,0.01,0.090531,0.338583,0.830854,0.618009,0.867348,0.516935,0.99,0.01,0.01,0.081816,0.245725,0.784472,0.616541,0.986052,0.059709,0.202935,0.602225,0.970079,0.021471,0.070242,0.241424,0.766472,0.65328,0.99,0.024021,0.036867,0.211337,0.749841,0.740929,0.723258,0.801425,0.602051,0.942741,0.293843,0.849593,0.51841,0.99,0.036696,0.183474,0.64321,0.899478,0.366925],"curve_fold":[1,0,2,4,2,2,0,1,0,4,0,4,0,3,0,0,3,0,1,4,2,0,2,4,3,3,1,3,4,3,2,0,4,3,0,3,4,0,2,2,3,4,4,4,3,0,1,4,0,2,0,2,0,4,2,0,2,4,4,2,2,3,1,2,0,1,0,3,1,2,4,1,4,3,2,0,1,4,0,3,4,2,4,3,4,0,4,4,3,1,0,4,0,2,4,4,1,2,4,4,2,1,1,0,3,2,2,1,1,3,3,3,1,1,2,4,2,3,0,4,2,3,0,4,2,4,1,0,4,3,4,4,1,3,1,2,3,1,3,3,1,2,0,4,2,2,2,4,4,3,2,4,3,2,2,1,3,0,2,1,2,3,0,2,2,0,3,2,2,4,1,1,0,1,4,1,2,4,0,1,4,0,4,4,4,1,0,0,1,3,1,2,4,0,1,2,0,4,2,3,0,4,0,4,3,1,1,3,2,4,0,1,3,0,3,3,3,3,3,2,2,2,0,3,1,0,4,4,3,0,0,1,3,1,3,0,2,3,2,0,1,2,1,0,4,1,0,1,3,1,1,3,0,2,3,3,4,4,4,3,3,0,1,1,1,4,4,3,1,4,3,1,1,4,3,4,2,4,1,1,4,2,0,2,2,0,4,3,4,2,3,4,4,0,4,3,4,3,0,1,3,2,3,1,0,4,2,4,1,3,0,1,1,0,4,2,1,3,0,1,1,4,2,3,4,2,3,3,4,2,1,3,0,1,1,4,1,1,0,1,2,3,0,1,0,1,1,2,1,3,2,2,3,3,0,1,1,2,2,4,4,2,0,4,3,2,2,1,4,0,4,4,0,4,3,0,0,4,0,0,0,3,0,4,0,2,2,4,4,0,1,2,1,2,2,2,4,1,4,1,2,1,1,1,1,1,1,0,1,2,3,4,3,3,2,0,3,3,3,2,0,0,0,4,1,2,2,3,0,1,4,4,2,0,0,0,1,2,2,3,0,1,4,1,4,3,1,2,4,1,3,3,1,2,0,1,0,3,2,4,0,3,3,1,1,2,2,2,1,0,2,2,4,0,0,3,0,1,0,0,3,0,0,0,0,0,4,1,4,3,2,2,1,3,3,3,0,1,3,0,0,1,3,3,3,3,4,3,3,3,4,0,4,2,3,3,2,3,1,0,3,0,0,1,1,3,4,2,4,0,2,3,3,3,0,1,0,4,2,0,3,1,0,4,4,1,3,2,0,2,4,4,1,2,1,0,1,4,1,4,2,4,1,2,4,4,2,0,3,3,3,1,4,2,3,2,2,2,0,1,4,0,1,2,3,4,2,3,2,2,2,2,0,2,1,1,0,1]};
+const KS = [1, 2, 3, 5, 7, 10, 15, 25, 35, 50, 75, 100];
+const LEAVES = [2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 500];
+const mean = a => { let s = 0; for (const v of a) s += v; return s / a.length; };
+const median = a => { const b = Float64Array.from(a).sort(), n = b.length; return n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2; };
+function lstsq(X, y) {   // least squares with an intercept, by Householder QR (stable on 20 closes that move together)
+  const n = X.length, p = X[0].length + 1, A = X.map(r => [1, ...r]), b = Float64Array.from(y);
+  for (let k = 0; k < p; k++) {
+    let nr = 0; for (let i = k; i < n; i++) nr += A[i][k] * A[i][k]; nr = Math.sqrt(nr); if (!nr) continue;
+    const a = A[k][k] > 0 ? -nr : nr, v = new Float64Array(n); v[k] = A[k][k] - a; for (let i = k + 1; i < n; i++) v[i] = A[i][k];
+    let vv = 0; for (let i = k; i < n; i++) vv += v[i] * v[i];
+    for (let j = k; j < p; j++) { let s = 0; for (let i = k; i < n; i++) s += v[i] * A[i][j]; s = 2 * s / vv; for (let i = k; i < n; i++) A[i][j] -= s * v[i]; }
+    let s = 0; for (let i = k; i < n; i++) s += v[i] * b[i]; s = 2 * s / vv; for (let i = k; i < n; i++) b[i] -= s * v[i];
+  }
+  const w = new Float64Array(p);
+  for (let k = p - 1; k >= 0; k--) { let s = b[k]; for (let j = k + 1; j < p; j++) s -= A[k][j] * w[j]; w[k] = A[k][k] ? s / A[k][k] : 0; }
+  return x => { let s = w[0]; for (let j = 1; j < p; j++) s += w[j] * x[j - 1]; return s; };
+}
+function schemes(n, size, h, window, foldId) {   // [train rows, validation rows] for each fold of each way to split
+  const S = { shuffled: [0, 1, 2, 3, 4].map(f => { const a = [], b = []; foldId.forEach((g, i) => (g === f ? b : a).push(i)); return [a, b]; }) };
+  for (const [name, rolling, gap] of [['walk', false, true], ['rolling', true, true], ['nogap', false, false]]) {
+    S[name] = [0, 1, 2, 3, 4].map(f => {
+      const b0 = n - (5 - f) * size, last = b0 - (gap ? h : 1), a0 = rolling ? Math.max(0, last - window + 1) : 0;
+      return [Array.from({ length: last - a0 + 1 }, (_, i) => a0 + i), Array.from({ length: size }, (_, i) => b0 + i)];
+    });
+  }
+  return S;
+}
+// ---- Apple
+const AP = (() => {
+  const y = DATA.apple, n0 = DATA.n2023, h = 20, rows = [];
+  for (let t = 19; t < y.length - h; t++) rows.push(t);
+  const tr = rows.filter(t => t + h < n0), te = rows.filter(t => t >= n0);
+  const X = tr.map(t => y.slice(t - 19, t + 1)), T = tr.map(t => y[t + h]), Xf = te.map(t => y.slice(t - 19, t + 1)), Tf = te.map(t => y[t + h]);
+  return { y, n0, h, O: tr, Of: te, X, T, Xf, Tf, S: schemes(tr.length, 126, h, 504, DATA.apple_fold) };
+})();
+const mape = (p, a) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(p[i] - a[i]) / a[i]; return 100 * s / a.length; };
+const NB = new Map();   // the memorizer's neighbour lists, by split: for each query row, the 100 nearest training rows, nearest first
+function neighbours(key, trainIdx, Q) {
+  if (NB.has(key)) return NB.get(key);
+  const X = AP.X, d = 20, m = new Float64Array(d), s = new Float64Array(d), nt = trainIdx.length;
+  for (const i of trainIdx) for (let j = 0; j < d; j++) m[j] += X[i][j];
+  for (let j = 0; j < d; j++) m[j] /= nt;
+  for (const i of trainIdx) for (let j = 0; j < d; j++) s[j] += (X[i][j] - m[j]) ** 2;
+  for (let j = 0; j < d; j++) s[j] = Math.sqrt(s[j] / nt) || 1;
+  const Z = new Float64Array(nt * d); trainIdx.forEach((i, r) => { for (let j = 0; j < d; j++) Z[r * d + j] = (X[i][j] - m[j]) / s[j]; });
+  const dist = new Float64Array(nt), ord = new Uint32Array(nt), q = new Float64Array(d), out = [];
+  for (const row of Q) {
+    for (let j = 0; j < d; j++) q[j] = (row[j] - m[j]) / s[j];
+    for (let r = 0; r < nt; r++) { let e = 0; const o = r * d; for (let j = 0; j < d; j++) { const z = Z[o + j] - q[j]; e += z * z; } dist[r] = e; ord[r] = r; }
+    const top = Array.from(ord).sort((a, b) => dist[a] - dist[b] || a - b).slice(0, 100);
+    out.push(Int32Array.from(top, r => trainIdx[r]));
+  }
+  NB.set(key, out); return out;
+}
+const PRED = new Map();
+function apPred(model, k, key, trainIdx, Q) {   // forecasts for the query rows, cached by split
+  const ck = `${model}|${model === 'knn' ? k : 0}|${key}`;
+  if (PRED.has(ck)) return PRED.get(ck);
+  let p;
+  if (model === 'naive') p = Q.map(r => r[19]);
+  else if (model === 'linear') { const f = lstsq(trainIdx.map(i => AP.X[i]), trainIdx.map(i => AP.T[i])); p = Q.map(f); }
+  else { const nb = neighbours(key, trainIdx, Q); p = nb.map(l => { let s = 0; for (let j = 0; j < k; j++) s += AP.T[l[j]]; return s / k; }); }
+  PRED.set(ck, p); return p;
+}
+const ALL = AP.T.map((_, i) => i);
+function apScore(model, k, scheme) {   // { avg, folds: [5], pred: [per fold], val: [rows per fold] } or, for 'fitted' and 'future', one block
+  if (scheme === 'fitted' || scheme === 'future') {
+    const Q = scheme === 'fitted' ? AP.X : AP.Xf, A = scheme === 'fitted' ? AP.T : AP.Tf, p = apPred(model, k, scheme, ALL, Q);
+    return { avg: mape(p, A), pred: p };
+  }
+  const folds = AP.S[scheme].map(([a, b], f) => { const p = apPred(model, k, `${scheme}${f}`, a, b.map(i => AP.X[i])); return { p, e: mape(p, b.map(i => AP.T[i])) }; });
+  return { avg: mean(folds.map(x => x.e)), folds: folds.map(x => x.e), pred: folds.map(x => x.p) };
+}
+function lookups(scheme) {   // the memorizer at K = 1: how far, in days, from each scored row to the row it copied (+ = later)
+  const g = [];
+  AP.S[scheme].forEach(([a, b], f) => { const nb = neighbours(`${scheme}${f}`, a, b.map(i => AP.X[i])); b.forEach((i, r) => g.push(AP.O[nb[r][0]] - AP.O[i])); });
+  return g;
+}
+// ---- the curve series
+const CU = (() => {
+  const x = DATA.curve, X = [], T = [], Xf = [], Tf = [];
+  for (let t = 1; t < x.length - 1; t++) { if (t + 1 < 600) { X.push([x[t - 1], x[t]]); T.push(x[t + 1]); } else if (t >= 600) { Xf.push([x[t - 1], x[t]]); Tf.push(x[t + 1]); } }
+  return { x, X, T, Xf, Tf, S: schemes(T.length, 60, 1, 240, DATA.curve_fold) };
+})();
+const maeX = (p, a) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(p[i] - a[i]); return 100 * s / a.length; };
+function growTree(X, y, maxLeaves) {   // a regression tree grown best first; returns predict(x, leaves) for every number of leaves up to maxLeaves
+  const nodes = [], d = X[0].length;
+  const mk = idx => { let s = 0; for (const i of idx) s += y[i]; return { idx, mean: s / idx.length, order: Infinity }; };
+  function best(nd) {
+    const idx = nd.idx, n = idx.length; if (n < 2) return null;
+    let tot = 0, tot2 = 0; for (const i of idx) { tot += y[i]; tot2 += y[i] * y[i]; }
+    if (tot2 - tot * tot / n <= 1e-12 * n) return null;
+    let g = null;
+    for (let f = 0; f < d; f++) {
+      const o = idx.slice().sort((a, b) => X[a][f] - X[b][f] || a - b); let l = 0;
+      for (let i = 1; i < n; i++) {
+        l += y[o[i - 1]]; if (X[o[i]][f] <= X[o[i - 1]][f] + 1e-7) continue;
+        const r = tot - l, gain = (l * l) / i + (r * r) / (n - i) - (tot * tot) / n;
+        if (!g || gain > g[0] + 1e-12) g = [gain, f, (X[o[i - 1]][f] + X[o[i]][f]) / 2];
+      }
+    }
+    return g;
+  }
+  const root = mk(X.map((_, i) => i)); root.cand = best(root); const open = [root]; let splits = 0;
+  while (splits < maxLeaves - 1) {
+    let j = -1; open.forEach((nd, i) => { if (nd.cand && (j < 0 || nd.cand[0] > open[j].cand[0])) j = i; });
+    if (j < 0) break;
+    const nd = open.splice(j, 1)[0], [, f, thr] = nd.cand;
+    nd.f = f; nd.thr = thr; nd.order = splits++;
+    nd.l = mk(nd.idx.filter(i => X[i][f] <= thr)); nd.r = mk(nd.idx.filter(i => X[i][f] > thr));
+    nd.l.cand = best(nd.l); nd.r.cand = best(nd.r); open.push(nd.l, nd.r);
+  }
+  return (x, leaves) => { let nd = root; while (nd.order < leaves - 1) nd = x[nd.f] <= nd.thr ? nd.l : nd.r; return nd.mean; };
+}
+const CUR = new Map();
+function cuScores(model) {   // for 'average', 'linear', or 'tree': { fitted, shuffled, walk, rolling, nogap, future } (for the tree, arrays over LEAVES)
+  if (CUR.has(model)) return CUR.get(model);
+  const fit = (a, Q) => {
+    if (model === 'average') { const m = mean(a.map(i => CU.T[i])); return () => Q.map(() => m); }
+    if (model === 'linear') { const f = lstsq(a.map(i => CU.X[i]), a.map(i => CU.T[i])); return () => Q.map(f); }
+    const t = growTree(a.map(i => CU.X[i]), a.map(i => CU.T[i]), 500); return L => Q.map(x => t(x, L));
+  };
+  const each = f => (model === 'tree' ? LEAVES.map(f) : f(0));
+  const R = {}, all = CU.T.map((_, i) => i);
+  const fF = fit(all, CU.X), fU = fit(all, CU.Xf); R.fitted = each(L => maeX(fF(L), CU.T)); R.future = each(L => maeX(fU(L), CU.Tf));
+  for (const s of ['shuffled', 'walk', 'rolling', 'nogap']) {
+    const per = CU.S[s].map(([a, b]) => { const ff = fit(a, b.map(i => CU.X[i])), A = b.map(i => CU.T[i]); return each(L => maeX(ff(L), A)); });
+    R[s] = model === 'tree' ? LEAVES.map((_, j) => mean(per.map(p => p[j]))) : mean(per);
+    R[s + '_folds'] = per;
+  }
+  CUR.set(model, R); return R;
+}
+function pageNumbers() {   // every number the page prints, under the names numbers_check.py uses
+  const N = {};
+  for (const m of ['naive', 'linear', ...KS.map(k => 'knn' + k)]) {
+    const model = m.startsWith('knn') ? 'knn' : m, k = model === 'knn' ? +m.slice(3) : 1;
+    N[`a.${m}.fitted`] = apScore(model, k, 'fitted').avg; N[`a.${m}.future`] = apScore(model, k, 'future').avg;
+    for (const s of ['shuffled', 'walk', 'rolling', 'nogap']) { const r = apScore(model, k, s); N[`a.${m}.${s}`] = r.avg; N[`a.${m}.${s}_folds`] = r.folds; }
+  }
+  const g = lookups('shuffled');
+  N['a.look.shuffled.next_door'] = mean(g.map(v => +(Math.abs(v) <= 1))); N['a.look.shuffled.future'] = mean(g.map(v => +(v > 0))); N['a.look.shuffled.median_abs'] = median(g.map(Math.abs));
+  for (const s of ['walk', 'rolling', 'nogap']) { const w = lookups(s); N[`a.look.${s}.min_back`] = Math.min(...w.map(v => -v)); N[`a.look.${s}.median_back`] = median(w.map(v => -v)); N[`a.look.${s}.future`] = mean(w.map(v => +(v > 0))); }
+  const [a, b] = AP.S.walk[0]; N['a.walk.fold1.seen_max'] = Math.max(...a.map(i => AP.T[i])); N['a.walk.fold1.val_max'] = Math.max(...b.map(i => AP.T[i]));
+  N['a.rows'] = AP.T.length; N['a.rows_2023'] = AP.Tf.length; N['a.days'] = AP.y.length;
+  const tree = cuScores('tree');
+  for (const m of ['average', 'linear']) { const R = cuScores(m); for (const s of ['fitted', 'shuffled', 'walk', 'rolling', 'nogap', 'future']) N[`c.${m}.${s}`] = R[s]; }
+  LEAVES.forEach((L, j) => { for (const s of ['fitted', 'shuffled', 'walk', 'rolling', 'nogap', 'future']) N[`c.tree${L}.${s}`] = tree[s][j]; });
+  for (const s of ['walk', 'shuffled', 'future']) N[`c.best_leaves.${s}`] = LEAVES[tree[s].indexOf(Math.min(...tree[s]))];
+  const wk = KS.map(k => apScore('knn', k, 'walk').avg), fk = KS.map(k => apScore('knn', k, 'future').avg);
+  N['a.best_k.walk'] = KS[wk.indexOf(Math.min(...wk))]; N['a.best_k.future'] = KS[fk.indexOf(Math.min(...fk))];
+  N['c.rows'] = CU.T.length; N['c.rows_future'] = CU.Tf.length;
+  return N;
+}
+
+/* ================= page canvases ================= */
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function mk(w, h) { const canvas = makeCanvas(Math.round(w * SCALE), Math.round(h * SCALE)); return { canvas, ctx: canvas.getContext('2d') }; }
+const P = { top: mk(CW, SPLIT), live: mk(CW, CH - SPLIT), right: mk(CW, CH), front: mk(CW, CH), back: mk(CW, CH), card: mk(MS, MS) };
+
+function prep(c, dy = 0) { c.setTransform(SCALE, 0, 0, SCALE, 0, -dy * SCALE); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.setLineDash([]); }
+function paper(c, gutterRight, y0, y1) {
+  c.fillStyle = PAPER; c.fillRect(0, y0, CW, y1 - y0);
+  const g = c.createLinearGradient(gutterRight ? CW : 0, 0, gutterRight ? CW - 90 : 90, 0);   // a soft shadow in the gutter only: the rest stays pure white
+  g.addColorStop(0, 'rgba(20,24,32,0.22)'); g.addColorStop(1, 'rgba(20,24,32,0)');
+  c.fillStyle = g; c.fillRect(0, y0, CW, y1 - y0);
+}
+function wrap(c, text, x, y, maxW, lh) {
+  let line = '';
+  for (const w of text.split(' ')) {
+    const test = line ? line + ' ' + w : w;
+    if (c.measureText(test).width > maxW && line) { c.fillText(line, x, y); y += lh; line = w; } else line = test;
+  }
+  if (line) { c.fillText(line, x, y); y += lh; }
+  return y;
+}
+function spaced(c, text, x, y, sp) { if ('letterSpacing' in c) { c.letterSpacing = sp + 'px'; c.fillText(text, x, y); c.letterSpacing = '0px'; } else c.fillText(text, x, y); }
+function fitText(c, text, x, y, maxW, style, size, fam) {
+  let s = size; c.font = `${style} ${s}px ${fam}`;
+  while (c.measureText(text).width > maxW && s > 14) { s -= 1; c.font = `${style} ${s}px ${fam}`; }
+  c.fillText(text, x, y);
+}
+const LAYOUT = [];   // the y where each left page's text ended; checked against SPLIT
+const WALLPX = Math.round(HB * 0.7 / (W / CW));   // §9.4: the card standing at the back of the figure (the error axis), in page px
+P.wall = mk(MS, WALLPX);
+function header(c, sec, title) {
+  c.fillStyle = INK_SOFT; c.font = `600 22px ${FONT.mono}`; spaced(c, `§ ${sec}  ·  VALIDATION`, X0, 112, 3);
+  c.fillStyle = INK; fitText(c, title, X0, 196, TW, '700', 68, FONT.head);
+  c.fillRect(X0, 224, TW, 3);
+  return 290;
+}
+function para(c, text, y) { c.font = `600 32px ${FONT.body}`; c.fillStyle = INK; return wrap(c, text, X0, y, TW, 46) + 14; }
+// math: words, operators and digits upright, single letters italic; _x or _{…} is a subscript
+const UPRIGHT = /(log|max|exp|for|in|N(?=\()|[∇ΣΠ←√‖=+−~,()[\]²≠·…|→Δ/×.<≤]+|\d+)/;
+function mathRuns(text, size) {
+  const runs = [];
+  for (const part of text.split(/(_\{[^}]*\}|_[^\s{])/).filter(Boolean)) {
+    const sub = part[0] === '_', body = sub ? part.replace(/^_\{?/, '').replace(/\}$/, '') : part, sz = sub ? size * 0.66 : size;
+    for (const p of body.split(UPRIGHT).filter(Boolean)) runs.push({ p, font: `${UPRIGHT.test(p) || p === ' ' ? '' : 'italic '}600 ${sz}px ${FONT.math}`, dy: sub ? size * 0.26 : 0, gap: sz * 0.06 });
+  }
+  return runs;
+}
+function mathText(c, text, x, y, size, align) {
+  const runs = mathRuns(text, size); let wsum = 0;
+  for (const r of runs) { c.font = r.font; r.w = c.measureText(r.p).width; wsum += r.w + r.gap; }
+  let cx = x - (align === 'center' ? wsum / 2 : align === 'right' ? wsum : 0);
+  c.textAlign = 'left';
+  for (const r of runs) { c.font = r.font; c.fillText(r.p, cx, y + r.dy); cx += r.w + r.gap; }
+}
+function eqBox(c, lines, label, y) {
+  const top = y - 24, h = 36 + lines.length * 56;
+  c.fillStyle = 'rgba(8,16,34,0.07)'; c.fillRect(X0, top, TW, h);
+  c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(X0 + 0.75, top + 0.75, TW - 1.5, h - 1.5);
+  c.fillStyle = INK;
+  lines.forEach((l, i) => mathText(c, l, X0 + TW / 2 - 30, top + 58 + i * 56, 40, 'center'));
+  c.textAlign = 'right'; c.font = `600 25px ${FONT.body}`; c.fillStyle = INK_SOFT; c.fillText(label, XR - 18, top + h / 2 + 9);
+  c.textAlign = 'left';
+  return top + h + 54;
+}
+function liveHead(c, label) {
+  c.fillStyle = INK; c.fillRect(X0, 820, TW, 1.5);
+  c.fillStyle = INK_SOFT; c.font = `600 19px ${FONT.mono}`; spaced(c, label, X0, 852, 2.5);
+}
+function rows(c, list, x, y, w, pitch = 44) {
+  list.forEach(([k, v, col], i) => {
+    const ry = y + i * pitch;
+    c.font = `600 25px ${FONT.body}`; c.fillStyle = INK_SOFT; c.fillText(k, x, ry);
+    c.font = `600 24px ${FONT.mono}`; c.fillStyle = col || INK; c.textAlign = 'right'; c.fillText(v, x + w, ry); c.textAlign = 'left';
+    c.fillStyle = 'rgba(8,16,34,0.22)'; c.fillRect(x, ry + 13, w, 1.2);
+  });
+}
+function swatch(c, color, x, y, dash) {
+  if (dash) { c.strokeStyle = color; c.lineWidth = 4; c.setLineDash([7, 5]); c.beginPath(); c.moveTo(x, y - 8); c.lineTo(x + 34, y - 8); c.stroke(); c.setLineDash([]); }
+  else { c.fillStyle = color; c.fillRect(x, y - 11, 34, 6); }
+}
+function statusLine(c, text, color, y = 1106) { c.fillStyle = color || INK; fitText(c, text, X0, y, TW, '700', 28, FONT.body); }
+function note(c, text, y = 1176) {
+  c.save(); c.translate(X0 + 4, y); c.rotate(-0.022);
+  c.fillStyle = HAND; fitText(c, text, 0, 0, TW - 20, '700', 40, FONT.hand); c.restore();
+}
+function pageNum(c, n) {
+  c.font = `600 23px ${FONT.body}`; c.fillStyle = INK_SOFT; c.textAlign = 'center'; c.fillText(String(n), CW / 2, 1298);
+  c.font = `600 17px ${FONT.mono}`; c.textAlign = n % 2 ? 'left' : 'right'; spaced(c, 'pedramjahangiry.com', n % 2 ? X0 : XR, 1298, 1.5);   // running footer at the outer corner
+  c.textAlign = 'left';
+}
+function yStep(span) { for (const s of [0.5, 1, 2, 4, 5, 10, 20]) if (span / s <= 6) return s; return 50; }
+// a small line chart for the live part of the left page
+function chart(c, bx, by, bw, bh, o) {
+  c.font = `600 18px ${FONT.mono}`; c.fillStyle = INK_SOFT; spaced(c, o.title, bx, by + 14, 2);
+  const top = by + 40, bot = by + bh - 30;
+  const X = x => bx + 6 + ((x - o.x0) / (o.x1 - o.x0)) * (bw - 12), Y = v => bot - 3 - ((v - o.y0) / (o.y1 - o.y0)) * (bot - top - 6);
+  c.fillStyle = INK; c.fillRect(bx, bot, bw, 2); c.fillRect(bx, top - 4, 2, bot - top + 4);
+  c.font = `600 16px ${FONT.mono}`; c.fillStyle = INK_SOFT; c.textAlign = 'center';
+  for (const [x, lab] of o.xticks) { c.fillRect(X(x) - 1, bot, 2, 7); c.fillText(lab, X(x), bot + 24); }
+  c.textAlign = 'right';
+  const ys = o.ystep || yStep(o.y1 - o.y0);
+  for (let v = Math.ceil(o.y0 / ys - 1e-9) * ys; v <= o.y1 + 1e-9; v += ys) { c.fillRect(bx - 7, Y(v) - 1, 7, 2); c.fillText(String(+v.toFixed(1)), bx - 11, Y(v) + 6); }
+  c.textAlign = 'left';
+  if (o.xlabel) { c.font = `600 17px ${FONT.mono}`; c.fillText(o.xlabel, bx + bw - c.measureText(o.xlabel).width, bot - 10); }
+  c.save(); c.beginPath(); c.rect(bx + 2, top - 8, bw, bot - top + 8); c.clip();
+  for (const s of o.series) {
+    c.beginPath(); let pen = false;
+    s.v.forEach((v, i) => { if (!Number.isFinite(v)) { pen = false; return; } const px = X(s.xs[i]), py = Y(v); if (pen) c.lineTo(px, py); else c.moveTo(px, py); pen = true; });
+    c.strokeStyle = s.color; c.lineWidth = s.w || 3; c.lineJoin = 'round'; c.setLineDash(s.dash ? [8, 6] : []); c.stroke(); c.setLineDash([]);
+  }
+  for (const [x, v, col, r] of o.dots || []) { if (!Number.isFinite(v)) continue; c.beginPath(); c.arc(X(x), Y(Math.min(v, o.y1)), r || 7, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.strokeStyle = PAPER; c.lineWidth = 2; c.stroke(); }
+  c.restore();
+}
+// the fold scores as bars, with their average as a line (§9.2, §9.3)
+function foldBars(c, bx, by, bw, bh, title, folds, avg, ref, vmax) {
+  c.font = `600 18px ${FONT.mono}`; c.fillStyle = INK_SOFT; spaced(c, title, bx, by + 14, 2);
+  const top = by + 44, bot = by + bh - 30, Y = v => bot - (Math.min(v, vmax) / vmax) * (bot - top), step = bw / 5;
+  c.fillStyle = INK; c.fillRect(bx, bot, bw, 2);
+  folds.forEach((v, f) => {
+    const x = bx + f * step + step * 0.2, w = step * 0.6;
+    c.fillStyle = v == null ? 'rgba(8,16,34,0.08)' : ROLE.val[0]; c.fillRect(x, v == null ? bot - 6 : Y(v), w, v == null ? 6 : bot - Y(v));
+    c.font = `600 17px ${FONT.mono}`; c.fillStyle = INK; c.textAlign = 'center'; c.fillText(`${f + 1}`, x + w / 2, bot + 24);
+    if (v != null) c.fillText(d1(v), x + w / 2, Math.max(top - 4, Y(v) - 8));
+    c.textAlign = 'left';
+  });
+  for (const [v, col] of [[avg, INK], ref].filter(Boolean)) {
+    if (v == null || !Number.isFinite(v)) continue;
+    c.strokeStyle = col; c.lineWidth = 2.5; c.setLineDash(col === INK ? [] : [8, 6]); c.beginPath(); c.moveTo(bx, Y(v)); c.lineTo(bx + bw, Y(v)); c.stroke(); c.setLineDash([]);
+  }
+}
+const YEARS = Object.entries(DATA.years).map(([y, d]) => [+y, d]), NDAY = DATA.apple.length;
+const PRICE_TOP = 205;   // cards: the price axis runs from 0 to 240 dollars, so the top of a card has room for its labels
+// one card: the price line, each day coloured by the role of the row whose answer falls on it
+function drawCard(c, spec, w, h) {
+  const pad = 10, X = d => pad + (d / (NDAY - 1)) * (w - 2 * pad), Y = p => h - 6 - (p / PRICE_TOP) * (h - 12), y = DATA.apple;
+  c.fillStyle = PAPER; c.fillRect(0, 0, w, h);
+  c.strokeStyle = 'rgba(8,16,34,0.13)'; c.lineWidth = 1.2;
+  for (const p of [50, 100, 150, 200]) { c.beginPath(); c.moveTo(0, Y(p)); c.lineTo(w, Y(p)); c.stroke(); }
+  for (const [, d] of YEARS.slice(1)) { c.beginPath(); c.moveTo(X(d), 0); c.lineTo(X(d), h); c.stroke(); }
+  const role = spec.role, n23 = DATA.n2023, open = spec.open2023;
+  const RK = ['none', 'train', 'val', 'gap', 'future'];
+  for (let d = 0; d < NDAY; d++) {   // fill under the line
+    if (d >= n23 && !open) continue;
+    const r = d >= n23 ? 'future' : RK[role[d]], x0 = X(d - 0.5), x1 = X(d + 0.5);
+    c.fillStyle = ROLE[r][1]; c.fillRect(x0, Y(y[d]), x1 - x0 + 0.4, h - Y(y[d]));
+  }
+  c.lineWidth = spec.thin ? 1.6 : 2.4; c.lineJoin = 'round';
+  for (let d = 1; d < NDAY; d++) {
+    if (d >= n23 && !open) break;
+    const r = d >= n23 ? 'future' : RK[role[d]];
+    c.strokeStyle = ROLE[r][0]; c.beginPath(); c.moveTo(X(d - 1), Y(y[d - 1])); c.lineTo(X(d), Y(y[d])); c.stroke();
+  }
+  if (!open) {   // 2023, in the drawer
+    const x0 = X(n23 - 0.5);
+    c.fillStyle = 'rgba(122,79,196,0.14)'; c.fillRect(x0, 0, w - x0, h);
+    c.save(); c.beginPath(); c.rect(x0, 0, w - x0, h); c.clip(); c.strokeStyle = 'rgba(90,47,158,0.35)'; c.lineWidth = 1.5;
+    for (let k = -h; k < w - x0; k += 14) { c.beginPath(); c.moveTo(x0 + k, h); c.lineTo(x0 + k + h, 0); c.stroke(); }
+    c.restore();
+    c.font = `600 ${Math.round(Math.min(20, h * 0.16))}px ${FONT.mono}`; c.fillStyle = PURPLE; c.textAlign = 'center'; c.fillText('2023: drawer', (x0 + w) / 2, h * 0.36); c.textAlign = 'left';
+  }
+  if (spec.cutoff != null) {   // the cutoff: the last day this fold's model may see
+    c.strokeStyle = INK; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(X(spec.cutoff), 4); c.lineTo(X(spec.cutoff), h - 2); c.stroke(); c.setLineDash([]);
+  }
+  const fs = Math.round(Math.min(26, Math.max(17, h * 0.17)));
+  c.font = `700 ${fs}px ${FONT.body}`; c.fillStyle = INK; c.fillText(spec.title, 14, fs + 6);
+  if (spec.score) { const tw = c.measureText(spec.title).width; c.font = `700 ${fs}px ${FONT.mono}`; c.fillStyle = spec.scoreCol || INK; c.fillText(spec.score, 14 + tw + 22, fs + 6); }
+  c.strokeStyle = INK; c.lineWidth = 2.5; c.strokeRect(1.25, 1.25, w - 2.5, h - 2.5);
+}
+// a zoom on a few days of one card, with the look-up drawn as an arc (§9.2, §9.3)
+function zoomBox(c, bx, by, bw, bh, z) {
+  c.font = `600 18px ${FONT.mono}`; c.fillStyle = INK_SOFT; spaced(c, 'ZOOM: WHAT IT COPIED', bx, by + 14, 2);
+  const top = by + 34, bot = by + bh - 34; c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(bx, top, bw, bot - top);
+  if (!z) { c.font = `600 22px ${FONT.body}`; c.fillStyle = INK_SOFT; wrap(c, 'Press Play or Next day: a held-out day, and the day the memorizer copied.', bx + 14, top + 40, bw - 28, 30); return; }
+  const lo = Math.min(z.t, z.j) - 7, hi = Math.max(z.t, z.j) + 7, y = DATA.apple;
+  let pmin = Infinity, pmax = -Infinity; for (let d = lo; d <= hi; d++) { pmin = Math.min(pmin, y[d]); pmax = Math.max(pmax, y[d]); }
+  const pr = Math.max(1, pmax - pmin), X = d => bx + 14 + ((d - lo) / (hi - lo)) * (bw - 28), Y = p => bot - 18 - ((p - pmin) / pr) * (bot - top - 86);
+  const RK = ['none', 'train', 'val', 'gap', 'future'];
+  if (hi - lo <= 40) for (let d = lo; d <= hi; d++) { c.fillStyle = ROLE[RK[z.role[d]]][1]; const x0 = X(d - 0.5), x1 = X(d + 0.5); c.fillRect(x0, top + 2, x1 - x0, bot - top - 4); }
+  c.lineWidth = 3; for (let d = lo + 1; d <= hi; d++) { c.strokeStyle = ROLE[RK[z.role[d]]][0]; c.beginPath(); c.moveTo(X(d - 1), Y(y[d - 1])); c.lineTo(X(d), Y(y[d])); c.stroke(); }
+  const ax = X(z.t), ay = Y(y[z.t]), bx2 = X(z.j), by2 = Y(y[z.j]), lift = Math.max(40, Math.abs(bx2 - ax) * 0.35);
+  c.strokeStyle = z.j > z.t ? RED : INK; c.lineWidth = 3; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo((ax + bx2) / 2, Math.min(ay, by2) - lift, bx2, by2); c.stroke();
+  for (const [px, py] of [[ax, ay], [bx2, by2]]) { c.beginPath(); c.arc(px, py, 7, 0, Math.PI * 2); c.fillStyle = INK; c.fill(); c.strokeStyle = PAPER; c.lineWidth = 2; c.stroke(); }
+  const gap = z.j - z.t, txt = gap > 0 ? `copied ${gap} day${gap > 1 ? 's' : ''} later: from the future` : `copied ${-gap} day${gap < -1 ? 's' : ''} earlier`;
+  c.font = `700 20px ${FONT.body}`; c.fillStyle = gap > 0 ? RED : INK; c.textAlign = 'center'; c.fillText(txt, bx + bw / 2, bot + 26); c.textAlign = 'left';
+  c.font = `600 16px ${FONT.mono}`; c.fillStyle = INK_SOFT; c.fillText(DATA.dates[z.t], bx + 10, top + 22);
+}
+// one row of the table: 20 closes in, the answer 20 days later out (§9.1)
+function rowStrip(c, y) {
+  const top = y - 26, h = 118, bw = 26, gap = 5, x0 = X0 + 20;
+  c.fillStyle = 'rgba(8,16,34,0.06)'; c.fillRect(X0, top, TW, h); c.strokeStyle = INK; c.lineWidth = 1.5; c.strokeRect(X0 + 0.75, top + 0.75, TW - 1.5, h - 1.5);
+  for (let i = 0; i < 20; i++) { c.fillStyle = ROLE.train[1]; c.fillRect(x0 + i * (bw + gap), top + 26, bw, 44); c.strokeStyle = ROLE.train[0]; c.lineWidth = 1.5; c.strokeRect(x0 + i * (bw + gap) + 0.75, top + 26.75, bw - 1.5, 42.5); }
+  const ax = x0 + 20 * (bw + gap) + 8, ex = XR - 92;
+  c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.moveTo(ax, top + 48); c.lineTo(ex - 14, top + 48); c.stroke();
+  c.beginPath(); c.moveTo(ex - 4, top + 48); c.lineTo(ex - 18, top + 40); c.lineTo(ex - 18, top + 56); c.closePath(); c.fillStyle = INK; c.fill();
+  c.fillStyle = 'rgba(194,102,10,0.25)'; c.fillRect(ex, top + 26, 70, 44); c.strokeStyle = AMBER; c.strokeRect(ex + 0.75, top + 26.75, 68.5, 42.5);
+  c.font = `600 22px ${FONT.body}`; c.fillStyle = INK; c.fillText('the last 20 closes: Tx = 20', x0, top + 98);
+  c.textAlign = 'right'; c.fillText('the close 20 days later', XR - 16, top + 98); c.textAlign = 'left';
+  c.font = `600 17px ${FONT.mono}`; c.fillStyle = INK_SOFT; c.textAlign = 'center'; c.fillText('h = 20', (ax + ex) / 2, top + 40); c.textAlign = 'left';
+  return top + h + 48;
+}
+// the three samples of his partition slide, as one strip (§9.1)
+function samplesStrip(c, y) {
+  const top = y - 26, h = 96, parts = [['TRAINING', 'fit the model', ROLE.train, 0.46], ['VALIDATION', 'a rehearsal: tune it', ROLE.val, 0.26], ['TEST', 'the drawer: open once', ROLE.future, 0.28]];
+  let x = X0;
+  for (const [name, sub, col, f] of parts) {
+    const w = TW * f; c.fillStyle = col[1]; c.fillRect(x, top, w - 4, h); c.strokeStyle = col[0]; c.lineWidth = 2; c.strokeRect(x + 1, top + 1, w - 6, h - 2);
+    c.font = `700 20px ${FONT.mono}`; c.fillStyle = INK; c.fillText(name, x + 12, top + 34); c.font = `600 21px ${FONT.body}`; fitText(c, sub, x + 12, top + 72, w - 26, '600', 21, FONT.body); x += w;
+  }
+  return top + h + 52;
+}
+// his k-fold picture: K = 5 rows, each with one block held out (§9.2)
+function kfoldGrid(c, y) {
+  const top = y - 22, rh = 24, gap = 5, cols = 5, cw = (TW - 170) / cols;
+  for (let r = 0; r < 5; r++) {
+    c.font = `600 18px ${FONT.mono}`; c.fillStyle = INK_SOFT; c.fillText(`fold ${r + 1}`, X0, top + r * (rh + gap) + 20);
+    for (let k = 0; k < cols; k++) { const role = k === r ? ROLE.val : ROLE.train; c.fillStyle = role[1]; c.fillRect(X0 + 110 + k * cw, top + r * (rh + gap), cw - 6, rh); c.strokeStyle = role[0]; c.lineWidth = 1.4; c.strokeRect(X0 + 110.7 + k * cw, top + r * (rh + gap) + 0.7, cw - 7.4, rh - 1.4); }
+  }
+  c.font = `600 20px ${FONT.body}`; c.fillStyle = INK_SOFT; c.fillText('K = 5: rows shuffled, cut in 5, each held out once', X0 + 110, top + 5 * (rh + gap) + 22);
+  return top + 5 * (rh + gap) + 66;
+}
+// his signature, in a box (§9.4)
+function quoteBox(c, text, y) {
+  const top = y - 30; c.font = `italic 600 28px ${FONT.body}`;
+  const lines = []; let line = ''; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > TW - 60 && line) { lines.push(line); line = w; } else line = t; } lines.push(line);
+  const h = 26 + lines.length * 39; c.fillStyle = 'rgba(31,68,168,0.07)'; c.fillRect(X0, top, TW, h); c.fillStyle = BLUE; c.fillRect(X0, top, 6, h);
+  c.fillStyle = INK; lines.forEach((l, i) => c.fillText(l, X0 + 30, top + 42 + i * 39));
+  return top + h + 46;
+}
+
+/* ================= the figure printed on the right page: the floor ================= */
+function frame(c) { c.fillStyle = PAPER; c.fillRect(0, 0, MS, MS); c.strokeStyle = INK; c.lineWidth = 2.5; c.strokeRect(1.25, 1.25, MS - 2.5, MS - 2.5); }
+const FU = u => u * MS, FV = v => (1 - v) * MS;   // floor coordinates to page px inside the figure box
+const DAYU = d => (10 + (d / (NDAY - 1)) * (1200 - 20)) / 1200;   // a day on the cards to u (the cards are 1200 px wide, 10 px of padding)
+function floorPlot(c, sp, mode) {
+  c.fillStyle = PAPER; c.fillRect(0, 0, MS, MS);
+  c.strokeStyle = 'rgba(8,16,34,0.13)'; c.lineWidth = 1.4;
+  for (let i = 1; i < 10; i++) { c.beginPath(); c.moveTo(0, FV(i / 10)); c.lineTo(MS, FV(i / 10)); c.stroke(); }
+  c.strokeStyle = INK; c.lineWidth = 2.5; c.strokeRect(1.25, 1.25, MS - 2.5, MS - 2.5);
+  c.font = `600 19px ${FONT.mono}`; c.fillStyle = INK; c.textAlign = 'center';
+  const ax = sp.axes();
+  for (const [u, lab] of ax.uticks) { c.fillRect(FU(u) - 1, MS, 2, 10); c.fillText(lab, FU(u), MS + 33); }
+  c.textAlign = 'left'; c.font = `700 26px ${FONT.body}`; c.fillText(ax.uname, MS - c.measureText(ax.uname).width, MS + 66);
+  if (mode !== 'print') return;   // lying flat during a page turn: the cards, seen from above, as small strips
+  for (const cd of CARDS.specs) { c.fillStyle = 'rgba(8,16,34,0.5)'; c.fillRect(0, FV(cd.v) - 3, MS, 6); }
+}
+function wallPlot(c, sp) {   // §9.4: the card at the back, the error axis
+  const ax = sp.axes(), Hh = WALLPX, hy = h => Hh - h * Hh;
+  c.fillStyle = PAPER; c.fillRect(0, 0, MS, Hh); c.strokeStyle = INK; c.lineWidth = 2.5; c.strokeRect(1.25, 1.25, MS - 2.5, Hh - 2.5);
+  c.strokeStyle = 'rgba(8,16,34,0.13)'; c.lineWidth = 1.4;
+  for (const [h] of ax.hticks) { c.beginPath(); c.moveTo(0, hy(h)); c.lineTo(MS, hy(h)); c.stroke(); }
+  c.font = `600 20px ${FONT.mono}`; c.fillStyle = INK; c.textAlign = 'left';
+  for (const [h, lab] of ax.hticks) { c.fillRect(0, hy(h) - 1, 12, 2); if (h > 0.04 && h < 0.97) c.fillText(lab, 18, hy(h) + 7); }
+  c.font = `700 26px ${FONT.body}`; c.textAlign = 'right'; c.fillText(ax.hname, MS - 18, 36); c.textAlign = 'left';
+  if (sp.refNote) { c.font = `600 21px ${FONT.mono}`; c.fillStyle = GREY; c.textAlign = 'right'; c.fillText(sp.refNote(), MS - 18, 66); c.textAlign = 'left'; }
+}
+
+/* ================= simulation state ================= */
+let spread = 0, cfg = null, st = null, playing = false, busy = false, acc = 0, liveDirty = true, boxDirty = true;
+const sim = { status: 'ready', t0: 0 };
+const pop = { rise: 0 };
+let HL = null;   // the video's highlighter: { sp, i } marks one block of a left page (unused in the book itself)
+function hlBand(c, sp, i, y0, h) {
+  if (!HL || HL.sp !== sp || HL.i !== i) return;
+  c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(255,208,40,0.62)'; c.fillRect(X0 + 8, y0, TW - 16, h); c.restore();
+}
+function setMark(sp, i) { HL = sp == null ? null : { sp, i }; if (sp === spread || sp == null) { drawLeftTop(); TX.top.needsUpdate = true; } }
+function paraM(c, sp, i, text, y) { const y1 = para(c, text, y); hlBand(c, sp, i, y - 36, y1 - y + 8); if (HL && HL.sp === sp && HL.i === i) { c.font = `600 32px ${FONT.body}`; c.fillStyle = INK; wrap(c, text, X0, y, TW, 46); } return y1; }
+const SHOW = { sticks: true, arcs: true };   // the walkthrough video brings these in when it names them; in the book they are always on
+const MODELNAME = { naive: 'do nothing', linear: 'the straight line', knn: 'the memorizer' };
+const kOf = s => KS[s.ki];
+const modelLabel = s => (s.model === 'knn' ? `memorizer, K = ${kOf(s)}` : MODELNAME[s.model]);
+// the role of each day on a card, from the row whose answer falls on it: 0 none, 1 training, 2 validation, 3 the gap
+function rolesFor(train, val, gapRows) {
+  const r = new Uint8Array(NDAY), day = i => AP.O[i] + AP.h;
+  for (const i of train) r[day(i)] = 1;
+  for (const i of gapRows || []) r[day(i)] = 3;
+  for (const i of val) r[day(i)] = 2;
+  return r;
+}
+const ROLES_ALL = rolesFor(ALL, []);
+const ROLE_CACHE = new Map();
+function foldRoles(scheme, f) {
+  const key = scheme + f; if (ROLE_CACHE.has(key)) return ROLE_CACHE.get(key);
+  const [a, b] = AP.S[scheme][f], gapRows = []; for (let i = a[a.length - 1] + 1; i < b[0]; i++) gapRows.push(i);
+  const r = rolesFor(a, b, gapRows); ROLE_CACHE.set(key, r); return r;
+}
+const walkScheme = s => (s.win === 'rolling' ? 'rolling' : s.gap === 'off' ? 'nogap' : 'walk');
+function pickDays(scheme, n) {   // a dozen held-out rows, spread over the five folds and over time: [fold, row]
+  const out = [];
+  for (let k = 0; k < n; k++) { const f = k % 5, b = AP.S[scheme][f][1], q = ((k * 0.381966 + 0.13) % 1); out.push([f, b[Math.floor(q * b.length)]]); }
+  return out;
+}
+const PICKS = { shuffled: pickDays('shuffled', 12) };
+function arcOf(scheme, f, i) {   // the row the memorizer copied for row i of fold f (its nearest neighbour)
+  const [a, b] = AP.S[scheme][f], nb = neighbours(`${scheme}${f}`, a, b.map(r => AP.X[r])), r = b.indexOf(i);
+  return { f, t: AP.O[i] + AP.h, j: AP.O[nb[r][0]] + AP.h, i, src: nb[r][0] };
+}
+
+/* ================= spreads: copy, figures, live read-outs ================= */
+const CARD3 = { n: 3, dv: 0.3, step: 0.33, ch: 0.3, v0: 0.08 }, CARD5 = { n: 5, dv: 0.19, step: 0.215, ch: 0.205, v0: 0.06 };
+const SPREADS = [
+  {
+    id: 'memo', fk: 'cards', layout: CARD3, stepMs: 40, perStep: 24, st: { model: 'knn', ki: 0, k: 0, drawer: false },
+    hint: 'Press Play: a window of 20 days slides along the three cards, and each orange stick is a miss. Move the memorizer’s K. Then open the drawer: the real 2023. Drag to orbit. Press ? Guide for labels.',
+    reset(s) { s.k = 0; }, step(s) { s.k = Math.min(AP.T.length, s.k + this.perStep); return s.k >= AP.T.length; }, done: s => s.k >= AP.T.length,
+    cards(s = this.st) {
+      return [['knn', `The memorizer, K = ${kOf(s)}`], ['linear', 'The straight line'], ['naive', 'Do nothing: today’s price']].map(([m, title]) => {
+        const fit = apScore(m, kOf(s), 'fitted').avg, fut = apScore(m, kOf(s), 'future').avg, done = this.done(s);
+        return { title, role: ROLES_ALL, open2023: s.drawer, score: done ? `fitted rows ${pc(fit)}${s.drawer ? `   2023 ${pc(fut)}` : ''}` : '', model: m };
+      });
+    },
+    sticks(s = this.st) {   // [card, day, actual, forecast]
+      const out = [];
+      this.cards(s).forEach((cd, n) => {
+        const P = apScore(cd.model, kOf(s), 'fitted').pred;
+        for (let i = 0; i < s.k; i++) out.push([n, AP.O[i] + AP.h, AP.T[i], P[i]]);
+        if (s.drawer) { const F = apScore(cd.model, kOf(s), 'future').pred; AP.Tf.forEach((a, i) => out.push([n, AP.Of[i] + AP.h, a, F[i]])); }
+      });
+      return out;
+    },
+    windowAt(s = this.st) { return sim.status === 'ready' || sim.status === 'done' ? null : Math.min(s.k, AP.T.length) - 1; },
+    axes() { return { uname: 'time →', uticks: YEARS.map(([y, d]) => [DAYU(d), String(y)]) }; },
+    plot(c, mode) { floorPlot(c, this, mode); },
+    static(c) {
+      let y = header(c, '9.1', 'It Memorized');
+      y = paraM(c, 0, 0, 'A row of the table: 20 closing prices of Apple, and the answer, the close 20 trading days later.', y);
+      y = rowStrip(c, y);
+      y = paraM(c, 0, 1, 'The memorizer, K nearest neighbours with K = 1, copies the answer of the 20 days most like these.', y);
+      return samplesStrip(c, y);
+    },
+    live(c) {
+      const s = st, done = this.done(s), F = m => apScore(m, kOf(s), 'fitted').avg, U = m => apScore(m, kOf(s), 'future').avg;
+      liveHead(c, 'MISS LOG: AVERAGE % MISS');
+      rows(c, [['', 'fitted rows', INK_SOFT], [`memorizer, K = ${kOf(s)}`, done ? pc(F('knn')) : '–', BLUE], ['the straight line', done ? pc(F('linear')) : '–'], ['do nothing', done ? pc(F('naive')) : '–'], ['rows', `${Math.min(s.k, AP.T.length)} of ${AP.T.length}`]], X0, 892, 380, 42);
+      c.font = `600 18px ${FONT.mono}`; c.fillStyle = INK_SOFT; spaced(c, '2023: THE DRAWER', 580, 852, 2);
+      rows(c, [[`memorizer`, s.drawer ? pc(U('knn')) : 'closed', PURPLE], ['straight line', s.drawer ? pc(U('linear')) : 'closed', PURPLE], ['do nothing', s.drawer ? pc(U('naive')) : 'closed', PURPLE], ['rows', String(AP.Tf.length)]], 580, 892, 348, 42);
+      statusLine(c, statusMemo(), INK, 1146);
+      note(c, s.drawer ? 'perfect hindsight, no foresight' : 'it can overfit. Not a bad thing: now rehearse it', 1214);
+      pageNum(c, PAGE0);
+    },
+    fig: () => ({ num: '9.1', title: 'Three models on the rows they learned from', caption: 'Time runs left to right, Apple’s close up each card, one card per model. Each orange stick is a miss on one row: from the real close to the forecast.', legend: [['training rows', ROLE.train[0]], ['a miss', ORANGE], ['2023', PURPLE]] }),
+  },
+  {
+    id: 'shuffle', fk: 'cards', layout: CARD5, stepMs: 650, st: { model: 'knn', ki: 0, k: 0, extra: 0 },
+    hint: 'Press Play: for a dozen held-out days, an arc shows the day the memorizer copied. Red arcs land on a later day. Press Next day for more. Compare the straight line and do nothing. Drag to orbit. Press ? Guide for labels.',
+    reset(s) { s.k = 0; s.extra = 0; s.clicked = []; }, step(s) { s.k = Math.min(12, s.k + 1); return s.k >= 12; }, done: s => s.k >= 12,
+    scheme: () => 'shuffled',
+    cards(s = this.st) { const r = apScore(s.model, kOf(s), 'shuffled'); return [0, 1, 2, 3, 4].map(f => ({ title: `Fold ${f + 1}`, role: foldRoles('shuffled', f), score: pc(r.folds[f]), f })); },
+    sticks(s = this.st) { const out = [], r = apScore(s.model, kOf(s), 'shuffled'); AP.S.shuffled.forEach(([, b], f) => b.forEach((i, n) => out.push([f, AP.O[i] + AP.h, AP.T[i], r.pred[f][n]]))); return out; },
+    arcs(s = this.st) { if (s.model !== 'knn') return []; const P = PICKS.shuffled.slice(0, s.k); for (let e = 0; e < s.extra; e++) P.push(extraPick('shuffled', e)); P.push(...(s.clicked || [])); return P.map(([f, i]) => arcOf('shuffled', f, i)); },
+    axes() { return { uname: 'time →', uticks: YEARS.map(([y, d]) => [DAYU(d), String(y)]) }; },
+    plot(c, mode) { floorPlot(c, this, mode); },
+    static(c) {
+      let y = header(c, '9.2', 'Shuffle, and It Sees the Future');
+      y = paraM(c, 1, 0, 'For a table of customers, shuffle and split is right: the rows do not know each other.', y);
+      y = kfoldGrid(c, y);
+      return paraM(c, 1, 1, 'A time series is not IID: day t and t + 1 are serially correlated. Put them in different buckets and there is leakage. In finance: look-ahead bias.', y);
+    },
+    live(c) {
+      const s = st, r = apScore(s.model, kOf(s), 'shuffled'), g = LOOK.shuffled || (LOOK.shuffled = lookups('shuffled')), z = this.arcs(s).slice(-1)[0];
+      liveHead(c, 'SHUFFLED 5-FOLD');
+      rows(c, [['model', modelLabel(s), s.model === 'knn' ? BLUE : INK], ['average of 5 folds', pc(r.avg), RED], ['do nothing, same folds', pc(apScore('naive', 1, 'shuffled').avg)], ['look-ups next door', s.model === 'knn' ? pct0(mean(g.map(v => +(Math.abs(v) <= 1)))) : '–'], ['look-ups from the future', s.model === 'knn' ? pct0(mean(g.map(v => +(v > 0)))) : '–', RED]], X0, 892, 410, 42);
+      zoomBox(c, 580, 838, 348, 262, z ? { t: z.t, j: z.j, role: foldRoles('shuffled', z.f) } : null);
+      statusLine(c, statusShuffle(r.avg), INK, 1146);
+      note(c, s.model === 'knn' ? 'it reads the answer off its neighbour' : 'no look-ups: nothing to leak', 1214);
+      pageNum(c, PAGE0 + 2);
+    },
+    fig: () => ({ num: '9.2', title: 'Shuffled folds: five cards, held-out days everywhere', caption: 'One card per fold, stepping up and away. Blue days train the model, amber days are held out and scored. An arc joins a held-out day to the day the memorizer copied.', legend: [['training', ROLE.train[0]], ['held out', ROLE.val[0]], ['from the future', RED]] }),
+  },
+  {
+    id: 'walk', fk: 'cards', layout: CARD5, stepMs: 900, st: { model: 'knn', ki: 0, k: 0, extra: 0, win: 'expanding', gap: 'on' },
+    hint: 'Press Play: the folds run one after the other, each trained only on the past. Switch Expanding and Rolling, the Gap on and off, and the model. Next day adds a look-up. Drag to orbit. Press ? Guide for labels.',
+    reset(s) { s.k = 0; s.extra = 0; s.clicked = []; }, step(s) { s.k = Math.min(5, s.k + 1); return s.k >= 5; }, done: s => s.k >= 5,
+    scheme: s => walkScheme(s),
+    cards(s = this.st) {
+      const sc = walkScheme(s), r = apScore(s.model, kOf(s), sc);
+      return [0, 1, 2, 3, 4].map(f => ({ title: `Fold ${f + 1}`, role: foldRoles(sc, f), score: f < s.k ? pc(r.folds[f]) : '', cutoff: AP.O[AP.S[sc][f][1][0]], f }));
+    },
+    sticks(s = this.st) { const out = [], sc = walkScheme(s), r = apScore(s.model, kOf(s), sc); AP.S[sc].forEach(([, b], f) => { if (f < s.k) b.forEach((i, n) => out.push([f, AP.O[i] + AP.h, AP.T[i], r.pred[f][n]])); }); return out; },
+    arcs(s = this.st) {
+      if (s.model !== 'knn') return []; const sc = walkScheme(s), P = [];
+      for (let f = 0; f < s.k; f++) { const b = AP.S[sc][f][1]; P.push([f, b[Math.floor(b.length * 0.55)]]); }
+      for (let e = 0; e < s.extra; e++) P.push(extraPick(sc, e, s.k)); P.push(...(s.clicked || []).filter(([f]) => f < s.k));
+      return P.map(([f, i]) => arcOf(sc, f, i));
+    },
+    axes() { return { uname: 'time →', uticks: YEARS.map(([y, d]) => [DAYU(d), String(y)]) }; },
+    plot(c, mode) { floorPlot(c, this, mode); },
+    static(c) {
+      let y = header(c, '9.3', 'Walk Forward');
+      y = paraM(c, 2, 0, 'Train on the past, score what comes next, move the cutoff, repeat. At the cutoff you only know what had happened by then.', y);
+      y = paraM(c, 2, 1, 'Expanding keeps all of the past: good when data is short. Rolling keeps a fixed window: for long series, and to avoid structural changes.', y);
+      return paraM(c, 2, 2, 'The gap: the answer is h = 20 days ahead, so the last h − 1 = 19 rows before the cutoff have answers nobody knows yet. Drop them.', y);
+    },
+    live(c) {
+      const s = st, sc = walkScheme(s), r = apScore(s.model, kOf(s), sc), g = LOOK[sc] || (LOOK[sc] = lookups(sc)), z = this.arcs(s).slice(-1)[0], all = s.k >= 5;
+      liveHead(c, 'WALK FORWARD');
+      rows(c, [['model', modelLabel(s), s.model === 'knn' ? BLUE : INK], ['average of 5 folds', all ? pc(r.avg) : '–', GREEN], ['the same, shuffled', pc(apScore(s.model, kOf(s), 'shuffled').avg), RED], ['nearest look-up', s.model === 'knn' ? `${Math.min(...g.map(v => -v))} days back` : '–'], ['look-ups from the future', s.model === 'knn' ? pct0(mean(g.map(v => +(v > 0)))) : '–']], X0, 892, 410, 42);
+      if (z && s.model === 'knn') zoomBox(c, 580, 838, 348, 262, { t: z.t, j: z.j, role: foldRoles(sc, z.f) });
+      else foldBars(c, 580, 838, 348, 262, 'THE FIVE FOLDS', r.folds.map((v, f) => (f < s.k ? v : null)), all ? r.avg : null, null, Math.max(10, ...r.folds) * 1.1);
+      statusLine(c, statusWalk(r), INK, 1146);
+      note(c, all ? 'one test period is one draw: five folds, five draws' : 'only the past, every time', 1214);
+      pageNum(c, PAGE0 + 4);
+    },
+    fig: s => ({ num: '9.3', title: s.win === 'rolling' ? 'Walk forward with a rolling window' : 'Walk forward with an expanding window', caption: 'The same five cards, now in time order: each fold trains on the days before its cutoff (dashed), skips the gap and scores the next half year.', legend: [['training', ROLE.train[0]], ['gap', ROLE.gap[0]], ['scored', ROLE.val[0]]] }),
+  },
+  {
+    id: 'prune', fk: 'ribbons', stepMs: 260, st: { series: 'curve', fi: 0, k: 0, drawer: false },
+    hint: 'Press Play: the model grows more flexible from left to right. Watch the four scores. Move the Flexibility slider to prune it back; switch to the Apple price. Then open the drawer: the real future. Drag to orbit. Press ? Guide for labels.',
+    reset(s) { s.k = 0; s.fi = 0; }, step(s) { s.fi = Math.min(this.flex(s).length - 1, s.fi + 1); s.k++; return s.fi >= this.flex(s).length - 1; }, done: s => s.fi >= SPREADS[3].flex(s).length - 1,
+    flex: s => (s.series === 'curve' ? LEAVES : KS.slice().reverse()),
+    flexU(s, i) { const L = this.flex(s); return s.series === 'curve' ? 0.05 + 0.9 * Math.log(L[i] / 2) / Math.log(250) : 0.05 + 0.9 * Math.log(100 / L[i]) / Math.log(100); },
+    flexName: (s, v) => (s.series === 'curve' ? `${v} leaves` : `K = ${v}`),
+    scores(s = this.st) {   // the four ribbons over the flexibility list, the reference line for each, and the axis maximum
+      if (s.series === 'curve') { const T = cuScores('tree'), L = cuScores('linear'); return { R: ['fitted', 'shuffled', 'walk', 'future'].map(k => T[k]), ref: ['fitted', 'shuffled', 'walk', 'future'].map(k => L[k]), refName: 'straight line', max: 8 }; }
+      const K = this.flex(s), R = ['fitted', 'shuffled', 'walk', 'future'].map(k => K.map(v => apScore('knn', v, k).avg));
+      return { R, ref: ['fitted', 'shuffled', 'walk', 'future'].map(k => apScore('naive', 1, k).avg), refName: 'do nothing', max: 20 };
+    },
+    axes(s = this.st) {
+      const L = this.flex(s), tk = s.series === 'curve' ? [2, 8, 32, 128, 500] : [100, 25, 5, 1];
+      const S = this.scores(s), hs = s.series === 'curve' ? [0, 2, 4, 6, 8] : [0, 5, 10, 15, 20];
+      return { uname: s.series === 'curve' ? 'flexible →  (leaves of the tree)' : 'flexible →  (the memorizer’s K)', uticks: tk.map(v => [this.flexU(s, L.indexOf(v)), String(v)]), hname: s.series === 'curve' ? 'error: average miss × 100' : 'error: average % miss', hticks: hs.map(v => [v / S.max, String(v)]) };
+    },
+    refNote() { const S = this.scores(this.st); return S.ref[2] > S.max ? `the straight line: ${d1(S.ref[2])}, off the card` : ''; },
+    plot(c, mode) { floorPlot(c, this, mode); },
+    static(c) {
+      let y = header(c, '9.4', 'Prune It Back');
+      y = quoteBox(c, '“If your model cannot overfit, then it’s not flexible enough. A good model is a model that can overfit, and then you prune it back.”', y);
+      y = paraM(c, 3, 0, '1. Tune on the validation folds. Open the test drawer once, at the end.', y);
+      y = paraM(c, 3, 1, '2. Fit everything inside each fold, the scaler included.', y);
+      y = paraM(c, 3, 2, '3. Score the horizon you will forecast: h, and the step.', y);
+      c.font = `600 25px ${FONT.mono}`; c.fillStyle = INK; c.fillText('cross_validation(h, n_windows, step_size)', X0, y); return y + 40;
+    },
+    live(c) {
+      const s = st, S = this.scores(s), L = this.flex(s), i = s.fi, W_ = S.R[2], best = W_.indexOf(Math.min(...W_)), xs = L.map((_, j) => j);
+      liveHead(c, `${s.series === 'curve' ? 'A TREE' : 'MEMORIZER'}: ${this.flexName(s, L[i]).toUpperCase()}`);
+      rows(c, [['on the fitted rows', d1(S.R[0][i]), BLUE], ['shuffled folds', d1(S.R[1][i]), RED], ['walk forward', d1(S.R[2][i]), GREEN], ['the future', s.drawer ? d1(S.R[3][i]) : 'in the drawer', PURPLE], [`${S.refName}, walking`, d1(S.ref[2]), GREY]], X0, 892, 410, 42);
+      chart(c, 580, 838, 348, 262, { title: 'FOUR SCORES', x0: 0, x1: L.length - 1, y0: 0, y1: S.max, ystep: s.series === 'curve' ? 2 : 5, xticks: [[0, s.series === 'curve' ? '2' : '100'], [L.length - 1, s.series === 'curve' ? '500' : '1']], xlabel: 'flexible →',
+        series: [0, 1, 2, 3].filter(k => k < 3 || s.drawer).map(k => ({ xs, v: S.R[k].map(v => Math.min(v, S.max * 1.05)), color: [BLUE, RED, GREEN, PURPLE][k], w: 3 })).concat(S.ref[2] < S.max ? [{ xs: [0, L.length - 1], v: [S.ref[2], S.ref[2]], color: GREY, w: 2.5, dash: true }] : []),
+        dots: [[i, S.R[2][i], GREEN, 7]] });
+      statusLine(c, statusPrune(S, best), INK, 1146);
+      note(c, s.series === 'curve' ? 'it can overfit. Good. Walk forward says how far to prune back' : 'on a stock price, doing nothing is hard to beat', 1214);
+      pageNum(c, PAGE0 + 6);
+    },
+    fig: s => ({ num: '9.4', title: s.series === 'curve' ? 'Four scores for a tree on the curve series' : 'Four scores for the memorizer on Apple', caption: 'Flexibility grows from left to right. Each ribbon is one way to score the same model; the dashed grey line on each is the simple model scored the same way.', legend: [['fitted', BLUE], ['shuffled', RED], ['walk forward', GREEN], ['the future', PURPLE]] }),
+  },
+];
+const LOOK = {};
+const pct0 = v => Math.round(v * 100) + '%';
+function extraPick(scheme, e, folds = 5) {   // Next day: one more held-out row, walking through the folds
+  const f = e % Math.max(1, folds), b = AP.S[scheme][f][1]; return [f, b[Math.floor(((e * 0.618034 + 0.29) % 1) * b.length)]];
+}
+function statusMemo() {
+  const s = st; if (sim.status === 'ready') return 'Ready: press Play to slide the 20-day window along the cards';
+  if (!SPREADS[0].done(s)) return `Row ${s.k} of ${AP.T.length}: every stick is one miss`;
+  const m = apScore('knn', kOf(s), 'fitted').avg;
+  if (s.drawer) return `2023: the memorizer misses by ${pc(apScore('knn', kOf(s), 'future').avg)}, doing nothing by ${pc(apScore('naive', 1, 'future').avg)}`;
+  return kOf(s) === 1 ? `K = 1: a miss of ${pc(m)}. It copied its own answers` : `K = ${kOf(s)}: ${pc(m)} on the rows it learned from`;
+}
+function statusShuffle(avg) {
+  if (st.model !== 'knn') return `${MODELNAME[st.model][0].toUpperCase() + MODELNAME[st.model].slice(1)}: ${pc(avg)} on shuffled folds`;
+  return `${pc(avg)}, ${d1(apScore('naive', 1, 'shuffled').avg / avg)} times better than doing nothing. A money machine?`;
+}
+function statusWalk(r) {
+  if (st.k < 5) return st.k === 0 ? 'Ready: press Play to walk forward, one fold at a time' : `Fold ${st.k} done: trained only on the days before its cutoff`;
+  if (st.model !== 'knn') return `${MODELNAME[st.model][0].toUpperCase() + MODELNAME[st.model].slice(1)}: ${pc(r.avg)} walking forward`;
+  return `Walking forward, the memorizer misses by ${pc(r.avg)}: worse than doing nothing`;
+}
+function statusPrune(S, best) {
+  const s = st, L = SPREADS[3].flex(s);
+  if (s.series === 'curve') return `Walk forward is lowest at ${L[best]} leaves (${d1(S.R[2][best])}); the straight line ${d1(S.ref[2])}`;
+  return `Every K is above doing nothing (${d1(S.ref[2])}) walking forward: prune all the way back`;
+}
+
+function drawLeftTop() { const c = P.top.ctx; prep(c); paper(c, true, 0, SPLIT); LAYOUT[spread] = cfg.static(c, st); }
+function drawLeftLive() { const c = P.live.ctx; prep(c, SPLIT); paper(c, true, SPLIT, CH); cfg.live(c); }
+function drawLeftFull(c) { prep(c); paper(c, true, 0, CH); cfg.static(c, st); cfg.live(c); }
+function drawRight(c, i, print) {
+  const sp = SPREADS[i], fg = sp.fig(sp.st);
+  prep(c); paper(c, false, 0, CH);
+  c.fillStyle = INK_SOFT; c.font = `600 22px ${FONT.mono}`; spaced(c, `FIG. ${fg.num}`, MX0, MY0 + MS + 112, 3);
+  c.fillStyle = INK; fitText(c, fg.title, MX0 + 160, MY0 + MS + 112, MS - 160, 'italic 600', 33, FONT.body);
+  c.save(); c.translate(MX0, MY0); sp.plot(c, print && i === spread ? 'print' : 'blank'); c.restore();
+  c.font = `600 25px ${FONT.body}`; c.fillStyle = INK; wrap(c, fg.caption, MX0, MY0 + MS + 156, MS, 35);
+  let lx = MX0;
+  for (const [name, col, dash] of fg.legend || []) { swatch(c, col, lx, 1268, dash); c.font = `600 24px ${FONT.body}`; c.fillStyle = INK; c.fillText(name, lx + 46, 1268); lx += 46 + c.measureText(name).width + 40; }
+  pageNum(c, PAGE0 + 1 + 2 * i);
+}
+function drawWall() { const c = P.wall.ctx; prep(c); if (cfg.fk === 'ribbons') wallPlot(c, cfg); TX.wall.needsUpdate = true; }
+
+/* ================= three.js scene ================= */
+const stage = $('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+catch (e) { $('fallback').hidden = false; throw e; }
+renderer.setPixelRatio(2);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NoToneMapping;
+stage.appendChild(renderer.domElement);
+renderer.domElement.setAttribute('aria-hidden', 'true');
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#120c08');
+scene.fog = new THREE.Fog('#120c08', 5, 11);
+const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 50);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 0.7; controls.maxDistance = 6.5; controls.maxPolarAngle = 1.4;
+
+// Light budget: with the reading light on, a flat page receives almost exactly 1.0, so white paper renders as
+// pure white. With it off only a dim room light is left: dark, but the page can still be read.
+const LIGHT = { key: 2.63, roomOn: 0.75, roomOff: 0.36, fillOn: 0.25, fillOff: 0.12 };
+const room = new THREE.HemisphereLight(0xffffff, 0x241a14, LIGHT.roomOn); scene.add(room);
+const lamp = new THREE.SpotLight(0xffffff, LIGHT.key, 0, 0.8, 0.45, 0);
+lamp.position.set(1.4, 2.9, 0.5); lamp.target.position.set(0, 0, 0.05);
+lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0003; lamp.shadow.normalBias = 0.01;
+lamp.shadow.camera.near = 1; lamp.shadow.camera.far = 7;
+scene.add(lamp, lamp.target);
+const fill = new THREE.DirectionalLight(0xffffff, LIGHT.fillOn); fill.position.set(-2.2, 1.6, 2.6); scene.add(fill);
+
+function canvasTex(canvas, mirror) {
+  const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  if (mirror) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; }
+  return t;
+}
+
+// desk
+(() => {
+  const c = makeCanvas(1024, 1024), g = c.getContext('2d');
+  g.fillStyle = '#3a2416'; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 280; i++) {
+    const y = Math.random() * 1100 - 40, amp = 3 + Math.random() * 12, fr = 0.002 + Math.random() * 0.006, ph = Math.random() * 6;
+    g.strokeStyle = Math.random() < 0.5 ? `rgba(18,9,4,${0.12 + Math.random() * 0.25})` : `rgba(100,66,38,${0.1 + Math.random() * 0.22})`;
+    g.lineWidth = 1 + Math.random() * 3; g.beginPath();
+    for (let x = 0; x <= 1024; x += 16) { const yy = y + Math.sin(x * fr + ph) * amp; x ? g.lineTo(x, yy) : g.moveTo(x, yy); }
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }));
+  desk.rotation.x = -Math.PI / 2; desk.position.y = -0.022; desk.receiveShadow = true; scene.add(desk);
+})();
+
+// book: cloth cover, two page blocks with visible page edges, a ribbon
+const cover = new THREE.Mesh(new THREE.BoxGeometry(2 * W + 0.12, 0.022, H + 0.1), new THREE.MeshStandardMaterial({ color: 0x4d525b, roughness: 0.9 }));
+cover.position.y = -0.011; cover.castShadow = cover.receiveShadow = true; scene.add(cover);
+function stripeTex(alongU) {
+  const c = makeCanvas(alongU ? 128 : 4, alongU ? 4 : 128), g = c.getContext('2d');
+  for (let i = 0; i < 128; i++) { const v = 206 + Math.random() * 44; g.fillStyle = `rgb(${v},${v},${v})`; alongU ? g.fillRect(i, 0, 1, 4) : g.fillRect(0, i, 4, 1); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  alongU ? t.repeat.set(9, 1) : t.repeat.set(1, 9); return t;
+}
+const blockMats = [new THREE.MeshStandardMaterial({ map: stripeTex(false), roughness: 1 }), new THREE.MeshStandardMaterial({ map: stripeTex(true), roughness: 1 })];
+for (const side of [-1, 1]) {
+  const sh = new THREE.Shape(); sh.moveTo(0, 0);
+  for (let i = 0; i <= 40; i++) { const d = (i / 40) * W; sh.lineTo(side * d, pageY(d) - 0.0004); }
+  sh.lineTo(side * W, 0); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: H, bevelEnabled: false }); g.translate(0, 0, -H / 2);
+  const m = new THREE.Mesh(g, blockMats); m.castShadow = m.receiveShadow = true; scene.add(m);
+}
+(() => {
+  const z = H / 2, curve = new THREE.CatmullRomCurve3([[0, 0.016, z - 0.004], [0.003, 0.009, z + 0.02], [0.008, 0.004, z + 0.053], [0.015, -0.012, z + 0.07], [0.03, -0.0205, z + 0.11], [0.07, -0.021, z + 0.21]].map(p => new THREE.Vector3(...p)));
+  const pts = curve.getPoints(28), pos = [], idx = [];
+  pts.forEach((p, i) => { pos.push(p.x - 0.011, p.y, p.z, p.x + 0.011, p.y, p.z); if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x9a1f1a, roughness: 0.55, side: THREE.DoubleSide })); m.castShadow = true; scene.add(m);
+})();
+
+// Page textures are sampled one notch sharper than the default, so small text holds up when the book is far away.
+function crisp(mat) {
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor *= texture2D( map, vMapUv, -0.65 );\n#endif'); };
+  return mat;
+}
+function gridGeo(nu, nv) {
+  const uv = [], idx = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) uv.push(i / nu, 1 - j / nv);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((nu + 1) * (nv + 1) * 3), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+function pageSheet(side, tex, v0, v1) {
+  const nu = 56, nv = 2, g = gridGeo(nu, nv), a = g.attributes.position.array;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const u = i / nu, d = side > 0 ? u * W : (1 - u) * W, k = (j * (nu + 1) + i) * 3;
+    a[k] = side * d; a[k + 1] = pageY(d) + 0.0006; a[k + 2] = -H / 2 + lerp(v0, v1, j / nv) * H;
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, crisp(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }))); m.receiveShadow = true; scene.add(m); return m;
+}
+const TX = { top: canvasTex(P.top.canvas), live: canvasTex(P.live.canvas), right: canvasTex(P.right.canvas), front: canvasTex(P.front.canvas), back: canvasTex(P.back.canvas, true), card: canvasTex(P.card.canvas) };
+pageSheet(-1, TX.top, 0, SPLIT / CH); pageSheet(-1, TX.live, SPLIT / CH, 1); pageSheet(1, TX.right, 0, 1);
+
+// the turning leaf: its front carries the old right page, its back the new left page
+const FNU = 44, FNV = 2, flipGeo = gridGeo(FNU, FNV), flipper = new THREE.Group();
+for (const [tex, sideMode] of [[TX.front, THREE.FrontSide], [TX.back, THREE.BackSide]]) {
+  const m = new THREE.Mesh(flipGeo, crisp(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, side: sideMode })));
+  m.castShadow = m.receiveShadow = true; m.frustumCulled = false; flipper.add(m);
+}
+flipper.visible = false; scene.add(flipper);
+function setFlip(phi, dir) {
+  const a = flipGeo.attributes.position.array, D = W / FNU, xs = [0], ys = [0];
+  let x = 0, y = 0;
+  for (let i = 1; i <= FNU; i++) {
+    const ang = clamp(phi - dir * 0.85 * Math.sin(phi) * Math.pow(((i - 0.5) * D) / W, 1.3), 0, Math.PI);
+    x += Math.cos(ang) * D; y += Math.sin(ang) * D; xs.push(x); ys.push(y);
+  }
+  for (let j = 0; j <= FNV; j++) for (let i = 0; i <= FNU; i++) {
+    const k = (j * (FNU + 1) + i) * 3;
+    a[k] = xs[i]; a[k + 1] = BASE + ys[i] + (1 - Math.sin(phi)) * pageLift(i * D) + 0.0016; a[k + 2] = -H / 2 + (j / FNV) * H;
+  }
+  flipGeo.attributes.position.needsUpdate = true; flipGeo.computeVertexNormals();
+}
+
+// reading light: a desk lamp to the right of the book. Click it (or the Light button) to switch it on and off.
+const lampModel = new THREE.Group();
+const lampGlow = { bulb: new THREE.MeshBasicMaterial({ color: 0xfff4dc }), inner: new THREE.MeshBasicMaterial({ color: 0xffe3ad, side: THREE.BackSide }) };
+(() => {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3b3f47, roughness: 0.42, metalness: 0.25 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb98a3c, roughness: 0.35, metalness: 0.35 });
+  const rod = (p, q, r, mat) => { const d = q.clone().sub(p), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 14), mat); m.position.copy(p).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); return m; };
+  const ball = (p, r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat); m.position.copy(p); return m; };
+  const foot = V(1.46, -0.022, -0.12), elbow = V(1.57, 0.42, -0.32), head = V(1.27, 0.62, -0.14), aimAt = V(0.62, 0, 0.1);
+  const dir = aimAt.clone().sub(head).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), dir);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.108, 0.024, 40), dark); base.position.copy(foot).add(V(0, 0.012, 0));
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.03, 20), brass); collar.position.copy(foot).add(V(0, 0.038, 0));
+  const shadeGeo = new THREE.CylinderGeometry(0.032, 0.1, 0.15, 40, 1, true);
+  const shade = new THREE.Mesh(shadeGeo, dark), inner = new THREE.Mesh(shadeGeo, lampGlow.inner);
+  for (const m of [shade, inner]) { m.position.copy(head).addScaledVector(dir, 0.075); m.quaternion.copy(q); }
+  inner.scale.setScalar(0.985);
+  lampModel.add(base, collar, rod(foot.clone().add(V(0, 0.04, 0)), elbow, 0.0085, brass), rod(elbow, head, 0.0085, brass),
+    ball(elbow, 0.017, dark), ball(head, 0.034, dark), shade, inner, ball(head.clone().addScaledVector(dir, 0.1), 0.03, lampGlow.bulb));
+  base.receiveShadow = true;
+  scene.add(lampModel);
+})();
+let lampOn = true, lampLevel = 1;
+function setLampLevel(k) {
+  lampLevel = k; lamp.intensity = LIGHT.key * k; room.intensity = lerp(LIGHT.roomOff, LIGHT.roomOn, k); fill.intensity = lerp(LIGHT.fillOff, LIGHT.fillOn, k);
+  lampGlow.bulb.color.set(0x57534c).lerp(new THREE.Color(0xfff4dc), k); lampGlow.inner.color.set(0x25262a).lerp(new THREE.Color(0xffe3ad), k);
+}
+function setLamp(on, instant) {
+  lampOn = !!on; $('light').setAttribute('aria-pressed', String(lampOn));
+  if (!instant) sfx.lamp(lampOn);
+  const from = lampLevel, to = lampOn ? 1 : 0;
+  if (instant) setLampLevel(to); else tween(260, p => setLampLevel(lerp(from, to, p)));
+  $('live').textContent = lampOn ? 'Reading light on' : 'Reading light off';
+}
+TX.wall = canvasTex(P.wall.canvas);
+
+/* ================= the pop-up: cards standing on steps (§9.1 to §9.3), ribbons over a floor (§9.4) ================= */
+const popRoot = new THREE.Group(); scene.add(popRoot);
+const CARD = { w: (MS / CW) * W, h: (MS / CH) * H }, ALPHA = THREE.MathUtils.degToRad(40), CARD_Y = 0.0032;
+const HINGE = new THREE.Vector3(((MX0 + MS / 2) / CW) * W, pageY(((MX0 + MS / 2) / CW) * W) + LIFT, -H / 2 + ((MY0 + MS) / CH) * H);
+const easel = new THREE.Group(); easel.position.copy(HINGE); popRoot.add(easel);
+const paperMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.95 });
+(() => {
+  const back = new THREE.Mesh(new THREE.BoxGeometry(CARD.w, 0.003, CARD.h), paperMat); back.position.set(0, 0.0015, -CARD.h / 2);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w, CARD.h), crisp(new THREE.MeshStandardMaterial({ map: TX.card, roughness: 0.95 })));
+  face.rotation.x = -Math.PI / 2; face.position.set(0, CARD_Y, -CARD.h / 2);
+  back.receiveShadow = face.receiveShadow = true;   // no cast shadow: a standing card would darken the left page
+  easel.add(back, face);
+})();
+const cardLocal = (px, py, off, out) => (out || new THREE.Vector3()).set((px / MS - 0.5) * CARD.w, CARD_Y + (off || 0), -(1 - py / MS) * CARD.h);
+function cardWorld(px, py, off) { easel.updateMatrixWorld(); return easel.localToWorld(cardLocal(px, py, off)); }
+const lineRes = new THREE.Vector2(800, 600), LINE_MATS = [];
+const lineMat = (color, width, extra) => { const m = new LineMaterial({ color, linewidth: width, ...extra }); m.resolution.copy(lineRes); LINE_MATS.push(m); return m; };
+function setLine(l, pts) { l.geometry.dispose(); const g = new LineGeometry(); g.setPositions(pts); l.geometry = g; }
+easel.visible = false;   // B2's lectern card is not used in this book
+for (const sp of SPREADS) sp.kind = 'surface';
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Vector3(), _m4 = new THREE.Matrix4(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), _c = new THREE.Color();
+const ZFAR = -H / 2 + (MY0 / CH) * H, ZNEAR = -H / 2 + ((MY0 + MS) / CH) * H, dOf = u => ((MX0 + u * MS) / CW) * W;
+const boxG = new THREE.Group(); popRoot.add(boxG);
+function boxAt(u, v, h, out) { const d = dOf(u); return (out || new THREE.Vector3()).set(d, pageY(d) + LIFT + HB * pop.rise * h, lerp(ZNEAR, ZFAR, v)); }
+const selfLit = (map, k = 0.42) => crisp(new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: k, roughness: 0.95, side: THREE.DoubleSide }));
+// ---- cards: one canvas texture each, for the two layouts (three models; five folds)
+const CARDPX = 1200, cardH = L => Math.round(CARDPX * (L.ch * HB) / ((MS / CW) * W));
+function mkCards(L) {
+  const h = cardH(L);
+  return Array.from({ length: L.n }, (_, n) => {
+    const cv = mk(CARDPX, h), tex = canvasTex(cv.canvas), geo = gridGeo(1, 1), mesh = new THREE.Mesh(geo, selfLit(tex));
+    mesh.frustumCulled = false; mesh.visible = false; mesh.userData.card = n; boxG.add(mesh);
+    return { cv, tex, geo, mesh, h };
+  });
+}
+const CARDSETS = new Map([[CARD3, mkCards(CARD3)], [CARD5, mkCards(CARD5)]]);
+const CARDS = { L: CARD3, set: CARDSETS.get(CARD3), specs: [] };
+const stepMat = new THREE.MeshStandardMaterial({ color: 0xf3f3f5, roughness: 0.95, emissive: 0xffffff, emissiveIntensity: 0.4 });
+const STEPS = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), stepMat); m.visible = false; m.frustumCulled = false; boxG.add(m); return m; });
+const cardV = (L, n) => L.v0 + n * L.dv, cardB = (L, n) => n * L.step;
+const priceFrac = (L, p) => { const h = cardH(L); return (6 + (p / PRICE_TOP) * (h - 12)) / h; };   // a price, as a share of the card's height from its bottom
+const cardPt = (n, day, p, dv, out) => { const L = CARDS.L; return boxAt(DAYU(day), cardV(L, n) - (dv || 0), cardB(L, n) + L.ch * priceFrac(L, p), out); };
+function placeCards() {
+  const L = CARDS.L;
+  for (const [lay, set] of CARDSETS) set.forEach((cd, n) => {
+    cd.mesh.visible = cfg.fk === 'cards' && lay === L;
+    if (!cd.mesh.visible) return;
+    const a = cd.geo.attributes.position.array, v = cardV(L, n), b = cardB(L, n);
+    for (let j = 0; j <= 1; j++) for (let i = 0; i <= 1; i++) { boxAt(i, v, j ? b : b + L.ch, _v); const k = (j * 2 + i) * 3; a[k] = _v.x; a[k + 1] = _v.y + 0.0006; a[k + 2] = _v.z; }
+    cd.geo.attributes.position.needsUpdate = true; cd.geo.computeVertexNormals(); cd.geo.computeBoundingSphere();
+  });
+  STEPS.forEach((m, n) => {   // step n + 1 carries card n + 1; it reaches back to the next card
+    m.visible = cfg.fk === 'cards' && n + 1 < L.n && pop.rise > 0.01;
+    if (!m.visible) return;
+    const v0 = cardV(L, n + 1), v1 = n + 2 < L.n ? cardV(L, n + 2) : Math.min(1, v0 + L.dv), top = cardB(L, n + 1);
+    boxAt(0, v0, 0, _v); boxAt(1, v1, top, _w);
+    m.position.set((_v.x + _w.x) / 2, (_v.y + _w.y) / 2, (_v.z + _w.z) / 2); m.scale.set(Math.abs(_w.x - _v.x), Math.max(1e-4, Math.abs(_w.y - _v.y)), Math.abs(_w.z - _v.z));
+  });
+}
+function drawCards() {
+  if (cfg.fk !== 'cards') return;
+  CARDS.L = cfg.layout; CARDS.set = CARDSETS.get(cfg.layout); CARDS.specs = cfg.cards(st);
+  CARDS.specs.forEach((spec, n) => { const cd = CARDS.set[n]; prep(cd.cv.ctx); drawCard(cd.cv.ctx, { ...spec, thin: CARDS.L.n > 3 }, CARDPX, cd.h); cd.tex.needsUpdate = true; spec.v = cardV(CARDS.L, n); });
+}
+// ---- sticks (misses), the window of §9.1, the look-up arcs and their dots
+const NDOT = 64, ballMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+const dotsM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0075, 14, 10), ballMat, NDOT); dotsM.frustumCulled = false; boxG.add(dotsM);   // no shadows (Pedram, 2026-12-18)
+function segs(color, width, extra) { const l = new LineSegments2(new LineSegmentsGeometry(), lineMat(color, width, extra)); l.frustumCulled = false; l.visible = false; boxG.add(l); return l; }
+function setSegs(l, arr) { l.geometry.dispose(); const g = new LineSegmentsGeometry(); if (arr.length) g.setPositions(arr); l.geometry = g; l.visible = arr.length > 0; }
+const sticksL = segs(HEX.orange, 1.7), windowL = segs(HEX.ink, 2.6), refL = segs(HEX.grey, 2.6), edgeL = segs(0x1a2340, 1.6, { transparent: true, opacity: 0.8 });
+const ARCS = Array.from({ length: 30 }, () => { const l = new Line2(new LineGeometry(), lineMat(HEX.ink, 2.8)); l.frustumCulled = false; l.visible = false; boxG.add(l); return l; });
+let ARCLIST = [], DOTPTS = [];
+function placeSticks() {
+  const a = [];
+  if (cfg.fk === 'cards' && SHOW.sticks) for (const [n, day, act, fc] of cfg.sticks(st)) { if (Math.abs(act - fc) < 0.08) continue; cardPt(n, day, act, 0.006, _v); cardPt(n, day, fc, 0.006, _w); a.push(_v.x, _v.y, _v.z, _w.x, _w.y, _w.z); }
+  setSegs(sticksL, a);
+}
+function placeWindow() {   // §9.1: the 20 days of the current row on each card, and an arc to its answer
+  const a = []; DOTPTS = DOTPTS.filter(p => !p.win);
+  const i = cfg.id === 'memo' ? cfg.windowAt(st) : null;
+  if (i != null && i >= 0) {
+    const L = CARDS.L, d0 = AP.O[i] - 19, d1 = AP.O[i], dt = d1 + AP.h;
+    for (let n = 0; n < L.n; n++) {
+      const v = cardV(L, n) - 0.008, b = cardB(L, n), u0 = DAYU(d0 - 0.5), u1 = DAYU(d1 + 0.5), h0 = b + 0.02 * L.ch, h1 = b + 0.98 * L.ch;
+      for (const [p, q] of [[[u0, h0], [u1, h0]], [[u1, h0], [u1, h1]], [[u1, h1], [u0, h1]], [[u0, h1], [u0, h0]]]) { boxAt(p[0], v, p[1], _v); boxAt(q[0], v, q[1], _w); a.push(_v.x, _v.y, _v.z, _w.x, _w.y, _w.z); }
+      DOTPTS.push({ n, day: dt, p: AP.T[i], win: true });
+    }
+  }
+  setSegs(windowL, a);
+}
+function bezier(A, B, C, k) { const out = []; for (let s = 0; s <= k; s++) { const t = s / k, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t; out.push(a * A.x + b * C.x + c * B.x, a * A.y + b * C.y + c * B.y, a * A.z + b * C.z + c * B.z); } return out; }
+function placeArcs() {
+  ARCLIST = cfg.fk === 'cards' && cfg.arcs && SHOW.arcs ? cfg.arcs(st).slice(-ARCS.length) : [];
+  DOTPTS = DOTPTS.filter(p => p.win);
+  ARCS.forEach((l, k) => {
+    const z = ARCLIST[k]; l.visible = !!z && pop.rise > 0.05; if (!l.visible) return;
+    const pa = DATA.apple[z.t], pb = DATA.apple[z.j], A = cardPt(z.f, z.t, pa, 0.01, new THREE.Vector3()), B = cardPt(z.f, z.j, pb, 0.01, new THREE.Vector3());
+    const L = CARDS.L, du = Math.abs(DAYU(z.j) - DAYU(z.t)), top = cardB(L, z.f) + L.ch * (Math.max(priceFrac(L, pa), priceFrac(L, pb)) + 0.9 + 2.5 * du);
+    const C = boxAt((DAYU(z.t) + DAYU(z.j)) / 2, cardV(L, z.f) - 0.06, top);
+    setLine(l, bezier(A, B, C, 28)); l.material.color.set(z.j > z.t ? HEX.red : HEX.ink); l.computeLineDistances();
+    DOTPTS.push({ n: z.f, day: z.t, p: pa }, { n: z.f, day: z.j, p: pb });
+  });
+  placeDots();
+}
+function placeDots() {
+  let k = 0;
+  if (cfg.fk === 'cards') for (const d of DOTPTS) { if (k >= NDOT) break; cardPt(d.n, d.day, d.p, 0.01, _v); _m4.makeTranslation(_v.x, _v.y, _v.z); dotsM.setMatrixAt(k, _m4); dotsM.setColorAt(k++, _c.set(HEX.ink)); }
+  else for (const b of BEADS) { if (k >= NDOT) break; _m4.makeTranslation(b.x, b.y, b.z); dotsM.setMatrixAt(k, _m4); dotsM.setColorAt(k++, _c.set(HEX.ink)); }
+  for (let n = k; n < NDOT; n++) dotsM.setMatrixAt(n, ZERO);
+  dotsM.instanceMatrix.needsUpdate = true; if (dotsM.instanceColor) dotsM.instanceColor.needsUpdate = true;
+}
+// ---- the drawer of §9.1: a purple box in front of 2023 on each card; it slides out and fades when opened
+const drawerMat = new THREE.MeshStandardMaterial({ color: HEX.purple, roughness: 0.6, transparent: true, opacity: 0.9, emissive: HEX.purple, emissiveIntensity: 0.25 });
+const DRAWERS = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), drawerMat); m.visible = false; m.frustumCulled = false; boxG.add(m); return m; });
+const drawerT = { t: 0 };
+function placeDrawers() {
+  const on = cfg.id === 'memo' && drawerT.t < 0.999 && pop.rise > 0.01, L = CARD3;
+  drawerMat.opacity = 0.9 * (1 - drawerT.t);
+  DRAWERS.forEach((m, n) => {
+    m.visible = on; if (!on) return;
+    const v = cardV(L, n) - 0.012 - 0.16 * drawerT.t, b = cardB(L, n);
+    boxAt(DAYU(DATA.n2023 - 0.5), v - 0.03, b + 0.03 * L.ch, _v); boxAt(1, v, b + 0.97 * L.ch, _w);
+    m.position.set((_v.x + _w.x) / 2, (_v.y + _w.y) / 2, (_v.z + _w.z) / 2); m.scale.set(Math.abs(_w.x - _v.x), Math.max(1e-4, Math.abs(_w.y - _v.y)), Math.abs(_w.z - _v.z));
+  });
+}
+// ---- §9.4: the error card at the back, four ribbons, the beads, the dashed reference lines, the curtain over the future
+const WH = 0.7;   // the ribbons and the back card use the lower 70% of the box
+const WNU = 40, wallGeo = gridGeo(WNU, 1), wPos = wallGeo.attributes.position.array;
+const wall = new THREE.Mesh(wallGeo, selfLit(TX.wall)); wall.frustumCulled = false; boxG.add(wall);
+function placeWall(r) {
+  wall.visible = cfg.fk === 'ribbons';
+  const th = (Math.PI / 2) * clamp(r, 0, 1), sy = Math.sin(th) * HB * WH, sz = Math.cos(th) * HB * WH;
+  for (let j = 0; j <= 1; j++) for (let i = 0; i <= WNU; i++) {
+    const d = dOf(i / WNU), k = (j * (WNU + 1) + i) * 3, base = pageY(d) + LIFT + 0.0008;
+    wPos[k] = d; wPos[k + 1] = j ? base : base + sy; wPos[k + 2] = j ? ZFAR : ZFAR + sz;
+  }
+  wallGeo.attributes.position.needsUpdate = true; wallGeo.computeVertexNormals(); wallGeo.computeBoundingSphere();
+}
+const wallAt = (u, h, out) => { const d = dOf(u); return (out || new THREE.Vector3()).set(d, pageY(d) + LIFT + HB * WH * h * clamp(pop.rise, 0, 1), ZFAR + 0.002); };
+const LANES = [0.13, 0.37, 0.61, 0.85], LANEW = 0.085, RIBHEX = [HEX.blue, HEX.red, HEX.green, HEX.purple];
+const RIBBONS = RIBHEX.map(hex => { const g = gridGeo(16, 1), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7, transparent: true, opacity: 0.82, side: THREE.DoubleSide, emissive: hex, emissiveIntensity: 0.18 })); m.frustumCulled = false; m.visible = false; m.renderOrder = 2; boxG.add(m); return { g, m, nu: 16 }; });
+const curtainMat = new THREE.MeshStandardMaterial({ color: HEX.purple, roughness: 0.6, transparent: true, opacity: 0.4, emissive: HEX.purple, emissiveIntensity: 0.3, depthWrite: false });
+const curtain = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), curtainMat); curtain.frustumCulled = false; curtain.renderOrder = -1; curtain.visible = false; boxG.add(curtain);
+let BEADS = [], RIB = null;
+function ribH(k, i) { return WH * clamp(RIB.R[k][i] / RIB.max, 0, 1.02); }
+function placeRibbons() {
+  const on = cfg.fk === 'ribbons'; RIBBONS.forEach(r => { r.m.visible = false; }); curtain.visible = false; BEADS = [];
+  if (!on) { setSegs(refL, []); setSegs(edgeL, []); return; }
+  RIB = cfg.scores(st); const s = st, n = cfg.flex(s).length, e = [], rf = [];
+  RIBBONS.forEach((r, k) => {
+    if (r.nu !== n - 1) { r.g.dispose(); r.g = gridGeo(n - 1, 1); r.m.geometry = r.g; r.nu = n - 1; }
+    const a = r.g.attributes.position.array, show = k < 3 || drawerT.t > 0.02;
+    r.m.visible = show && pop.rise > 0.01; r.m.material.opacity = k === 3 ? 0.82 * clamp(drawerT.t * 1.5, 0, 1) : 0.82;
+    for (let j = 0; j <= 1; j++) for (let i = 0; i < n; i++) { boxAt(cfg.flexU(s, i), LANES[k] + (j ? -LANEW : LANEW) / 2, ribH(k, i), _v); const q = (j * n + i) * 3; a[q] = _v.x; a[q + 1] = _v.y; a[q + 2] = _v.z; }
+    r.g.attributes.position.needsUpdate = true; r.g.computeVertexNormals(); r.g.computeBoundingSphere();
+    if (!show) return;
+    for (let i = 0; i + 1 < n; i++) { boxAt(cfg.flexU(s, i), LANES[k] - LANEW / 2, ribH(k, i), _v); boxAt(cfg.flexU(s, i + 1), LANES[k] - LANEW / 2, ribH(k, i + 1), _w); e.push(_v.x, _v.y + 0.0006, _v.z, _w.x, _w.y + 0.0006, _w.z); }
+    const hr = WH * clamp(RIB.ref[k] / RIB.max, 0, 1.02);
+    if (RIB.ref[k] < RIB.max) for (let u = 0.03; u < 0.97; u += 0.04) { boxAt(u, LANES[k], hr, _v); boxAt(u + 0.022, LANES[k], hr, _w); rf.push(_v.x, _v.y, _v.z, _w.x, _w.y, _w.z); }
+    boxAt(cfg.flexU(s, s.fi), LANES[k] - LANEW / 2, ribH(k, s.fi), _q); BEADS.push(_q.clone());
+  });
+  setSegs(edgeL, e); setSegs(refL, rf);
+  if (drawerT.t < 0.999 && pop.rise > 0.01) {
+    curtain.visible = true; curtainMat.opacity = 0.4 * (1 - drawerT.t);
+    boxAt(0.0, LANES[3] - 0.06, 0, _v); boxAt(1.0, LANES[3] + 0.06, WH * 1.05, _w); _v.y += HB * pop.rise * WH * 0.9 * drawerT.t;
+    curtain.position.set((_v.x + _w.x) / 2, (_v.y + _w.y) / 2, (_v.z + _w.z) / 2); curtain.scale.set(Math.abs(_w.x - _v.x), Math.max(1e-4, Math.abs(_w.y - _v.y)), Math.abs(_w.z - _v.z));
+  }
+}
+function buildBox() {
+  drawCards(); placeCards(); placeSticks(); placeWindow(); placeArcs(); placeDrawers(); placeWall(pop.rise); placeRibbons(); placeDots(); drawWall(); boxDirty = false;
+}
+function applyRise(r) { pop.rise = r; placeCards(); placeSticks(); placeWindow(); placeArcs(); placeDrawers(); placeWall(r); placeRibbons(); placeDots(); }
+function showPop() { boxG.visible = true; }
+
+/* ================= tweens, camera views ================= */
+const FIGPOSES = { cards: [[W / 2, 0.24, -0.08], [0.16, 0.46, 1], 1.4, 1.2], ribbons: [[W / 2, 0.15, -0.06], [0.2, 0.55, 1], 1.3, 1.15] };
+const figPose = () => FIGPOSES[cfg.fk];
+const tweens = [];
+function tween(dur, fn, done) { if (reduced || dur <= 0) { fn(1); if (done) done(); return; } tweens.push({ t0: performance.now(), dur, fn, done }); }
+const easeOut = t => 1 - Math.pow(1 - t, 3), easeIO = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeBack = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+let view = 'book', camTween = null, lastW = 0;
+const BOOKX = 0.12, BOOKW = 2.9;
+function viewPose(name) {
+  const vf = THREE.MathUtils.degToRad(camera.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+  const cardC = [HINGE.x, HINGE.y + Math.sin(ALPHA) * CARD.h * 0.5, HINGE.z - Math.cos(ALPHA) * CARD.h * 0.5];
+  const fig = cfg.kind === 'surface' ? figPose() : [cardC, [0, Math.cos(ALPHA), Math.sin(ALPHA)], 1.2, 1.18];
+  let V = { book: [[BOOKX, 0.05, 0.04], [0, 1.35, 1], BOOKW, 1.72], text: [[-W / 2 - 0.01, 0.03, 0], [0, 1, 0.38], 1.2, 1.5], figure: fig, guide: fig }[name], lower = 0;
+  if (name === 'guide') {
+    // wide screens: the figure in the middle with a column of labels on each side; narrow ones: the list on top, the figure below it
+    // the surface is seen straight from the front, as in the Book view, so the wall doesn't hide the data axis;
+    // a card is seen square on, as in the Figure view
+    const w = stage.clientWidth, surf = cfg.kind === 'surface', dir = fig[1];
+    if (guideNarrow) {
+      lower = clamp((gList.offsetHeight + 16) / Math.max(1, stage.clientHeight), 0, 0.6);
+      V = [fig[0], dir, 1.02, 1.12 / (1 - lower)];
+    } else V = [fig[0], dir, Math.max(fig[2], (0.98 * w) / Math.max(w - 2 * (GUIDE_W + 64), 240)), fig[3] * 1.06];
+  }
+  const target = new THREE.Vector3(...V[0]), dist = Math.max(V[2] / 2 / Math.tan(hf / 2), V[3] / 2 / Math.tan(vf / 2));
+  const dir = new THREE.Vector3(...V[1]).normalize();
+  if (lower) target.addScaledVector(new THREE.Vector3(0, 1, 0).addScaledVector(dir, -dir.y).normalize(), lower * dist * Math.tan(vf / 2));
+  return { target, pos: target.clone().addScaledVector(dir, dist) };
+}
+function setView(name, instant) {
+  if (name !== 'guide' && guideOn) { guideOn = false; markGuide(false); gLayer.hidden = true; fadeDarts(false); }
+  view = name; const v = viewPose(name);
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === name)));
+  if (instant || reduced) { camTween = null; camera.position.copy(v.pos); controls.target.copy(v.target); controls.update(); }
+  else camTween = { p0: camera.position.clone(), q0: controls.target.clone(), p1: v.pos, q1: v.target, t0: performance.now() };
+}
+controls.addEventListener('start', () => { camTween = null; });
+function resize() {
+  const w = stage.clientWidth, h = Math.max(1, stage.clientHeight);
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  lineRes.set(w, h); for (const m of LINE_MATS) m.resolution.copy(lineRes);
+  if (guideOn) { guideNarrow = isNarrow(); gLayer.classList.toggle('narrow', guideNarrow); }
+  if (w !== lastW) { if (!lastW && w / h < 0.95) view = 'figure'; setView(view, true); lastW = w; }
+}
+
+/* ================= guide: red-pen labels that explain each figure (the Guide button) ================= */
+// Wide screens get a column of labels on each side of the figure with arrows to what they explain; narrow ones get
+// numbered badges on the figure and the same text as a list above it. The arrows follow the figure when you orbit.
+const GUIDE_W = 262, gLayer = $('guideLayer'), gSvg = $('guideSvg'), gList = $('guideList'), PEN = '#c8174f';
+let guideOn = false, guideNarrow = false, viewBeforeGuide = 'book', G = [];
+const isNarrow = () => stage.clientWidth < 900 || stage.clientWidth / Math.max(1, stage.clientHeight) < 1.15;
+const pageAt = (x, y, out) => { const [X, Y] = toCanvas(x, y), d = (X / CW) * W; return out.set(d, pageY(d) + LIFT + 0.002, -H / 2 + (Y / CH) * H); };
+const cardAt = (px, py, off, out) => easel.localToWorld(cardLocal(px, py, off, out));
+const AXL = -DOM - 0.62, AXB = -DOM - 0.52;   // the two direction arrows of §5.3 lie on the page, just outside the tick numbers
+const AXF = -DOM - 0.13, AXS = -DOM - 0.15;
+const topCard = () => CARDS.L.n - 1;
+// the three axes, named on every spread: two along the floor (arrows on the page) and the height
+const axes = (u, ub, v, vb, h, hb, upAt) => [
+  { head: `Left to right = ${u}`, col: 'right', slot: 0.95, body: () => ub, axis: (a, b) => { pageAt(-DOM + 0.02, AXF, a); pageAt(DOM, AXF, b); } },
+  { head: `Away from you = ${v}`, col: 'left', slot: 0.55, body: () => vb, axis: (a, b) => { pageAt(AXS, -DOM + 0.02, a); pageAt(AXS, DOM - 0.02, b); } },
+  { head: `Up = ${h}`, col: 'left', slot: 0, body: () => hb, at: upAt },
+];
+const cardAtP = (n, day) => cardPt(n, day, DATA.apple[day], 0.004, new THREE.Vector3());
+const valDay = (f, q) => { const sc = cfg.scheme(st), b = AP.S[sc][f][1]; return AP.O[b[Math.floor(q * (b.length - 1))]] + AP.h; };
+const GUIDES = {
+  0: [
+    ...axes('time', '2018 to 2022 on each card; 2023 waits in the drawer.', 'three models', 'One card each, stepping up: memorizer, straight line, do nothing.', 'Apple’s close', 'On each card, from 0 to 200 dollars.', v => cardPt(2, 15, 150, 0.004, v)),
+    { head: 'Blue line = the training rows', col: 'right', slot: 0.05, body: () => 'Each day is the answer of one row: the model learned from all of them.', at: v => cardAtP(1, 700) },
+    { head: 'Black frame = one row', col: 'right', slot: 0.3, when: () => SPREADS[0].windowAt(st) != null && st.k < AP.T.length, body: () => 'The 20 closes it is given. The dot is its answer, 20 days later.', at: v => { const i = SPREADS[0].windowAt(st); return cardPt(1, AP.O[i] - 10, DATA.apple[AP.O[i]], 0.008, v); } },
+    { head: 'Orange stick = a miss', col: 'right', slot: 0.55, when: () => SHOW.sticks && st.k > 300, body: () => 'From the real close to the forecast, on one row.', at: v => cardPt(2, 900, DATA.apple[900], 0.006, v) },
+    { head: 'It copied its own answers', col: 'left', slot: 0.85, when: () => kOf(st) === 1 && SPREADS[0].done(st), body: () => 'K = 1: every row finds itself. No sticks at all, a miss of 0.0%.', at: v => cardAtP(0, 760) },
+    { head: 'Purple = 2023, the drawer', col: 'right', slot: 0.8, body: () => (st.drawer ? 'The real future, opened once: no foresight.' : 'The real future, kept shut while we rehearse.'), at: v => cardPt(0, 1380, 150, 0.03, v) },
+  ],
+  1: [
+    ...axes('time', 'By the day each answer falls on, 2018 to 2022.', 'the five folds', 'One card each, stepping up and away.', 'Apple’s close', 'On each card, the same price line.', v => cardPt(4, 15, 150, 0.004, v)),
+    { head: 'Amber = held out', col: 'right', slot: 0.05, body: () => 'One day in five, scattered like confetti: the fold’s validation rows.', at: v => cardAtP(2, valDay(2, 0.8)) },
+    { head: 'Blue = training', col: 'left', slot: 0.85, body: () => 'Every other day, before and after.', at: v => cardAtP(3, 640) },
+    { head: 'Black dot and arc = a look-up', col: 'right', slot: 0.35, when: () => ARCLIST.length > 0, body: () => 'From a held-out day to the day the memorizer copied.', at: v => { const P = PICKS.shuffled.map(([f, i]) => arcOf('shuffled', f, i)), z = P[0]; return cardAtP(z.f, z.t); } },
+    { head: 'Red arc = from the future', col: 'right', slot: 0.65, when: () => ARCLIST.some(z => z.j > z.t), body: () => 'It copied a later day: often tomorrow.', at: v => { const P = PICKS.shuffled.map(([f, i]) => arcOf('shuffled', f, i)).filter(z => z.j > z.t), z = P.find(z => z.f === 1 && z.t > 500) || P[0]; return cardAtP(z.f, z.j); } },
+    { head: `A money machine?`, col: 'left', slot: 0.3, when: () => st.model === 'knn', body: () => `${pc(apScore('knn', kOf(st), 'shuffled').avg)} on shuffled folds, doing nothing ${pc(apScore('naive', 1, 'shuffled').avg)}.`, at: v => cardPt(4, 1150, 200, 0, v) },
+  ],
+  2: [
+    ...axes('time', '2018 to 2022, and the cutoff moves right on each card.', 'the five folds', 'One card each, stepping up: a staircase.', 'Apple’s close', 'On each card, the same price line.', v => cardPt(4, 15, 150, 0.004, v)),
+    { head: 'Dashed line = the cutoff', col: 'right', slot: 0.05, body: () => 'The last day the model may see.', at: v => cardPt(2, AP.O[AP.S[walkScheme(st)][2][1][0]], 215, 0.004, v) },
+    { head: 'Green = the gap', col: 'right', slot: 0.3, when: () => st.gap === 'on', body: () => '19 rows whose answers come after the cutoff: dropped.', at: v => cardAtP(3, AP.O[AP.S[walkScheme(st)][3][1][0]] + 10) },
+    { head: 'Amber = scored', col: 'right', slot: 0.55, body: () => 'The next half year: 126 rows.', at: v => cardAtP(4, valDay(4, 0.4)) },
+    { head: 'Grey = not used yet', col: 'left', slot: 0.8, body: () => (st.win === 'rolling' ? 'After the scored days, and before a rolling window.' : 'After the scored days.'), at: v => cardAtP(0, 1050) },
+    { head: 'The price left everything it had seen', col: 'left', slot: 0.3, when: () => st.model === 'knn' && st.k >= 1, body: () => `Fold 1, late 2020: it had seen answers up to $${Math.round(Math.max(...AP.S.walk[0][0].map(i => AP.T[i])))}, and Apple went to $${Math.round(Math.max(...AP.S.walk[0][1].map(i => AP.T[i])))}.`, at: v => cardAtP(0, valDay(0, 0.85)) },
+  ],
+  3: [
+    { head: 'Left to right = flexibility', col: 'right', slot: 0.95, body: () => (st.series === 'curve' ? 'Leaves of the tree, 2 to 500.' : 'The memorizer’s K, from 100 down to 1.'), axis: (a, b) => { pageAt(-DOM + 0.02, AXF, a); pageAt(DOM, AXF, b); } },
+    { head: 'Away from you = four scores', col: 'left', slot: 0.55, body: () => 'One ribbon each: fitted rows, shuffled folds, walk forward, the future.', axis: (a, b) => { pageAt(AXS, -DOM + 0.02, a); pageAt(AXS, DOM - 0.02, b); } },
+    { head: 'Up = the error', col: 'left', slot: 0, body: () => (st.series === 'curve' ? 'The average miss × 100, on the card at the back.' : 'The average percentage miss, on the card at the back.'), at: v => wallAt(0.03, 0.9, v) },
+    { head: 'Blue = on the fitted rows', col: 'right', slot: 0.05, body: () => 'It falls to zero: memorized.', at: v => boxAt(cfg.flexU(st, cfg.flex(st).length - 1), LANES[0], ribH(0, cfg.flex(st).length - 1), v) },
+    { head: 'Green = walk forward', col: 'right', slot: 0.3, body: () => { const W_ = RIB.R[2], b = W_.indexOf(Math.min(...W_)); return st.series === 'curve' ? `Its lowest point, ${cfg.flexName(st, cfg.flex(st)[b])}, is where to prune back to.` : 'Above doing nothing at every K: prune all the way back.'; }, at: v => { const W_ = RIB.R[2], b = W_.indexOf(Math.min(...W_)); return boxAt(cfg.flexU(st, b), LANES[2], ribH(2, b), v); } },
+    { head: 'Red = shuffled folds', col: 'left', slot: 0.8, body: () => (st.series === 'curve' ? 'Little memory to leak here: close to walk forward.' : 'It follows the fitted rows down: “do not prune”.'), at: v => boxAt(cfg.flexU(st, cfg.flex(st).length - 1), LANES[1], ribH(1, cfg.flex(st).length - 1), v) },
+    { head: 'Dashed grey = the simple model', col: 'left', slot: 0.3, when: () => RIB.ref[2] < RIB.max, body: () => 'Do nothing, scored the same way on each ribbon.', at: v => boxAt(0.1, LANES[2], WH * RIB.ref[2] / RIB.max, v) },
+    { head: 'Purple = the future', col: 'right', slot: 0.6, body: () => (st.drawer ? (st.series === 'curve' ? 'It agrees with walk forward.' : 'It agrees: every K is above doing nothing.') : 'Behind the curtain: the test set, opened once.'), at: v => boxAt(0.5, LANES[3], WH * 0.75, v) },
+  ],
+};
+function buildGuide(list) {
+  gSvg.replaceChildren(); gList.replaceChildren(); gLayer.querySelectorAll('.g-label, .g-badge').forEach(e => e.remove());
+  const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); gSvg.appendChild(e); return e; };
+  const make = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
+  G = list.map((g0, i) => {
+    const g = { ...g0 };
+    g.halo = svgEl('path', { fill: 'none', stroke: 'rgba(255,255,255,0.82)', 'stroke-width': g.axis ? 8 : 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    g.line = svgEl('path', { fill: 'none', stroke: PEN, 'stroke-width': g.axis ? 4 : 3, 'stroke-linecap': 'round' });
+    g.headEl = svgEl('path', { fill: PEN });
+    g.el = make('div', 'g-label' + (g.col === 'bottom' ? ' wide' : ''), gLayer);
+    make('b', '', g.el).textContent = g.head; g.bodyEl = make('span', '', g.el);
+    g.badge = make('div', 'g-badge', gLayer); g.badge.textContent = String(i + 1); g.badge.setAttribute('aria-hidden', 'true');
+    g.li = make('li', '', gList); const num = make('span', 'g-num', g.li), txt = make('span', '', g.li);
+    num.textContent = String(i + 1); num.setAttribute('aria-hidden', 'true');
+    make('b', '', txt).textContent = g.head + '. '; g.liBody = make('span', '', txt);
+    g.a = new THREE.Vector3(); g.b = new THREE.Vector3(); g.txt = ''; g.on = null;
+    return g;
+  });
+}
+const _gp = new THREE.Vector3(), _gb = new THREE.Vector3();
+let gW = 1, gH = 1;
+const scr = v => { _gp.copy(v).project(camera); return [((_gp.x + 1) / 2) * gW, ((1 - _gp.y) / 2) * gH]; };
+const f1 = v => v.toFixed(1);
+function arrowD(x0, y0, x1, y1, L, hw) {
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / len, uy = (y1 - y0) / len, bx = x1 - ux * L, by = y1 - uy * L;
+  const line = `M${f1(x0)} ${f1(y0)}L${f1(bx)} ${f1(by)}`, head = `M${f1(x1)} ${f1(y1)}L${f1(bx - uy * hw)} ${f1(by + ux * hw)}L${f1(bx + uy * hw)} ${f1(by - ux * hw)}Z`;
+  return [line, head];
+}
+function drawArrow(g, x0, y0, x1, y1) {
+  if (!g.axis) { const len = Math.hypot(x1 - x0, y1 - y0) || 1; x1 -= ((x1 - x0) / len) * 6; y1 -= ((y1 - y0) / len) * 6; }   // stop just short, so the target stays visible
+  const [line, head] = arrowD(x0, y0, x1, y1, g.axis ? 20 : 16, g.axis ? 9 : 7.5);
+  g.line.setAttribute('d', line); g.headEl.setAttribute('d', head); g.halo.setAttribute('d', line + head);
+}
+const clearArrow = g => { for (const e of [g.line, g.headEl, g.halo]) e.setAttribute('d', ''); };
+function guideTexts() {   // which labels apply right now, and their current wording
+  for (const g of G) {
+    const on = !g.when || g.when();
+    if (on !== g.on) { g.on = on; g.el.style.display = g.badge.style.display = on ? '' : 'none'; g.li.hidden = !on; if (!on) clearArrow(g); }
+    if (!on) continue;
+    const t = g.body(); if (t !== g.txt) { g.txt = t; g.bodyEl.textContent = t; g.liBody.textContent = t; }
+  }
+}
+function fadeDarts() {}
+// the figure's box on screen: the card's corners, or the surface corners on the page and at their heights plus the wall
+const gBox = [0, 0, 0, 0];
+const grow = v => { const p = scr(v); gBox[0] = Math.min(gBox[0], p[0]); gBox[2] = Math.max(gBox[2], p[0]); gBox[1] = Math.min(gBox[1], p[1]); gBox[3] = Math.max(gBox[3], p[1]); return p; };
+function figBox() {
+  gBox[0] = gBox[1] = Infinity; gBox[2] = gBox[3] = -Infinity;
+  for (const u of [0, 1]) for (const v of [0, 1]) grow(boxAt(u, v, 0, _gb));
+  if (cfg.fk === 'cards') { const L = CARDS.L, n = L.n - 1; for (const u of [0, 1]) grow(boxAt(u, cardV(L, n), cardB(L, n) + L.ch, _gb)); }
+  else for (const u of [0, 1]) grow(wallAt(u, 1, _gb));
+}
+const fab = $('guideFab');
+function markGuide(on) {
+  fab.setAttribute('aria-pressed', String(on)); $('guideFabText').textContent = on ? 'Hide guide' : 'Guide';
+  fab.title = on ? 'Hide the labels' : 'Show labels that explain the figure';
+}
+function placeFab(ready) {   // just above the figure's top-right corner; with the phone list showing, in the list's header
+  const [x0, y0, x1, y1] = gBox, ok = ready && x1 > 0 && x0 < gW && y1 > 0 && y0 < gH;
+  if (fab.hidden === ok) fab.hidden = !ok;
+  if (!ok) return;
+  const w = fab.offsetWidth, h = fab.offsetHeight;
+  let x = x1 - w, y = y0 - h - 12;
+  if (guideOn && guideNarrow) { const r = gList.getBoundingClientRect(); x = r.right - w - 6; y = r.top + 5; }
+  else if (y < 8) { x = x1 + 12; y = y0; }
+  fab.style.transform = `translate(${f1(clamp(x, 8, gW - w - 8))}px, ${f1(clamp(y, 8, gH - h - 8))}px)`;
+}
+function guideFrame() {
+  gW = stage.clientWidth; gH = stage.clientHeight;
+  const ready = !!GUIDES[spread] && !busy && pop.rise > 0.97 && popRoot.visible, show = guideOn && ready;
+  if (ready) figBox();
+  if (gLayer.hidden === show) gLayer.hidden = !show;
+  if (show) drawGuide();
+  placeFab(ready);
+}
+// Which side each label stands on, and in what order, is worked out from where its arrow points, so that no arrow crosses
+// another arrow, an axis or a label (Pedram, 2026-12-22). It is worked out again when the set of labels changes or when an
+// orbit, or a target that moves, makes arrows cross; in between, every label keeps its place.
+const gPlan = { key: '', pos: new THREE.Vector3(), t: 0, bad: 0 };
+let guideCam = null, guideFoot = 8;   // for the walkthrough video: the pose the camera is moving to, and room for its caption
+const segHit = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+const segDist = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+const segBox = (a, b, x, y, w, h) => segHit(a, b, [x, y], [x + w, y + h]) || segHit(a, b, [x + w, y], [x, y + h]);
+function colPlace(items, want) {   // tops of the labels of one column: as near as possible to where each wants to be, in this order, not touching
+  const Z = []; let s = 0; const S = items.map(g => { const v = s; s += g.h + 12; return v; });
+  items.forEach((g, i) => { Z.push({ z: want(g) - S[i], n: 1 }); while (Z.length > 1 && Z[Z.length - 2].z > Z[Z.length - 1].z) { const b = Z.pop(), a = Z.pop(); Z.push({ z: (a.z * a.n + b.z * b.n) / (a.n + b.n), n: a.n + b.n }); } });
+  const hi = gH - guideFoot - (s - 12); let i = 0;
+  for (const c of Z) for (let k = 0; k < c.n; k++, i++) items[i].ly = Math.max(8, Math.min(c.z, hi)) + S[i];
+  return s - 12 > gH - guideFoot - 8;
+}
+const colX = side => (side === 'left' ? clamp(gBox[0] - 34 - GUIDE_W, 8, gW - GUIDE_W - 8) : clamp(gBox[2] + 34, 8, gW - GUIDE_W - 8));
+const guideTail = g => [g.col === 'left' ? g.lx + g.w + 2 : g.lx - 2, clamp(g.pa[1], g.ly + 19, g.ly + Math.max(19, g.h - 16))];
+const guidePts = V => { for (const g of V) { if (g.axis) { g.axis(g.a, g.b); g.pa = grow(g.a); g.pb = grow(g.b); } else g.pa = scr(g.at(g.a)); } };
+function guideCost(V) {
+  let bad = 0, len = 0; const L = V.map(g => (g.axis ? [g.pa, g.pb] : [guideTail(g), g.pa]));
+  V.forEach((g, i) => {
+    if (g.axis) { len += 0.4 * Math.abs(g.ly + g.h / 2 - (g.col === 'left' ? (g.pa[1] + g.pb[1]) / 2 : g.pb[1])); return; }
+    len += Math.hypot(L[i][0][0] - L[i][1][0], L[i][0][1] - L[i][1][1]) + (g.col === g.col0 ? 0 : 40);
+    V.forEach((q, j) => {
+      if (i === j) return;
+      if ((q.axis || j > i) && segHit(...L[i], ...L[j])) bad++;
+      if (segBox(...L[i], q.lx, q.ly, q.w, q.h)) bad++;
+      if (!q.axis && segDist(q.pa, ...L[i]) < 16) len += 400;
+    });
+  });
+  return [bad, bad * 1e4 + len];
+}
+function planGuide(V) {
+  const aim = guideCam || (camTween ? { p: camTween.p1, q: camTween.q1 } : null), p0 = camera.position.clone(), q0 = camera.quaternion.clone();
+  const old = new Map(V.map(g => [g, g.ly == null || !g.shown ? null : [g.col, g.ly]]));
+  if (aim) { camera.position.copy(aim.p); camera.lookAt(aim.q); }
+  camera.updateMatrixWorld(); figBox(); guidePts(V);
+  const want = g => (g.axis ? (g.col === 'left' ? (g.pa[1] + g.pb[1]) / 2 : g.pb[1]) : g.pa[1]) - g.h / 2;
+  const F = V.filter(g => !g.axis && g.col !== 'bottom'), A = V.filter(g => g.axis && g.col !== 'bottom'), all = F.concat(A);
+  const lay = cols => { let over = 0; for (const side of ['left', 'right']) { if (colPlace(cols[side], want)) over++; for (const g of cols[side]) { g.col = side; g.lx = colX(side); } } const c = guideCost(all); return [c[0], c[1] + over * 1e6]; };
+  let best = null;
+  for (let m = 0; m < 1 << F.length; m++) {
+    const cols = { left: A.filter(g => g.col === 'left'), right: A.filter(g => g.col === 'right') };
+    F.forEach((g, i) => cols[m >> i & 1 ? 'right' : 'left'].push(g));
+    for (const s in cols) cols[s].sort((a, b) => want(a) - want(b));
+    let c = lay(cols), go = true;
+    while (go && c[0]) {   // only a side whose arrows still cross needs its labels swapped
+      go = false;
+      for (const s in cols) for (let i = 0; i < cols[s].length; i++) for (let j = i + 1; j < cols[s].length; j++) {
+        const K = cols[s]; [K[i], K[j]] = [K[j], K[i]]; const d = lay(cols);
+        if (d[1] < c[1] - 1) { c = d; go = true; } else [K[i], K[j]] = [K[j], K[i]];
+      }
+    }
+    if (!best || c[1] < best.c[1]) best = { c, cols: { left: [...cols.left], right: [...cols.right] } };
+  }
+  lay(best.cols); gPlan.bad = best.c[0];
+  for (const s in best.cols) best.cols[s].forEach((g, i) => { g.ord = i; g.slot = (g.ly - gBox[1]) / Math.max(1, gBox[3] - gBox[1]); });
+  gPlan.pos.copy(camera.position); gPlan.t = performance.now();
+  camera.position.copy(p0); camera.quaternion.copy(q0); camera.updateMatrixWorld(); figBox();
+  return old;
+}
+function drawGuide() {
+  guideTexts();
+  const V = G.filter(g => g.on);
+  if (guideNarrow) {
+    guidePts(V);
+    const ps = V.map(g => (g.axis ? [(g.pa[0] + g.pb[0]) / 2, (g.pa[1] + g.pb[1]) / 2] : [...g.pa]));
+    for (let j = 1; j < ps.length; j++) for (let i = 0; i < j; i++) {   // badges that land on the same spot step apart
+      const dx = ps[j][0] - ps[i][0], dy = ps[j][1] - ps[i][1], dd = Math.hypot(dx, dy);
+      if (dd < 28) { const ux = dd > 0.5 ? dx / dd : 0, uy = dd > 0.5 ? dy / dd : -1; ps[j][0] += ux * (28 - dd); ps[j][1] += uy * (28 - dd); }
+    }
+    V.forEach((g, i) => {
+      g.badge.style.transform = `translate(${f1(ps[i][0] - 12)}px, ${f1(ps[i][1] - 12)}px)`;
+      if (g.axis) drawArrow(g, ...g.pa, ...g.pb); else clearArrow(g);
+    });
+    return;
+  }
+  for (const g of V) { g.h = g.el.offsetHeight; g.w = g.el.offsetWidth; g.col0 = g.col0 || g.col; }   // read every size before moving anything
+  const now = performance.now(), key = V.map(g => G.indexOf(g)).join() + '|' + gW + 'x' + gH;
+  let old = null;
+  if (key !== gPlan.key || gPlan.G !== G) { old = planGuide(V); gPlan.key = key; gPlan.G = G; }
+  const place = () => {
+    guidePts(V); const y0 = gBox[1], dy = gBox[3] - gBox[1];
+    for (const side of ['left', 'right']) { const items = V.filter(g => g.col === side).sort((a, b) => a.ord - b.ord); colPlace(items, g => y0 + g.slot * dy); for (const g of items) g.lx = colX(side); }
+  };
+  place();
+  if (!old && !guideCam && !camTween && now - gPlan.t > 500 && (camera.position.distanceTo(gPlan.pos) > 0.04 || now - gPlan.t > 900) && guideCost(V)[0] > 0) { old = planGuide(V); place(); }
+  if (old) for (const g of V) { const o = old.get(g); g.move = o && o[0] === g.col ? { d: o[1] - g.ly, t: now } : null; }
+  for (const g of V) { g.shown = true; if (g.move) { const e = 1 - clamp((now - g.move.t) / 350, 0, 1); if (e > 0) g.ly += g.move.d * e * e * (3 - 2 * e); else g.move = null; } }
+  for (const g of G) if (!g.on) g.shown = false;
+  for (const g of V) if (g.col === 'bottom') {
+    g.lx = clamp((g.pa[0] + g.pb[0]) / 2 - g.w / 2, 8, gW - g.w - 8); g.ly = clamp(Math.max(g.pa[1], g.pb[1]) + 16, 8, gH - g.h - 8);
+  }
+  for (const g of V) {
+    g.el.style.transform = `translate(${f1(g.lx)}px, ${f1(g.ly)}px)`;
+    if (g.axis) drawArrow(g, ...g.pa, ...g.pb);
+    else drawArrow(g, ...guideTail(g), ...g.pa);
+  }
+}
+function setGuide(on) {
+  on = !!on && !!GUIDES[spread];
+  if (on === guideOn) return;
+  if (on) {
+    buildGuide(GUIDES[spread]);
+    guideOn = true; markGuide(true);
+    if (sim.status === 'ready' && cfg.kind !== 'surface') { play(); stepSim(); }   // an empty board or plot has nothing to label yet
+    guideNarrow = isNarrow(); gLayer.classList.toggle('narrow', guideNarrow);
+    guideTexts(); gLayer.hidden = false;         // filled and shown first, so the list can be measured for the camera
+    if (view !== 'guide') viewBeforeGuide = view;
+    setView('guide'); fadeDarts(cfg.kind === 'darts');
+  } else setView(viewBeforeGuide);              // any other view switches the guide off
+}
+
+/* ================= sound: page turns and the lamp switch ================= */
+// Synthesised with Web Audio, no files. Browsers allow sound only after a click or key press, so the darts thrown when
+// the page first opens are silent; everything after the first click is heard.
+let soundOn = true, actx = null, master = null, noiseBuf = null;
+function unlockAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  actx = new AC(); master = actx.createGain(); master.gain.value = 0.6; master.connect(actx.destination);
+  noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+addEventListener('pointerdown', unlockAudio, true); addEventListener('keydown', unlockAudio, true);
+const sfxReady = () => soundOn && actx && actx.state !== 'closed';
+function noise(t, dur, filters, env, out = master) {   // a noise burst through a filter chain, with a gain envelope [[time, level], ...]
+  const src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  let node = src; for (const [type, f, q, f2] of filters) {
+    const b = actx.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, t); b.Q.value = q;
+    if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + dur); node.connect(b); node = b;
+  }
+  const g = actx.createGain(); g.gain.setValueAtTime(0, t); for (const [dt, v] of env) g.gain.linearRampToValueAtTime(v, t + dt);
+  node.connect(g); g.connect(out); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+  return g;
+}
+function tone(t, f0, f1, dur, level, type = 'sine') {
+  const o = actx.createOscillator(), g = actx.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+// one soft click: a short, rounded blip with the faintest tick on top, nothing harsh
+function click(t, f, level) {
+  tone(t, f, f * 0.7, 0.045, level);
+  noise(t, 0.012, [['bandpass', f * 2, 1.2], ['lowpass', 4000, 0.7]], [[0.002, level * 0.35], [0.012, 0]]);
+}
+const sfx = {
+  page() { if (sfxReady()) click(actx.currentTime + 0.01, 900, 0.16); },                        // a soft click as the page turns
+  lamp(on) { if (sfxReady()) click(actx.currentTime + 0.005, on ? 1400 : 1100, 0.16); },        // on a little higher than off
+};
+async function renderSfx(name, arg) {   // testing: renders one effect offline and returns its peak and loudness per 50 ms
+  const save = [actx, master, noiseBuf, soundOn], R = 48000, off = new OfflineAudioContext(1, R * 1.4, R);
+  actx = off; master = off.createGain(); master.gain.value = 0.6; master.connect(off.destination);
+  noiseBuf = off.createBuffer(1, R, R); const d = noiseBuf.getChannelData(0); for (let i = 0; i < R; i++) d[i] = Math.random() * 2 - 1;
+  soundOn = true; sfx[name](arg); [actx, master, noiseBuf, soundOn] = save;
+  const ch = (await off.startRendering()).getChannelData(0), bins = [];
+  for (let i = 0; i < ch.length; i += R / 20) { let p = 0; for (let j = i; j < i + R / 20 && j < ch.length; j++) p = Math.max(p, Math.abs(ch[j])); bins.push(+p.toFixed(2)); }
+  return { peak: Math.max(...bins), bins };
+}
+
+/* ================= control flow ================= */
+const playBtn = $('play'), stepBtn = $('step'), liveEl = $('live');
+let lastLiveDraw = 0, autoplay = true;
+function updateButtons() { playBtn.textContent = playing ? 'Pause' : sim.status === 'done' ? 'Replay' : 'Play'; stepBtn.disabled = sim.status === 'done'; }
+const SEGS = [['model', [1, 2]], ['win', [2]], ['gap', [2]], ['series', [3]]];
+function syncSliders() {
+  if (st.ki != null) { const el = $('kS'); el.value = st.ki; $('kOut').textContent = String(kOf(st)); el.disabled = (spread === 1 || spread === 2) && st.model !== 'knn'; }
+  if (spread === 3) { const el = $('flex'), L = cfg.flex(st); el.max = L.length - 1; el.value = st.fi; $('flexOut').textContent = String(L[st.fi]); $('kS').value = 0; }
+  const dr = $('drawer'); dr.setAttribute('aria-pressed', String(!!st.drawer)); dr.textContent = st.drawer ? 'Close the drawer' : 'Open the drawer';
+  $('nextDay').disabled = !(st.model === 'knn' && (spread === 1 || (spread === 2 && st.k > 0)));
+}
+function syncHud() {
+  document.querySelectorAll('[data-spreads]').forEach(el => { el.hidden = !el.dataset.spreads.split(' ').includes(String(spread)); });
+  $('pageLabel').innerHTML = `<span class="pp">pp. ${PAGE0 + 2 * spread}–${PAGE0 + 1 + 2 * spread} · </span>${spread + 1} of ${SPREADS.length}`;
+  $('prev').disabled = spread === 0; $('next').disabled = spread === SPREADS.length - 1;
+  $('hint').textContent = cfg.hint;
+  for (const [key, sp] of SEGS) if (sp.includes(spread)) document.querySelectorAll(`[data-${key}]`).forEach(b => b.setAttribute('aria-pressed', String(String(st[key]) === b.dataset[key])));
+  syncSliders(); updateButtons();
+  document.documentElement.style.setProperty('--hud-h', $('hud').offsetHeight + 'px');
+}
+function resetSim() {
+  sim.status = 'ready'; playing = false;
+  cfg.reset(st); if (cfg.done(st)) sim.status = 'done';
+  buildBox(); liveDirty = true; syncSliders(); updateButtons();
+}
+function enterSpread() { cfg = SPREADS[spread]; st = cfg.st; drawerT.t = st.drawer ? 1 : 0; showPop(); resetSim(); }
+function stepSim() {
+  if (sim.status === 'done') return;
+  const fin = cfg.step(st); sim.t0 = performance.now();
+  if (fin) { sim.status = 'done'; playing = false; }
+  if (cfg.id === 'memo') { if (fin) drawCards(); placeSticks(); placeWindow(); placeArcs(); }
+  else buildBox();
+  syncSliders(); liveDirty = true;
+}
+function play() { if (busy) return; if (sim.status === 'done') resetSim(); if (sim.status === 'done') return; playing = true; sim.status = 'running'; acc = cfg.stepMs; updateButtons(); liveDirty = true; }
+function pause() { playing = false; if (sim.status === 'running') sim.status = 'paused'; updateButtons(); liveDirty = true; }
+function restart() { if (busy) return; resetSim(); play(); }
+function refreshTex(...keys) { for (const k of keys) TX[k].needsUpdate = true; }
+function redrawAll() { drawLeftTop(); drawLeftLive(); drawRight(P.right.ctx, spread, false); drawWall(); refreshTex('top', 'live', 'right'); liveDirty = false; }
+const riseUp = then => tween(1000, p => applyRise(easeBack(p)), () => { applyRise(1); if (then) then(); });
+function rebuild() { buildBox(); liveDirty = true; syncHud(); redrawAll(); }
+function setParam(key, v) {
+  if (busy) return;
+  const sp = SEGS.find(s => s[0] === key)[1]; if (!sp.includes(spread) || st[key] === v) return;
+  st[key] = v; st.extra = 0;
+  if (key === 'series') { playing = false; st.fi = 0; st.k = 0; sim.status = 'ready'; }
+  rebuild();
+  if (key === 'series' && autoplay) play();
+}
+function setK(i) { if (busy || st.ki == null) return; st.ki = clamp(Math.round(i), 0, KS.length - 1); rebuild(); }
+function setFlex(i) { if (busy || spread !== 3) return; playing = false; st.fi = clamp(Math.round(i), 0, cfg.flex(st).length - 1); sim.status = st.fi >= cfg.flex(st).length - 1 ? 'done' : 'paused'; buildBox(); liveDirty = true; syncSliders(); updateButtons(); }
+function setDrawer(on) {
+  if (busy || (spread !== 0 && spread !== 3)) return; on = !!on; if (st.drawer === on) return;
+  st.drawer = on; const t0 = drawerT.t;
+  drawCards(); syncSliders(); liveDirty = true; drawRight(P.right.ctx, spread, false); refreshTex('right');
+  tween(900, p => { drawerT.t = lerp(t0, on ? 1 : 0, easeIO(p)); placeSticks(); placeDrawers(); placeRibbons(); placeDots(); }, () => { drawerT.t = on ? 1 : 0; buildBox(); });
+}
+function nextDay() { if (busy || st.model !== 'knn' || (spread !== 1 && spread !== 2)) return; st.extra++; placeArcs(); liveDirty = true; }
+function pickAt(f, day) {   // a click on a card: the held-out row of that fold whose answer is nearest to the day clicked
+  const sc = cfg.scheme(st), b = AP.S[sc][f][1]; if (spread === 2 && f >= st.k) return;
+  let best = b[0]; for (const i of b) if (Math.abs(AP.O[i] + AP.h - day) < Math.abs(AP.O[best] + AP.h - day)) best = i;
+  (st.clicked || (st.clicked = [])).push([f, best]); placeArcs(); liveDirty = true;
+}
+function show(key, on) { SHOW[key] = on; buildBox(); liveDirty = true; }
+
+function goTo(n) {
+  if (busy || n < 0 || n >= SPREADS.length || n === spread) return;
+  setGuide(false); busy = true; pause();
+  drawLeftLive(); refreshTex('live');
+  tween(300, p => applyRise(1 - p * p), () => startFlip(n));
+}
+function startFlip(n) {
+  sfx.page();
+  drawRight(P.right.ctx, spread, true); refreshTex('right');   // print the figure only now that the pop-up lies flat: earlier, its flat copy showed through under it
+  const dir = n > spread ? 1 : -1, raw = c => c.setTransform(1, 0, 0, 1, 0, 0);
+  popRoot.visible = false;
+  if (dir > 0) { raw(P.front.ctx); P.front.ctx.drawImage(P.right.canvas, 0, 0); }
+  else { raw(P.back.ctx); P.back.ctx.drawImage(P.top.canvas, 0, 0); P.back.ctx.drawImage(P.live.canvas, 0, Math.round(SPLIT * SCALE)); }
+  spread = n; enterSpread(); applyRise(0);
+  if (dir > 0) { drawLeftFull(P.back.ctx); drawRight(P.right.ctx, n, false); }
+  else { drawRight(P.front.ctx, n, false); drawLeftTop(); drawLeftLive(); }
+  if (dir > 0) refreshTex('right', 'front', 'back'); else refreshTex('top', 'live', 'front', 'back');
+  syncHud(); liveEl.textContent = `Pages ${PAGE0 + 2 * n} and ${PAGE0 + 1 + 2 * n}`;
+  if (view === 'figure') setView('figure');
+  setFlip(dir > 0 ? 0 : Math.PI, dir); flipper.visible = true;
+  tween(FLIP_MS, p => { const e = easeIO(p); setFlip(dir > 0 ? e * Math.PI : (1 - e) * Math.PI, dir); }, () => {
+    flipper.visible = false; redrawAll();
+    popRoot.visible = true; busy = false;
+    riseUp(() => { if (!reduced && autoplay) play(); });
+  });
+}
+
+$('prev').addEventListener('click', () => goTo(spread - 1));
+$('next').addEventListener('click', () => goTo(spread + 1));
+addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') goTo(spread + 1);
+  else if (e.key === 'ArrowLeft') goTo(spread - 1);
+  else if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); }
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && guideOn) setGuide(false); });
+playBtn.addEventListener('click', () => (playing ? pause() : play()));
+stepBtn.addEventListener('click', () => { if (busy) return; playing = false; stepSim(); if (sim.status !== 'done') sim.status = 'paused'; updateButtons(); });
+$('reset').addEventListener('click', () => { if (busy) return; st.clicked = []; resetSim(); });
+for (const [key] of SEGS) document.querySelectorAll(`[data-${key}]`).forEach(b => b.addEventListener('click', () => { const a = autoplay; autoplay = true; setParam(key, b.dataset[key]); autoplay = a; }));
+$('kS').addEventListener('input', e => setK(+e.target.value));
+$('flex').addEventListener('input', e => setFlex(+e.target.value));
+$('drawer').addEventListener('click', () => setDrawer(!st.drawer));
+$('nextDay').addEventListener('click', nextDay);
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+$('light').addEventListener('click', () => setLamp(!lampOn));
+$('guideFab').addEventListener('click', () => { if (!busy) setGuide(!guideOn); });
+
+// pointer: click the lamp to switch it, a page edge to turn, a card to see a look-up; double-click the text to read it
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), cv = renderer.domElement;
+function aim(e) { const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+const pickLamp = () => ray.intersectObject(lampModel, true).length > 0;
+function pickCard() {
+  if (cfg.fk !== 'cards' || !cfg.arcs || st.model !== 'knn') return null;
+  const hit = ray.intersectObjects(CARDS.set.map(c => c.mesh), false)[0]; if (!hit || !hit.uv) return null;
+  const day = Math.round(((hit.uv.x * CARDPX - 10) / (CARDPX - 20)) * (NDAY - 1)); return day >= 0 && day < DATA.n2023 ? [hit.object.userData.card, day] : null;
+}
+function pickPage() { const t = (BASE + 0.012 - ray.ray.origin.y) / ray.ray.direction.y; if (!(t > 0)) return null; const p = ray.ray.at(t, _v); return Math.abs(p.z) <= H / 2 && Math.abs(p.x) <= W ? p.x : null; }
+const edgeOf = x => (x === null ? 0 : x > W * 0.87 ? 1 : x < -W * 0.87 ? -1 : 0);
+let down = null, hoverT = 0;
+cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+cv.addEventListener('pointerup', e => {
+  if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), quick = performance.now() - down.t < 450; down = null;
+  if (moved > 6 || !quick || busy) return;
+  aim(e); if (pickLamp()) { setLamp(!lampOn); return; }
+  const pc_ = pickCard(); if (pc_) { pickAt(...pc_); return; }
+  const edge = edgeOf(pickPage()); if (edge) goTo(spread + edge);
+});
+cv.addEventListener('dblclick', e => { aim(e); if (pickLamp()) return; const x = pickPage(); if (x !== null && x < 0) setView(view === 'text' ? 'book' : 'text'); else if (x === null) setView('book'); });
+cv.addEventListener('pointermove', e => {
+  if (e.buttons || performance.now() - hoverT < 60) return; hoverT = performance.now();
+  aim(e); cv.style.cursor = pickLamp() || pickCard() ? 'pointer' : edgeOf(pickPage()) ? 'pointer' : 'grab';
+});
+
+new ResizeObserver(() => { document.documentElement.style.setProperty('--hud-h', $('hud').offsetHeight + 'px'); resize(); }).observe($('hud'));
+addEventListener('resize', resize);
+
+/* ================= frame loop ================= */
+let prevT = performance.now();
+function tick(now) {
+  const dt = Math.min(100, now - prevT); prevT = now;
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i], p = clamp((now - tw.t0) / tw.dur, 0, 1); tw.fn(p);
+    if (p >= 1) { tweens.splice(i, 1); if (tw.done) tw.done(); }
+  }
+  if (playing && !busy) {
+    acc += dt; let k = 0;
+    while (acc >= cfg.stepMs && playing && k < 4) { acc -= cfg.stepMs; stepSim(); k++; }
+    if (!playing) updateButtons();
+  }
+  if (boxDirty && !busy) buildBox();
+  if (liveDirty && !busy && now - lastLiveDraw > 90) { drawLeftLive(); TX.live.needsUpdate = true; lastLiveDraw = now; liveDirty = false; }
+  if (camTween) {
+    const p = clamp((now - camTween.t0) / 700, 0, 1), e = easeIO(p);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, e); controls.target.lerpVectors(camTween.q0, camTween.q1, e);
+    if (p >= 1) camTween = null;
+  }
+  controls.update(); renderer.render(scene, camera);
+  guideFrame();
+  requestAnimationFrame(tick);
+}
+
+/* ================= start ================= */
+enterSpread(); syncHud(); resize(); redrawAll(); applyRise(0);
+requestAnimationFrame(tick);
+// scripting hook, used for testing and for recording walkthrough videos
+window.__book = {
+  P, sim, SPREADS, LAYOUT, MODEL: { DATA, AP, CU, KS, LEAVES, apScore, cuScores, lookups }, NUMS: pageNumbers,
+  goTo, camera, controls, boxAt, wallAt, cardPt, applyRise, play, pause, restart, resetSim, setParam, setK, setFlex, setDrawer, nextDay, pickAt, show, SHOW,
+  setMark, setLamp, get lampOn() { return lampOn; }, setGuide, get guideOn() { return guideOn; }, set guideCam(v) { guideCam = v; }, set guideFoot(v) { guideFoot = v; }, get guideBad() { return gPlan.bad; }, guideCross: () => guideCost(G.filter(g => g.on))[0], setView, sfx, renderSfx, get audioState() { return actx ? actx.state : 'none'; },
+  get spread() { return spread; }, get busy() { return busy; }, get st() { return st; }, get arcs() { return ARCLIST; }, FIGPOSES, LANES,
+  get autoplay() { return autoplay; }, set autoplay(v) { autoplay = v; }, rebuild,
+};
+Promise.all([
+  `700 68px "Libre Caslon Text"`, `600 30px "Source Serif 4"`, `700 30px "Source Serif 4"`, `italic 600 33px "Source Serif 4"`, `600 22px "IBM Plex Mono"`, `700 22px "IBM Plex Mono"`, `700 40px Caveat`,
+].map(f => document.fonts.load(f, 'Aa₁₂ŷ×→–“”’')).concat(document.fonts.load(`italic 600 40px "STIX Two Text"`, 'thxyK'), document.fonts.load(`600 40px "STIX Two Text"`, '()=+−~·/×.<≤0123456789')))
+  .catch(() => {}).then(() => document.fonts.ready).catch(() => {}).then(() => {
+    redrawAll(); buildBox();
+    riseUp(() => { if (!reduced && autoplay) setTimeout(() => { if (sim.status === 'ready' && !busy && autoplay) play(); }, 350); });
+  });
+</script>
+
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"0e2de75cdba1455c80ef84d688b526f3"}'></script>
+<!-- End Cloudflare Web Analytics -->
