@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>(function(){try{if(localStorage.getItem('pj-theme')!=='dark')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+    <title>From Around the Web | Pedram Jahangiry</title>
+    <meta name="description" content="Interactive visualizations of neural networks, transformers, diffusion and language models made by other people, each with its author, its level and what you can do there.">
+    <meta property="og:image" content="https://pedramjahangiry.com/images/pedram-headshot.jpg">
+    <meta property="og:image:width" content="884">
+    <meta property="og:image:height" content="884">
+    <meta property="og:image:alt" content="Pedram Jahangiry">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:image" content="https://pedramjahangiry.com/images/pedram-headshot.jpg">
+    <meta name="theme-color" content="#0A1020">
+    <link rel="canonical" href="https://pedramjahangiry.com/around-the-web.html">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A1020'/%3E%3Cpolyline points='5,23 11,16 15,19 21,9 27,13' fill='none' stroke='%23E8C468' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles.css?v=28">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        /* From around the web (Dec 2026). To add a link, copy one <li class="atw-item">: name, author, level, one line. */
+        .page-header p a { color: var(--green); font-weight: 600; text-underline-offset: 3px; }
+        .atw { padding: 20px 0 14px; }
+        .atw-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        .atw-card { --c: var(--p1); --c-ink: var(--c); display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 8px; align-items: start; min-width: 0; padding: 17px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-top: 3px solid var(--c-ink); border-radius: 6px; text-decoration: none; transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1.2), box-shadow 0.22s, border-color 0.22s; }
+        .atw-card:nth-of-type(2) { --c: var(--p2); }
+        .atw-card:nth-of-type(3) { --c: var(--p3); }
+        [data-theme="light"] .atw-card { --c-ink: color-mix(in srgb, var(--c) 60%, #0A1020); }
+        .atw-card:hover { transform: translateY(-5px); border-color: var(--c-ink); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16); }
+        .atw-top { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--c-ink); }
+        .atw-title { font-family: var(--serif); font-weight: 800; font-size: 23px; line-height: 1.06; letter-spacing: -0.01em; }
+        .atw-win { display: block; padding: 8px; border-radius: 5px; background: var(--paper-deep); }
+        .atw-win svg { display: block; width: 100%; height: 124px; }
+        .atw-win .a-on { fill: var(--c-ink); }
+        .atw-win .a-off { fill: var(--c-ink); opacity: 0.16; }
+        .atw-win .a-node { fill: var(--card); stroke: var(--c-ink); stroke-width: 1.3; }
+        .atw-win .a-soft { fill: none; stroke: var(--c-ink); stroke-width: 0.8; opacity: 0.3; }
+        .atw-win .a-ln { fill: none; stroke: var(--c-ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+        .atw-win .a-fill { fill: var(--c-ink); opacity: 0.12; }
+        .atw-desc { font-size: 13.5px; line-height: 1.4; font-weight: 500; color: var(--ink-soft); }
+        .atw-go { align-self: end; display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--c-ink); border-radius: 4px; font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--c-ink); transition: background-color 0.2s, color 0.2s; }
+        .atw-card:hover .atw-go { background: var(--c-ink); color: var(--card); }
+        .atw-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; margin: 0; padding: 0; list-style: none; }
+        .atw-item { padding: 13px 0 15px; border-bottom: 1px solid var(--line); }
+        .atw-item h3 { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 19px; line-height: 1.2; }
+        .atw-item h3 a { color: var(--ink); text-decoration: none; }
+        .atw-item h3 a:hover { color: var(--green); }
+        .atw-item h3 span { font-family: var(--mono); font-size: 14px; color: var(--green); }
+        .atw-item p { margin: 5px 0 0; max-width: 62ch; font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); }
+        .atw-item .atw-by { max-width: none; font-family: var(--mono); font-size: 12px; color: var(--ink-mute); }
+        .atw-lv { display: inline-block; margin-right: 6px; padding: 0 7px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; line-height: 18px; }
+        .atw-item .atw-mine { font-size: 13.5px; }
+        .atw-mine a { color: var(--green); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+        .atw-mine a:hover { text-decoration-color: var(--green); }
+        @media (max-width: 860px) { .atw-list { grid-template-columns: minmax(0, 1fr); } }
+        @media (max-width: 760px) { .atw-cards { grid-template-columns: minmax(0, 1fr); } }
+        @media (prefers-reduced-motion: reduce) { .atw-card { transition: none; } }
+    </style>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <a href="index.html">Pedram&nbsp;Jahangiry</a>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="index.html" class="nav-link">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a href="visualizations.html" class="nav-link active">Tools</a>
+                </li>
+                <li class="nav-item">
+                    <a href="teaching.html" class="nav-link">Teaching</a>
+                </li>
+                <li class="nav-item">
+                    <a href="polls.html" class="nav-link">Polls</a>
+                </li>
+                <li class="nav-item">
+                    <a href="projects.html" class="nav-link">Projects</a>
+                </li>
+                <li class="nav-item">
+                    <a href="newsletter.html" class="nav-link">Newsletter</a>
+                </li>
+                <li class="nav-item">
+                    <a href="contact.html" class="nav-link">Contact</a>
+                </li>
+            </ul>
+            <div class="nav-right">
+                <button class="theme-toggle" aria-label="Switch color theme">
+                    <i class="fas fa-sun icon-sun" aria-hidden="true"></i>
+                    <i class="fas fa-moon icon-moon" aria-hidden="true"></i>
+                </button>
+                <div class="hamburger">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main id="main">
+        <section class="page-header">
+            <div class="container">
+                <p class="eyebrow">Made by other people</p>
+                <h1>From Around the Web</h1>
+                <p>Visual explanations of neural networks and language models that I like and did not make. Each one belongs to its author, named beside it, and opens on their own site. My own are on the <a href="visualizations.html">Tools</a> page.</p>
+            </div>
+        </section>
+
+        <section class="content-section atw">
+            <div class="container">
+                <p class="section-label">&sect; 01 &middot; Start here</p>
+                <div class="atw-cards">
+                    <a class="atw-card" href="https://visualrambling.space/neural-network/" target="_blank" rel="noopener noreferrer">
+                        <span class="atw-top">By Damar, visualrambling.space</span>
+                        <span class="atw-title">Understanding Neural Networks, Visually</span>
+                        <span class="atw-win"><svg viewBox="0 0 220 98" aria-hidden="true"><rect class="a-off" x="12" y="17" width="9" height="9" rx="1.5"/><rect class="a-off" x="12" y="28" width="9" height="9" rx="1.5"/><rect class="a-off" x="12" y="39" width="9" height="9" rx="1.5"/><rect class="a-off" x="12" y="50" width="9" height="9" rx="1.5"/><rect class="a-off" x="12" y="61" width="9" height="9" rx="1.5"/><rect class="a-off" x="12" y="72" width="9" height="9" rx="1.5"/><rect class="a-on" x="23" y="17" width="9" height="9" rx="1.5"/><rect class="a-off" x="23" y="28" width="9" height="9" rx="1.5"/><rect class="a-off" x="23" y="39" width="9" height="9" rx="1.5"/><rect class="a-off" x="23" y="50" width="9" height="9" rx="1.5"/><rect class="a-on" x="23" y="61" width="9" height="9" rx="1.5"/><rect class="a-on" x="23" y="72" width="9" height="9" rx="1.5"/><rect class="a-on" x="34" y="17" width="9" height="9" rx="1.5"/><rect class="a-off" x="34" y="28" width="9" height="9" rx="1.5"/><rect class="a-on" x="34" y="39" width="9" height="9" rx="1.5"/><rect class="a-on" x="34" y="50" width="9" height="9" rx="1.5"/><rect class="a-off" x="34" y="61" width="9" height="9" rx="1.5"/><rect class="a-off" x="34" y="72" width="9" height="9" rx="1.5"/><rect class="a-on" x="45" y="17" width="9" height="9" rx="1.5"/><rect class="a-on" x="45" y="28" width="9" height="9" rx="1.5"/><rect class="a-off" x="45" y="39" width="9" height="9" rx="1.5"/><rect class="a-off" x="45" y="50" width="9" height="9" rx="1.5"/><rect class="a-off" x="45" y="61" width="9" height="9" rx="1.5"/><rect class="a-off" x="45" y="72" width="9" height="9" rx="1.5"/><rect class="a-off" x="56" y="17" width="9" height="9" rx="1.5"/><rect class="a-off" x="56" y="28" width="9" height="9" rx="1.5"/><rect class="a-off" x="56" y="39" width="9" height="9" rx="1.5"/><rect class="a-off" x="56" y="50" width="9" height="9" rx="1.5"/><rect class="a-off" x="56" y="61" width="9" height="9" rx="1.5"/><rect class="a-off" x="56" y="72" width="9" height="9" rx="1.5"/><path class="a-soft" d="M104 22L150 31"/><path class="a-soft" d="M104 22L150 49"/><path class="a-soft" d="M104 22L150 67"/><path class="a-soft" d="M104 40L150 31"/><path class="a-soft" d="M104 40L150 49"/><path class="a-soft" d="M104 40L150 67"/><path class="a-soft" d="M104 58L150 31"/><path class="a-soft" d="M104 58L150 49"/><path class="a-soft" d="M104 58L150 67"/><path class="a-soft" d="M104 76L150 31"/><path class="a-soft" d="M104 76L150 49"/><path class="a-soft" d="M104 76L150 67"/><path class="a-soft" d="M150 31L196 22"/><path class="a-soft" d="M150 31L196 40"/><path class="a-soft" d="M150 31L196 58"/><path class="a-soft" d="M150 31L196 76"/><path class="a-soft" d="M150 49L196 22"/><path class="a-soft" d="M150 49L196 40"/><path class="a-soft" d="M150 49L196 58"/><path class="a-soft" d="M150 49L196 76"/><path class="a-soft" d="M150 67L196 22"/><path class="a-soft" d="M150 67L196 40"/><path class="a-soft" d="M150 67L196 58"/><path class="a-soft" d="M150 67L196 76"/><path class="a-ln" d="M104 40L150 49L196 58"/><circle class="a-node" cx="104" cy="22" r="5"/><circle class="a-on" cx="104" cy="40" r="5"/><circle class="a-node" cx="104" cy="58" r="5"/><circle class="a-node" cx="104" cy="76" r="5"/><circle class="a-node" cx="150" cy="31" r="5"/><circle class="a-on" cx="150" cy="49" r="5"/><circle class="a-node" cx="150" cy="67" r="5"/><circle class="a-node" cx="196" cy="22" r="5"/><circle class="a-node" cx="196" cy="40" r="5"/><circle class="a-on" cx="196" cy="58" r="5"/><circle class="a-node" cx="196" cy="76" r="5"/></svg></span>
+                        <span class="atw-desc">New to neural networks? Start with this one.</span>
+                        <span class="atw-go">Open their page &#8599;</span>
+                    </a>
+                    <a class="atw-card" href="https://playground.tensorflow.org/" target="_blank" rel="noopener noreferrer">
+                        <span class="atw-top">By Daniel Smilkov and Shan Carter</span>
+                        <span class="atw-title">TensorFlow Playground</span>
+                        <span class="atw-win"><svg viewBox="0 0 220 98" aria-hidden="true"><path class="a-fill" d="M110 13C141 11 153 33 146 55C140 78 116 88 95 81C71 73 66 47 77 30C84 19 95 14 110 13Z"/><path class="a-ln" d="M110 13C141 11 153 33 146 55C140 78 116 88 95 81C71 73 66 47 77 30C84 19 95 14 110 13Z"/><circle class="a-on" cx="115.3" cy="48.0" r="2.8"/><circle class="a-on" cx="100.4" cy="55.5" r="2.8"/><circle class="a-on" cx="110.2" cy="34.8" r="2.8"/><circle class="a-on" cx="118.5" cy="59.8" r="2.8"/><circle class="a-on" cx="92.3" cy="45.2" r="2.8"/><circle class="a-on" cx="124.4" cy="38.7" r="2.8"/><circle class="a-on" cx="104.0" cy="65.8" r="2.8"/><circle class="a-on" cx="99.6" cy="30.7" r="2.8"/><circle class="a-on" cx="129.1" cy="55.0" r="2.8"/><circle class="a-on" cx="88.3" cy="56.1" r="2.8"/><circle class="a-on" cx="118.8" cy="28.0" r="2.8"/><circle class="a-on" cx="116.2" cy="69.8" r="2.8"/><circle class="a-on" cx="87.5" cy="36.1" r="2.8"/><circle class="a-on" cx="134.0" cy="42.8" r="2.8"/><circle class="a-on" cx="93.9" cy="68.5" r="2.8"/><circle class="a-on" cx="105.5" cy="22.5" r="2.8"/><circle class="a-on" cx="130.2" cy="65.0" r="2.8"/><circle class="a-node" cx="58.3" cy="16.5" r="2.8"/><circle class="a-node" cx="25.0" cy="40.9" r="2.8"/><circle class="a-node" cx="191.9" cy="73.6" r="2.8"/><circle class="a-node" cx="162.0" cy="26.2" r="2.8"/><circle class="a-node" cx="45.8" cy="16.7" r="2.8"/><circle class="a-node" cx="54.0" cy="84.1" r="2.8"/><circle class="a-node" cx="174.5" cy="74.1" r="2.8"/><circle class="a-node" cx="168.9" cy="23.9" r="2.8"/><circle class="a-node" cx="155.5" cy="78.1" r="2.8"/><circle class="a-node" cx="184.5" cy="15.1" r="2.8"/><circle class="a-node" cx="195.2" cy="79.0" r="2.8"/><circle class="a-node" cx="190.1" cy="54.9" r="2.8"/><circle class="a-node" cx="184.9" cy="77.5" r="2.8"/><circle class="a-node" cx="43.6" cy="33.0" r="2.8"/><circle class="a-node" cx="171.3" cy="11.5" r="2.8"/><circle class="a-node" cx="21.1" cy="59.4" r="2.8"/><circle class="a-node" cx="207.5" cy="24.0" r="2.8"/><circle class="a-node" cx="189.2" cy="16.3" r="2.8"/><circle class="a-node" cx="24.1" cy="26.8" r="2.8"/><circle class="a-node" cx="46.8" cy="45.6" r="2.8"/><circle class="a-node" cx="20.4" cy="65.2" r="2.8"/><circle class="a-node" cx="187.6" cy="86.3" r="2.8"/><circle class="a-node" cx="156.0" cy="86.7" r="2.8"/><circle class="a-node" cx="15.6" cy="31.7" r="2.8"/><circle class="a-node" cx="201.3" cy="71.6" r="2.8"/><circle class="a-node" cx="20.8" cy="21.9" r="2.8"/><circle class="a-node" cx="165.6" cy="37.7" r="2.8"/><circle class="a-node" cx="204.4" cy="42.8" r="2.8"/><circle class="a-node" cx="52.8" cy="12.9" r="2.8"/><circle class="a-node" cx="22.8" cy="21.8" r="2.8"/></svg></span>
+                        <span class="atw-desc">Turn the knobs on a small network and see what each one does.</span>
+                        <span class="atw-go">Open their page &#8599;</span>
+                    </a>
+                    <a class="atw-card" href="https://poloclub.github.io/transformer-explainer/" target="_blank" rel="noopener noreferrer">
+                        <span class="atw-top">By Polo Club, Georgia Tech</span>
+                        <span class="atw-title">Transformer Explainer</span>
+                        <span class="atw-win"><svg viewBox="0 0 220 98" aria-hidden="true"><path class="a-ln" style="opacity:0.9" d="M26 64Q80.0 -6 134 64"/><path class="a-ln" style="opacity:0.35" d="M62 64Q98.0 12 134 64"/><path class="a-ln" style="opacity:0.6" d="M98 64Q116.0 30 134 64"/><rect class="a-node" x="12" y="66" width="28" height="14" rx="3"/><rect class="a-node" x="48" y="66" width="28" height="14" rx="3"/><rect class="a-node" x="84" y="66" width="28" height="14" rx="3"/><rect class="a-on" x="120" y="66" width="28" height="14" rx="3"/><rect class="a-on" x="166" y="26" width="42" height="9" rx="1.5"/><rect class="a-off" x="166" y="40" width="24" height="9" rx="1.5"/><rect class="a-off" x="166" y="54" width="15" height="9" rx="1.5"/><rect class="a-off" x="166" y="68" width="8" height="9" rx="1.5"/></svg></span>
+                        <span class="atw-desc">What happens inside a language model between your sentence and its next word.</span>
+                        <span class="atw-go">Open their page &#8599;</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section class="content-section atw">
+            <div class="container">
+                <p class="section-label">&sect; 02 &middot; Neural networks, from the basics</p>
+                <ul class="atw-list">
+                    <li class="atw-item">
+                        <h3><a href="https://visualrambling.space/neural-network/" target="_blank" rel="noopener noreferrer">Understanding Neural Networks, Visually<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Beginner</span> By Damar, visualrambling.space</p>
+                        <p>Click through a 3D story of how a network reads an image, from pixels to an answer.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://playground.tensorflow.org/" target="_blank" rel="noopener noreferrer">TensorFlow Playground<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Beginner</span> By Daniel Smilkov and Shan Carter</p>
+                        <p>Add layers and neurons, press play, and watch the decision boundary bend around the data.</p>
+                        <p class="atw-mine">Mine on the same idea: <a href="Interactive_tools/3d_books/nonlinearity-book.html" target="_blank" rel="noopener">Nonlinearity, a 3D book</a></p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://neuroviz.org/" target="_blank" rel="noopener noreferrer">NeuroViz<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Beginner</span> By neuroviz.org</p>
+                        <p>Follow one sample forward through a small network, then see which weights the update changed.</p>
+                        <p class="atw-mine">Mine on the same idea: <a href="Interactive_tools/m6_dl/backpropagation-by-hand.html" target="_blank" rel="noopener">Backpropagation, by Hand</a></p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://deeperplayground.org/" target="_blank" rel="noopener noreferrer">Deeper Playground<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Intermediate</span> By John Maxwell, a fork of TensorFlow Playground</p>
+                        <p>The same playground with more to try: dropout, momentum and newer activation functions.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://mlu-explain.github.io/" target="_blank" rel="noopener noreferrer">MLU-Explain<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Beginner</span> By Machine Learning University, Amazon</p>
+                        <p>Visual essays on the core ideas: bias and variance, trees, random forests, cross-validation, double descent.</p>
+                        <p class="atw-mine">Mine on the same idea: <a href="Interactive_tools/3d_books/bias-variance-book.html" target="_blank" rel="noopener">Bias and Variance, a 3D book</a></p>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="content-section atw">
+            <div class="container">
+                <p class="section-label">&sect; 03 &middot; How training behaves</p>
+                <ul class="atw-list">
+                    <li class="atw-item">
+                        <h3><a href="https://distill.pub/2017/momentum/" target="_blank" rel="noopener noreferrer">Why Momentum Really Works<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Intermediate</span> By Gabriel Goh, Distill</p>
+                        <p>Drag the step size and the momentum, and watch the path down the valley change.</p>
+                        <p class="atw-mine">Mine on the same idea: <a href="Interactive_tools/m6_dl/optimizer-race.html" target="_blank" rel="noopener">The Optimizer Race</a></p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://pair.withgoogle.com/explorables/grokking/" target="_blank" rel="noopener noreferrer">Do Machine Learning Models Memorize or Generalize?<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Intermediate</span> By Adam Pearce and others, Google PAIR</p>
+                        <p>See a small model memorize its training data first and find the general rule much later. This is called grokking.</p>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="content-section atw">
+            <div class="container">
+                <p class="section-label">&sect; 04 &middot; Vision</p>
+                <ul class="atw-list">
+                    <li class="atw-item">
+                        <h3><a href="https://poloclub.github.io/cnn-explainer/" target="_blank" rel="noopener noreferrer">CNN Explainer<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Beginner</span> By Polo Club, Georgia Tech</p>
+                        <p>Hover over a neuron in a small image classifier and see the convolution behind it.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://adamharley.com/nn_vis/" target="_blank" rel="noopener noreferrer">3D CNN Visualization<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Intermediate</span> By Adam W. Harley</p>
+                        <p>Draw a digit and watch every layer of the network light up in 3D.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://vit-explainer.vercel.app/" target="_blank" rel="noopener noreferrer">ViT-Explainer<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Intermediate</span> By Juan Manuel Hernandez and others</p>
+                        <p>Follow an image through a vision transformer, patch by patch.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://distill.pub/2019/activation-atlas/" target="_blank" rel="noopener noreferrer">Activation Atlas<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Advanced</span> By Shan Carter and others, Distill</p>
+                        <p>Explore a map of what a vision network has learned to see.</p>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="content-section atw">
+            <div class="container">
+                <p class="section-label">&sect; 05 &middot; Transformers and language models</p>
+                <ul class="atw-list">
+                    <li class="atw-item">
+                        <h3><a href="https://poloclub.github.io/transformer-explainer/" target="_blank" rel="noopener noreferrer">Transformer Explainer<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Beginner</span> By Polo Club, Georgia Tech</p>
+                        <p>Type a sentence and watch GPT-2 pick the next word, live in your browser. The first visit downloads the model, about 600 MB.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://bbycroft.net/llm" target="_blank" rel="noopener noreferrer">LLM Visualization<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Intermediate</span> By Brendan Bycroft</p>
+                        <p>Walk through a small GPT in 3D, one operation at a time.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://animatedllm.github.io/" target="_blank" rel="noopener noreferrer">AnimatedLLM<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Beginner</span> By Zdeněk Kasner and Ondřej Dušek</p>
+                        <p>Short animations of how a language model writes text and how it is trained.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://microgpt.boratto.ca/" target="_blank" rel="noopener noreferrer">microgpt<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Intermediate</span> By boratto.ca, inspired by Andrej Karpathy&rsquo;s microgpt</p>
+                        <p>Train a tiny GPT on a list of names and watch its numbers change as it learns.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://tiktokenizer.vercel.app/" target="_blank" rel="noopener noreferrer">Tiktokenizer<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Beginner</span> By dqbd</p>
+                        <p>Paste any text and see the tokens a model reads instead of words.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://sebastianraschka.com/llm-architecture-gallery/" target="_blank" rel="noopener noreferrer">LLM Architecture Gallery<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Advanced</span> By Sebastian Raschka</p>
+                        <p>Compare the diagrams of more than 150 language models side by side.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://www.neuronpedia.org/graph" target="_blank" rel="noopener noreferrer">Circuit Tracer<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Advanced</span> By Neuronpedia</p>
+                        <p>Trace the steps inside a model as it works out an answer.</p>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="content-section atw">
+            <div class="container">
+                <p class="section-label">&sect; 06 &middot; Generative models</p>
+                <ul class="atw-list">
+                    <li class="atw-item">
+                        <h3><a href="https://alechelbling.com/Diffusion-Explorer/" target="_blank" rel="noopener noreferrer">Diffusion Explorer<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Intermediate</span> By Alec Helbling</p>
+                        <p>Watch random noise turn into a shape, with diffusion or with flow matching.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://poloclub.github.io/diffusion-explainer/" target="_blank" rel="noopener noreferrer">Diffusion Explainer<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Beginner</span> By Polo Club, Georgia Tech</p>
+                        <p>See how Stable Diffusion turns a prompt into an image.</p>
+                    </li>
+                    <li class="atw-item">
+                        <h3><a href="https://poloclub.github.io/ganlab/" target="_blank" rel="noopener noreferrer">GAN Lab<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Advanced</span> By Minsuk Kahng and others, Georgia Tech and Google</p>
+                        <p>Watch a generator and a discriminator compete until the fakes look real.</p>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="content-section atw">
+            <div class="container">
+                <p class="section-label">&sect; 07 &middot; Draw your own</p>
+                <ul class="atw-list">
+                    <li class="atw-item">
+                        <h3><a href="https://alexlenail.me/NN-SVG/" target="_blank" rel="noopener noreferrer">NN-SVG<span aria-hidden="true">&nbsp;&#8599;</span></a></h3>
+                        <p class="atw-by"><span class="atw-lv">Beginner</span> By Alex Lenail</p>
+                        <p>Draw a network diagram and export it for a paper or a slide.</p>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="subscribe" aria-labelledby="subscribe-title">
+            <div class="container">
+                <div class="subscribe-card">
+                    <div>
+                        <p class="subscribe-top">Free &middot; one email a week</p>
+                        <h2 id="subscribe-title">Get the newsletter by email</h2>
+                        <p class="subscribe-lede">The ten things that mattered in AI each week, plus my latest teaching material, interactive visualizations, YouTube videos, the projects I&rsquo;m working on and news on the job market.</p>
+                    </div>
+                    <form class="subscribe-form" action="https://app.kit.com/forms/10190952/subscriptions" method="post">
+                        <label class="subscribe-sr" aria-hidden="true">Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+                        <label class="subscribe-sr" for="subscribe-email">Email address</label>
+                        <input type="email" id="subscribe-email" name="email_address" placeholder="you@example.com" autocomplete="email" required>
+                        <button type="submit">Subscribe</button>
+                        <p class="subscribe-status" role="status" aria-live="polite"></p>
+                        <p class="subscribe-fine">Unsubscribe anytime &middot; sent with Kit</p>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p class="footer-note">&copy; 2026 Pedram Jahangiry. All residuals are my own.</p>
+            <div class="social-links">
+                <a href="https://x.com/pjalgo" target="_blank" aria-label="X (Twitter)"><i class="fab fa-x-twitter"></i></a>
+                <a href="https://www.linkedin.com/in/pedram-jahangiry-cfa-5778015a/" target="_blank" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
+                <a href="https://www.youtube.com/@pedramjahangiry" target="_blank" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                <a href="https://github.com/PJalgotrader" target="_blank" aria-label="GitHub"><i class="fab fa-github"></i></a>
+                <a href="mailto:pedram.jahangiry@usu.edu" aria-label="Email"><i class="fas fa-envelope"></i></a>
+            </div>
+            <p class="colophon">Set in Fraunces, Inter &amp; IBM Plex Mono &middot; hand&#8209;built, zero frameworks &middot; Logan, Utah &middot; 41.74&deg;&nbsp;N, 111.81&deg;&nbsp;W</p>
+        </div>
+    </footer>
+
+    <script src="script.js?v=6"></script>
+<!-- Cloudflare Web Analytics -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"0e2de75cdba1455c80ef84d688b526f3"}'></script>
+<!-- End Cloudflare Web Analytics -->
+</body>
+</html>
