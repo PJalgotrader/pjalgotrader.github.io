@@ -247,7 +247,7 @@
         .bf-panel .bf-note { font-size: 0.85em; color: #5F6573; margin-top: 8px; }
         .bf-panel table { border-collapse: collapse; margin: 10px 0 4px 0; font-size: 0.92em; width: 100%; max-width: 900px; }
         .bf-panel th, .bf-panel td { text-align: left; padding: 5px 12px 5px 0; border-bottom: 1px solid #ece6d2; vertical-align: top; }
-        .bf-panel th { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.5px; color: #9C7A22; }
+        .bf-panel th { font-size: 0.8em; letter-spacing: 0.5px; color: #9C7A22; }
         .bf-panel tr.applied td { font-weight: 700; color: #1C1B18; }
         .bf-panel td.num { font-family: 'IBM Plex Mono', Menlo, Consolas, monospace; white-space: nowrap; }
 
@@ -335,6 +335,21 @@
         .info-panel { background: var(--lab-band); border: 1px solid var(--lab-line); }
         .info-panel h3 { color: #1C1B18; }
         .parameter-guide { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; margin-top: 10px; }
+
+        /* Orders in the colours of the course videos: AR red, differencing green, MA blue, the season purple */
+        .container label { text-transform: none; letter-spacing: 0; }
+        .container label[for="p"] { color: #C2303F; }
+        .container label[for="d"] { color: #0E7A4E; }
+        .container label[for="q"] { color: #2C5AA0; }
+        .container :is(label[for="P"], label[for="D"], label[for="Q"], label[for="m"]) { color: #7A4FA3; }
+        .container .log-row { display: block; margin: 0 0 14px; text-align: center; font-size: 14px; font-weight: 600; color: #1C1B18; cursor: pointer; }
+        .log-row input { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; accent-color: #1C1B18; }
+        .log-row span { font-weight: 400; color: #5F6573; }
+        .ex-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 14px; }
+        .container .ex-row button { padding: 6px 11px; font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; background: transparent; color: #1C1B18; border: 1px solid #9AA1AE; }
+        .container .ex-row button[aria-pressed="true"] { background: #1C1B18; color: #fff; border-color: #1C1B18; }
+        .scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 28px; margin: 0 auto 8px; font-size: 14px; color: #5F6573; }
+        .scores b { font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-size: 17px; font-weight: 600; color: #1C1B18; }
     </style>
 </head>
 <body>
@@ -342,7 +357,7 @@
     <div>
         <p class="eyebrow">Interactive tool &middot; ARIMA</p>
         <h1>SARIMA Model Interactive Visualization</h1>
-        <p class="lede">Fit a seasonal ARIMA model to the classic Box-Jenkins airline passenger counts (monthly, 1949-1960) in your browser. Set the orders with the sliders, then press Update Model and the chart refits by conditional least squares: the dashed line is the forecast, and the band around it is a 95% prediction interval.</p>
+        <p class="lede">Fit a seasonal ARIMA model to the classic Box-Jenkins airline passenger counts (monthly, 1949-1960) in your browser. The model learns from 1949 to 1959 and forecasts 1960, so you can see how far off it is. Set the orders with the sliders and press Update Model, or start from one of the forecasts in the row of examples. The band is a 95% prediction interval.</p>
     </div>
     <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
         <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
@@ -399,14 +414,26 @@
 
             <div class="control-group">
                 <label for="forecast">Forecast Horizon</label>
-                <input type="range" id="forecast" min="12" max="60" value="36" step="6">
-                <div class="value-display" id="forecast-value">36</div>
+                <input type="range" id="forecast" min="12" max="60" value="12" step="6">
+                <div class="value-display" id="forecast-value">12</div>
             </div>
         </div>
+
+        <label class="log-row" for="useLog"><input type="checkbox" id="useLog"> Fit the model to the log of the passengers, then undo the log <span>for a series whose swings grow with its level</span></label>
 
         <div class="button-group">
             <button class="btn-primary" onclick="updateModel()">🔄 Update Model</button>
             <button class="btn-secondary" onclick="resetToOptimal()">↩ Reset to SARIMA(1,1,0)(0,1,0)₁₂</button>
+        </div>
+        <div class="ex-row" role="group" aria-label="Example forecasts">
+            <span class="bf-actions-label">Examples</span>
+            <button type="button" onclick="setModel([0,1,0,0,0,0], false)">Random walk</button>
+            <button type="button" onclick="setModel([1,0,0,0,0,0], false)">AR(1)</button>
+            <button type="button" onclick="setModel([0,0,1,0,0,0], false)">MA(1)</button>
+            <button type="button" onclick="setModel([1,1,1,0,0,0], false)">ARIMA(1,1,1)</button>
+            <button type="button" onclick="setModel([0,0,0,0,1,0], false)">Seasonal naive</button>
+            <button type="button" onclick="setModel([1,1,0,0,1,0], false)">SARIMA(1,1,0)(0,1,0)₁₂</button>
+            <button type="button" onclick="setModel([0,1,1,0,1,1], true)">Airline model, on the log</button>
         </div>
         <div class="bf-actions">
             <span class="bf-actions-label">Answer key</span>
@@ -418,6 +445,7 @@
         <div id="model-info" style="text-align: center; margin-bottom: 8px; font-size: 1.2em; font-weight: bold; color: #2C5AA0;">
             Current Model: SARIMA(1,1,0)(0,1,0)₁₂
         </div>
+        <div class="scores" id="scores" aria-live="polite"></div>
         <p id="fit-info" style="text-align: center; margin: 0 auto 20px auto; max-width: 760px; color: #5F6573; line-height: 1.5;"></p>
 
         <div class="chart-container">
@@ -460,8 +488,8 @@
                     <ul>
                         <li><strong>Period:</strong> Monthly, Jan 1949 - Dec 1960 (144 observations)</li>
                         <li><strong>Pattern:</strong> Clear upward trend + strong yearly seasonality</li>
-                        <li><strong>Default model:</strong> SARIMA(1,1,0)(0,1,0)₁₂, a parsimonious starting point. Press Find the Best Fit to rank the alternatives.</li>
-                        <li><strong>Features:</strong> Parsimonious model with differencing handling both trend and seasonality</li>
+                        <li><strong>Split:</strong> the model is fitted on 1949 to 1959 (132 months); 1960 is the test year</li>
+                        <li><strong>To beat:</strong> seasonal naive, last year's value for the same month, is 10.0% off on 1960</li>
                     </ul>
                 </div>
 
@@ -471,31 +499,31 @@
                         <li>Use ACF/PACF plots to identify p and q</li>
                         <li>Apply differencing (d,D) until series is stationary</li>
                         <li>Set m to match your data frequency (12 for monthly)</li>
-                        <li>Compare models using AIC, AICc, or BIC criteria</li>
+                        <li>Compare models using AICc. Models within a point or two are tied: take the smallest</li>
                     </ul>
                 </div>
             </div>
 
             <p style="margin-top: 20px;">
-                <span class="highlight">Educational Insight:</span> The default model SARIMA(1,1,0)(0,1,0)₁₂ uses:
-                <br>• <strong>d=1</strong> to remove the trend through first differencing
-                <br>• <strong>D=1</strong> to remove seasonal pattern through seasonal differencing
-                <br>• <strong>p=1</strong> for short-term AR(1) autocorrelation
-                <br>• <strong>P=0, Q=0</strong> meaning seasonal differencing alone handles seasonality without additional AR/MA terms
-                <br>• This is a parsimonious model that captures both trend and seasonality efficiently
+                <strong>The default model by hand, January 1960.</strong> SARIMA(1,1,0)(0,1,0)₁₂ has one coefficient, φ = −0.245.
+                <br>• <strong>The season (D = 1):</strong> last January was 360
+                <br>• <strong>The growth (d = 1):</strong> December 1959 was 405, a year earlier 337. That is 68 more, so 360 + 68 = 428
+                <br>• <strong>The AR term (p = 1):</strong> in November the yearly growth was 52, so it jumped by 16, and about a quarter of the jump is given back: −0.245 × 16 = −3.9
+                <br>• <strong>The forecast:</strong> 428 − 3.9 = 424.1. The real January was 417
             </p>
         </div>
 
         <div class="bf-explain">
             <h3>⭐ What does "Find the Best Fit" do?</h3>
-            <p>It fits every SARIMA(p, d, q)(P, D, Q)<sub>m</sub> with p and q from 0 to 3 and P and Q from 0 to 1, keeping the d, D and m you set, which is 64 candidate models. Each one is estimated by the same conditional least squares that runs when you press Update Model. The candidates are then ranked by AICc, the corrected Akaike information criterion, and the winner is applied to the sliders and the chart. The table lists the top six so you can see how close the race was.</p>
+            <p>It fits every SARIMA(p, d, q)(P, D, Q)<sub>m</sub> with p and q from 0 to 3 and P and Q from 0 to 1 on the 132 training months, keeping the d, D, m and log setting you chose, which is 64 candidate models. The test year plays no part in the search. Each one is estimated by the same conditional least squares that runs when you press Update Model. The candidates are then ranked by AICc, the corrected Akaike information criterion, and the winner is applied to the sliders and the chart. The table lists the top six so you can see how close the race was.</p>
             <ul>
                 <li><strong>The criterion.</strong> AICc = n·log(σ̂²) + 2k + 2k(k+1)/(n−k−1), where σ̂² is the residual variance and k counts the coefficients plus one for the variance. The first term rewards fit, the second charges for every extra parameter, and the third is a small-sample correction. Lower is better. Every model's σ̂² is computed on the same window of observations (the one the largest candidate needs after its lags), so the numbers are comparable.</li>
                 <li><strong>Why d, D and m are not searched.</strong> Differencing changes the series being modelled, so residual variances of models with different d or D are not comparable and neither are their AICc values. In practice the differencing orders are chosen first, from plots and unit-root tests such as KPSS and OCSB, and only p, q, P, Q are ranked by an information criterion. That is exactly what R's <code>auto.arima</code> does. For this series d = 1 and D = 1 is the standard choice; try others and search again to see how the answer moves.</li>
                 <li><strong>Dropped candidates.</strong> A fit whose AR part is non-stationary or whose MA part is non-invertible is discarded rather than ranked, again following <code>auto.arima</code>. The panel says how many were dropped.</li>
-                <li><strong>Reading the table.</strong> Differences in AICc below about 2 are ties in practice, and among tied models the one with fewer parameters is preferred. With d = D = 1 the winner is a seven-coefficient SARIMA(3,1,3)(1,1,0)<sub>12</sub> that beats SARIMA(2,1,1)(0,1,0)<sub>12</sub>, the model <code>auto.arima</code> returns for this series, by only about three points. Compare their forecast bands before deciding the extra four coefficients are worth having. The default SARIMA(1,1,0)(0,1,0)<sub>12</sub> sits about five points behind with a single coefficient, which is why it makes a good classroom baseline.</li>
-                <li><strong>The lesson the criterion cannot give you.</strong> The seasonal swings in this series grow with the level, and no ARIMA on the raw counts can reproduce that. On log(y), R's <code>auto.arima</code> returns the classic "airline model" SARIMA(0,1,1)(0,1,1)<sub>12</sub>, with just two coefficients. Model selection ranks the candidates you offer it; choosing the transformation is still your job.</li>
-                <li><strong>Approximation.</strong> This tool uses conditional least squares while <code>statsmodels</code> and R use the exact Gaussian likelihood. On this series both give the same top five models by AICc and coefficients that agree to a few hundredths; rankings can differ only among near-ties.</li>
+                <li><strong>Reading the table.</strong> Differences in AICc below about 2 are ties in practice, and among tied models the one with fewer parameters is preferred. With d = D = 1 the winner is SARIMA(0,1,3)(0,1,0)<sub>12</sub>, but the default SARIMA(1,1,0)(0,1,0)<sub>12</sub> is second, less than one point behind, with one coefficient instead of three. On 1960 they are 4.0% and 4.2% off. Once the two differences are in place it hardly matters which terms you add, so take the model you can work by hand.</li>
+                <li><strong>The lesson the criterion cannot give you.</strong> The seasonal swings in this series grow with the level, and a model that adds changes to the raw counts cannot reproduce that. Tick the log box and choose SARIMA(0,1,1)(0,1,1)<sub>12</sub>, the "airline model" of Box and Jenkins: 1960 is now less than 3% off, and July, the busiest month, is almost exact. Model selection ranks the candidates you offer it; choosing the scale is still your job. The AICc of a model on the log cannot be compared with one on the raw counts.</li>
+                <li><strong>One year is a small test.</strong> A model that wins on 1960 may lose on 1958. Use the test error to see what a model does, not to pick a winner by a tenth of a percent.</li>
+                <li><strong>Approximation.</strong> This tool uses conditional least squares, while StatsForecast, <code>statsmodels</code> and R use the exact Gaussian likelihood. For the differenced models the two agree to about a tenth of a percent on 1960. For AR(1) and MA(1) on the raw series they differ a little more: exact likelihood gives 19.7% and 41.3%.</li>
             </ul>
         </div>
     </div>
@@ -516,6 +544,13 @@
             360, 342, 406, 396, 420, 472, 548, 559, 463, 407, 362, 405,
             417, 391, 419, 461, 472, 535, 622, 606, 508, 461, 390, 432
         ];
+
+        // Train on 1949 to 1959 (132 months), test on 1960 (12 months), the split the course videos use
+        const TRAIN = 132;
+        const trainData = airlineData.slice(0, TRAIN);
+        const testData = airlineData.slice(TRAIN);
+        const useLog = () => document.getElementById('useLog').checked;
+        const modelSeries = () => useLog() ? trainData.map(Math.log) : trainData;
 
         const dates = [];
         let startYear = 1949;
@@ -905,26 +940,42 @@
             document.getElementById('model-info').innerHTML =
                 `Current Model: SARIMA(${p},${d},${q})(${showP},${showD},${showQ})${mLabel}`;
 
-            const fit = fitSARIMA(airlineData, p, d, q, P, D, Q, m, horizon);
+            const fit = fitSARIMA(modelSeries(), p, d, q, P, D, Q, m, horizon);
             const fitInfo = document.getElementById('fit-info');
+            const log = useLog();
+            const onLog = log ? ', on the log' : '';
+            document.getElementById('model-info').innerHTML += onLog;
+            markExample([p, d, q, showP, showD, showQ], m, log);
 
             const trace1 = {
-                x: dates,
-                y: airlineData,
+                x: dates.slice(0, TRAIN),
+                y: trainData,
                 mode: 'lines+markers',
-                name: 'Actual Passengers',
-                line: {color: '#2C5AA0', width: 3},
+                name: 'Training, 1949 to 1959',
+                line: {color: '#2C5AA0', width: 2.5},
                 marker: {size: 4}
+            };
+            const traceTest = {
+                x: dates.slice(TRAIN),
+                y: testData,
+                mode: 'lines+markers',
+                name: 'Real 1960',
+                line: {color: '#1C1B18', width: 2.5},
+                marker: {size: 5}
             };
             // Plotly never wraps titles: on narrow screens break after the colon (and on the smallest, before "Forecast") and use a smaller font
             const narrow = window.innerWidth < 700;
             const tiny = window.innerWidth < 420;
             const layout = {
                 title: {
-                    text: `Airline Passengers:${narrow ? '<br>' : ' '}SARIMA(${p},${d},${q})(${showP},${showD},${showQ})${mLabel}${tiny ? '<br>' : ' '}Forecast`,
+                    text: `Airline Passengers:${narrow ? '<br>' : ' '}SARIMA(${p},${d},${q})(${showP},${showD},${showQ})${mLabel}${tiny ? `<br>Forecast${onLog}` : `${onLog} Forecast`}`,
                     font: {size: narrow ? 15 : 20, color: '#2C5AA0'}
                 },
-                xaxis: { title: 'Date', gridcolor: '#e0e0e0' },
+                // open on the last years, where the forecast is; a double-click shows the whole series
+                xaxis: { title: {text: narrow ? 'Double-tap for all years' : 'Double-click the chart for all years from 1949', font: {size: 12}}, gridcolor: '#e0e0e0',
+                         range: [narrow ? '1957-10-01' : '1954-12-01', new Date(1960, horizon, 1).toISOString().slice(0, 10)] },
+                legend: narrow ? { orientation: 'h', x: 0, y: -0.2, yanchor: 'top', font: {size: 11} } : { orientation: 'h', x: 0, y: 1.02, yanchor: 'bottom', font: {size: 12} },
+                margin: { l: narrow ? 48 : 64, r: 16, t: narrow ? 80 : 90, b: narrow ? 110 : 48 },
                 yaxis: { title: 'Number of Passengers (thousands)', gridcolor: '#e0e0e0' },
                 hovermode: 'x unified',
                 plot_bgcolor: '#f8f9fa',
@@ -934,15 +985,26 @@
 
             if (fit.error) {
                 fitInfo.textContent = fit.error;
-                Plotly.newPlot('mainChart', [trace1], layout, {responsive: true});
+                document.getElementById('scores').innerHTML = '';
+                Plotly.newPlot('mainChart', [trace1, traceTest], layout, {responsive: true});
                 return;
             }
 
             const coefs = fit.names.map((name, i) => name + ' = ' + fit.params[i].toFixed(3)).join(', ');
-            fitInfo.textContent = (coefs ? coefs + ' · ' : '') + 'σ² = ' + fit.sigma2.toFixed(1) + '. ' + fit.note
+            fitInfo.textContent = (coefs ? coefs + ' · ' : '') + 'σ² = ' + fit.sigma2.toFixed(log ? 5 : 1) + '. ' + fit.note
                 + (seasonalIgnored ? ' Seasonal orders are ignored because m = 0.' : '');
 
-            const lastDate = dates[dates.length - 1];
+            // back to passengers when the model was fitted to the log
+            const back = a => log ? a.map(Math.exp) : a;
+            const forecasts = back(fit.forecasts), lower = back(fit.lower), upper = back(fit.upper);
+            const mape = testData.reduce((a, v, i) => a + Math.abs(v - forecasts[i]) / v, 0) / testData.length * 100;
+            const inside = testData.filter((v, i) => v >= lower[i] && v <= upper[i]).length;
+            document.getElementById('scores').innerHTML =
+                `<span>Test error on 1960 (MAPE) <b>${mape.toFixed(1)}%</b></span>`
+                + `<span>January 1960 <b>${forecasts[0].toFixed(1)}</b>, real <b>${testData[0]}</b></span>`
+                + `<span>Inside the band <b>${inside} of 12</b></span>`;
+
+            const lastDate = dates[TRAIN - 1];
             const forecastDates = [];
             for (let i = 1; i <= horizon; i++) {
                 const date = new Date(lastDate);
@@ -952,7 +1014,7 @@
 
             const band = {
                 x: forecastDates.concat(forecastDates.slice().reverse()),
-                y: fit.upper.concat(fit.lower.slice().reverse()),
+                y: upper.concat(lower.slice().reverse()),
                 fill: 'toself',
                 fillcolor: 'rgba(245, 87, 108, 0.18)',
                 line: {color: 'transparent'},
@@ -961,16 +1023,36 @@
             };
             const trace2 = {
                 x: forecastDates,
-                y: fit.forecasts,
+                y: forecasts,
                 mode: 'lines+markers',
                 name: 'Forecast',
                 line: {color: '#f5576c', width: 3, dash: 'dash'},
                 marker: {size: 5}
             };
 
-            Plotly.newPlot('mainChart', [trace1, band, trace2], layout, {responsive: true});
+            Plotly.newPlot('mainChart', [trace1, band, traceTest, trace2], layout, {responsive: true});
         }
 
+
+        // One click for the forecasts the course compares: orders [p, d, q, P, D, Q] with m = 12
+        function setModel(o, log) {
+            ['p', 'd', 'q', 'P', 'D', 'Q'].forEach((id, i) => bfSetOrder(id, o[i]));
+            document.getElementById('m').value = 12;
+            document.getElementById('m-value').textContent = '12 (Monthly)';
+            document.getElementById('useLog').checked = log;
+            updateModel();
+        }
+
+        function markExample(o, m, log) {
+            const key = JSON.stringify(o).replace(/\s/g, '') + ', ' + log;
+            const nonSeasonal = o[3] + o[4] + o[5] === 0;
+            document.querySelectorAll('.ex-row button').forEach(b => {
+                const on = b.getAttribute('onclick') === `setModel(${key})` && (m === 12 || nonSeasonal);
+                b.setAttribute('aria-pressed', on);
+            });
+        }
+
+        document.getElementById('useLog').addEventListener('change', updateModel);
 
         // ---------- Answer key: rank every (p, q, P, Q) for the current d, D, m by AICc ----------
         // Each candidate is fitted by the same conditional least squares as Update Model. The residual
@@ -998,7 +1080,7 @@
             const dropped = [];
             for (let p = 0; p <= maxP; p++) for (let q = 0; q <= maxQ; q++)
             for (let P = 0; P <= maxPs; P++) for (let Q = 0; Q <= maxQs; Q++) {
-                const fit = fitSARIMA(airlineData, p, d, q, P, D, Q, m, horizon);
+                const fit = fitSARIMA(modelSeries(), p, d, q, P, D, Q, m, horizon);
                 if (fit.error) continue;
                 // like auto.arima, drop candidates whose estimated AR part is non-stationary
                 // or whose MA part is non-invertible (a root on or inside the unit circle)
@@ -1050,7 +1132,7 @@
                             <td>${bfModelLabel(r.p, d, r.q, r.P, D, r.Q, m)}${i === 0 ? ' ← applied' : ''}</td>
                             <td class="num">${r.aicc.toFixed(1)}</td>
                             <td class="num">${(r.aicc - best.aicc).toFixed(1)}</td>
-                            <td class="num">${r.sigma2.toFixed(1)}</td>
+                            <td class="num">${r.sigma2.toFixed(useLog() ? 5 : 1)}</td>
                             <td>${r.coefs}</td>
                         </tr>`).join('');
                     let yours = '';
@@ -1063,7 +1145,7 @@
                         yours = `<div class="bf-row">Your previous orders were outside the searched set (P or Q above 1).</div>`;
                     }
                     panel.innerHTML = `
-                        <div class="bf-title">⭐ Best fit by AICc among ${results.length} models with d = ${d}, D = ${D}${m > 0 ? ', m = ' + m : ''}${results.rejected ? ' (' + results.rejected + ' more were dropped as non-stationary or non-invertible)' : ''} · ${ms} ms</div>
+                        <div class="bf-title">⭐ Best fit by AICc among ${results.length} models with d = ${d}, D = ${D}${m > 0 ? ', m = ' + m : ''}${results.rejected ? ' (' + results.rejected + ' more were dropped as non-stationary or non-invertible)' : ''}${useLog() ? ', on the log' : ''} · ${ms} ms</div>
                         <table>
                             <tr><th>#</th><th>Model</th><th>AICc</th><th>ΔAICc</th><th>σ²</th><th>Coefficients</th></tr>
                             ${rows}
@@ -1085,7 +1167,8 @@
             document.getElementById('D').value = 1;
             document.getElementById('Q').value = 0;
             document.getElementById('m').value = 12;
-            document.getElementById('forecast').value = 36;
+            document.getElementById('forecast').value = 12;
+            document.getElementById('useLog').checked = false;
 
             // Update displays
             document.getElementById('p-value').textContent = '1';
@@ -1095,12 +1178,12 @@
             document.getElementById('D-value').textContent = '1';
             document.getElementById('Q-value').textContent = '0';
             document.getElementById('m-value').textContent = '12 (Monthly)';
-            document.getElementById('forecast-value').textContent = '36';
+            document.getElementById('forecast-value').textContent = '12';
 
             updateModel();
         }
 
-        // Initial render with optimal model
+        // Initial render with the default model
         updateModel();
     </script>
 <script>

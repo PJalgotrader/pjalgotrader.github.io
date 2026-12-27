@@ -292,6 +292,20 @@
         /* Explanation panel in the page's own tones instead of the old peach gradient. */
         .info-panel { background: var(--lab-band); border: 1px solid var(--lab-line); }
         .info-panel h3 { color: #1C1B18; }
+
+        /* Forecast readout and the ACF / PACF fingerprints */
+        .chart-container > * { min-width: 0; }
+        .btn-plain { background: transparent; color: #1C1B18; border: 1px solid #9AA1AE; }
+        .readout { margin-top: 12px; text-align: center; font-size: 14px; line-height: 1.6; color: #4A505E; }
+        .readout b { font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; font-weight: 600; color: #1C1B18; }
+        .fp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .fp-row > * { min-width: 0; }
+        .chart-title { color: #1C1B18; }
+        .chart-title.fp { font-size: 15px; margin-bottom: 4px; }
+        canvas.fp-canvas { height: 190px; }
+        .fp-note { text-align: center; font-size: 13.5px; line-height: 1.55; color: #5F6573; }
+        .container label { text-transform: none; letter-spacing: 0; }
+        @media (max-width: 640px) { .fp-row { grid-template-columns: 1fr; } .chart-box { padding: 14px 10px; } canvas { height: 320px; } }
     </style>
 </head>
 <body>
@@ -299,7 +313,7 @@
     <div>
         <p class="eyebrow">Interactive tool &middot; ARIMA</p>
         <h1>AR(1) & MA(1) Models Visualization</h1>
-        <p class="lede">Generate a random AR(1) or MA(1) series and adjust the autoregressive coefficient φ or moving-average coefficient θ live to see how each parameter shapes memory, stationarity, and the resulting forecast path. The MA(1) forecast collapses to its mean after a single step, while the AR(1) forecast decays toward its long-run mean geometrically, a distinction the chart makes visible rather than merely asserted.</p>
+        <p class="lede">Generate a random AR(1) or MA(1) series and adjust the autoregressive coefficient φ or moving-average coefficient θ live to see how each parameter shapes memory, stationarity, and the resulting forecast path. The AR(1) forecast walks back to the mean, closing the same fraction of the gap at every step; the MA(1) forecast makes one step and then sits on the mean. The ACF and PACF below show the fingerprint each model leaves.</p>
     </div>
     <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
         <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
@@ -380,14 +394,26 @@
 
         <div class="button-group">
             <button class="btn-primary" onclick="generateNewSeries()">🎲 Generate New Series</button>
-            <button class="btn-danger" onclick="clearChart()">🗑️ Clear</button>
+            <button class="btn-plain" onclick="resetModel()">↩ Reset</button>
         </div>
 
         <div class="chart-container">
             <div class="chart-box">
                 <div class="chart-title" id="chart-title">AR(1) Time Series with Forecasts</div>
-                <canvas id="mainCanvas"></canvas>
+                <canvas id="mainCanvas" role="img" aria-label="Simulated series with its forecast and 95% band"></canvas>
+                <p class="readout" id="readout" aria-live="polite"></p>
             </div>
+            <div class="fp-row">
+                <div class="chart-box">
+                    <div class="chart-title fp">ACF: every link, direct or not</div>
+                    <canvas class="fp-canvas" id="acfCanvas" role="img" aria-label="Autocorrelation at lags 1 to 12"></canvas>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title fp">PACF: direct links only</div>
+                    <canvas class="fp-canvas" id="pacfCanvas" role="img" aria-label="Partial autocorrelation at lags 1 to 12"></canvas>
+                </div>
+            </div>
+            <p class="fp-note" id="fpNote"></p>
         </div>
 
         <div id="ar-info" class="info-panel">
@@ -407,7 +433,11 @@
                 • Uses <span class="highlight">past values</span> to predict future<br>
                 • Multi-step forecasts decay toward long-run mean: c/(1-φ)<br>
                 • Forecast: ŷ<sub>t+h</sub> = c(1-φ<sup>h</sup>)/(1-φ) + φ<sup>h</sup>·y<sub>t</sub><br>
-                • The series is started from its stationary distribution (mean c/(1−φ)), so the path is not a climb up from zero
+                • The band widens a little and then stops: a stationary series has a bounded band<br>
+                • The series is started from its stationary distribution (mean c/(1−φ)), so the path is not a climb up from zero<br><br>
+
+                <strong>Fingerprint:</strong><br>
+                • The ACF decays by the factor φ at every lag; the PACF has one bar, φ at lag 1, and then cuts off
             </p>
         </div>
 
@@ -416,7 +446,7 @@
             <div class="equation">y<sub>t</sub> = μ + θ·ε<sub>t-1</sub> + ε<sub>t</sub></div>
             <p>
                 <strong>Key Concepts:</strong><br>
-                • <strong>Moving Average:</strong> Current value depends on past error(s), not past values<br>
+                • <strong>Moving Average:</strong> Current value depends on past error(s), not past values. This is not the moving average that smooths a series: same words, different thing<br>
                 • <strong>θ (Theta):</strong> Controls how past shock affects current value<br>
                 • <strong>|θ| < 1:</strong> Invertibility condition (ensures unique representation)<br>
                 • <strong>θ > 0:</strong> Recent errors have positive impact<br>
@@ -427,29 +457,35 @@
                 • Uses <span class="highlight">past errors</span> to predict future<br>
                 • One-step-ahead: ŷ<sub>t+1</sub> = μ + θ·ε<sub>t</sub><br>
                 • Beyond h=1: ŷ<sub>t+h</sub> = μ (reverts to mean immediately!)<br>
-                • <span class="highlight">Key Difference:</span> MA forecasts converge to mean much faster than AR
+                • <span class="highlight">Key Difference:</span> an AR forecast walks back to the mean, an MA(1) forecast jumps there<br><br>
+
+                <strong>Fingerprint:</strong><br>
+                • The ACF has one bar, θ/(1+θ²) at lag 1, and then cuts off; the PACF decays, flipping sign when θ > 0
             </p>
         </div>
     </div>
 
     <script>
         const canvas = document.getElementById('mainCanvas');
-        const ctx = canvas.getContext('2d');
+        const INK = '#1C1B18', MEAN = '#1F7F72';
+        const MODEL = { ar: '#C2303F', ma: '#2C5AA0' };          // AR red, MA blue, as in the videos
+        const FILL = { ar: 'rgba(194, 48, 63, 0.13)', ma: 'rgba(44, 90, 160, 0.13)' };
         let currentModel = 'ar';
         let seriesData = [];
         let forecastData = [];
+        let halfWidth = [];  // half-width of the 95% band at each forecast step
         let errorTerms = [];
-        let shocks = [];    // stored N(0,1) draws z_t; sliders rebuild the path from these (ε_t = σ·z_t)
 
-        // Set canvas size
-        function resizeCanvas() {
-            canvas.width = canvas.offsetWidth;
-            canvas.height = canvas.offsetHeight;
-            drawChart();
-        }
+        // The page opens on the two series used in the course videos: c = 1, φ = 0.5 (it ends at 3.01)
+        // and μ = 0, θ = 0.5 (its last shock is 0.80). "Generate New Series" replaces them.
+        const FIRST = {
+            ar: [0.4581, -1.387, -1.412, -0.831, 1.899, -0.211, -0.069, -1.306, -0.765, -2.206, 0.145, -1.014, -0.551, -0.471, -0.194, 0.739, 0.723, -0.436, -1.281, 1.725, -0.794, -1.41, 1.176, 0.441, -1.207, -0.478, 1.272, 0.759, -0.636, -0.786, 0.463, 0.591, -2.775, -1.306, 0.889, 0.449, -0.42, 0.49, -0.407, -1.4, 0.52, 0.592, 0.497, -0.236, 0.164, -0.978, -0.293, 0.426, 0.921, -0.006, -1.678, 0.751, -0.999, 1.718, 1.073, 0.081, -1.612, 0.338, -0.462, 0.572, 1.112, 1.246, 1.497, 3.052, -0.095, 1.799, -2.174, 0.94, -0.471, -0.307, -0.423, 0.334, 0.49, -0.05, 1.154, 0.803, 0.197, -1.014, -1.933, 0.21, 0.079, 0.786, -0.649, 0.28, -0.694, -0.04, -0.374, 0.852, -0.259, -2.259, -0.559, 2.396, 0.659, -0.007, 2.283, -0.073, -0.355, 1.224, -0.177, 0.758],
+            ma: [-0.753, -0.51, 0.443, -0.129, 0.393, 0.369, 0.628, -0.804, -0.739, -0.982, -0.949, -0.339, 0.52, 1.869, 0.631, -2.023, 0.167, 0.234, -0.535, 1.322, -0.666, 0.919, 0.089, -1.887, -0.286, 0.811, 0.741, 0.114, -0.229, -0.064, -0.239, 1.186, -0.595, 1.105, 2.441, 0.134, -1.282, 0.822, -0.636, 1.113, -0.053, 0.328, -0.988, -0.002, -0.299, -0.465, -0.043, -1.071, 1.073, 0.148, 0.878, -0.852, -0.129, -0.338, -0.461, 2.193, -1.187, -0.395, -0.114, 0.618, 0.798, 0.569, -0.089, -2.041, 1.089, -0.332, 0.244, 1.554, -0.145, -1.165, 0.978, 2.061, -0.227, 0.64, -0.503, 0.588, -0.635, 0.498, -1.586, 1.035, 0.504, 0.221, -1.067, 0.563, -0.172, 0.009, 0.21, -2.777, 1.051, 0.912, 1.699, -0.543, 0.293, -0.21, -0.558, -0.7, -2.775, 0.651, -0.607, -2.316, 0.797]
+        };
+        // stored N(0,1) draws z_t, one list per model; sliders rebuild the path from these (ε_t = σ·z_t)
+        let shocks = { ar: FIRST.ar.slice(), ma: FIRST.ma.slice() };
 
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
+        window.addEventListener('resize', () => drawChart());
 
         // Initialize value displays
         function initializeControls() {
@@ -459,7 +495,7 @@
                 const display = document.getElementById(id + '-value');
                 input.addEventListener('input', (e) => {
                     display.textContent = e.target.value;
-                    if (seriesData.length > 0) generateSeries();
+                    generateSeries();
                 });
             });
 
@@ -469,7 +505,7 @@
                 const display = document.getElementById(id + '-value');
                 input.addEventListener('input', (e) => {
                     display.textContent = e.target.value;
-                    if (seriesData.length > 0) generateSeries();
+                    generateSeries();
                 });
             });
         }
@@ -509,7 +545,7 @@
 
         // Generate Gaussian noise
         function generateGaussian(mean, stdDev) {
-            const u1 = Math.random();
+            const u1 = 1 - Math.random();
             const u2 = Math.random();
             const z0 = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
             return z0 * stdDev + mean;
@@ -517,7 +553,8 @@
 
         // Make sure at least len shocks are stored, extending the list (never redrawing it)
         function ensureShocks(len) {
-            while (shocks.length < len) shocks.push(generateGaussian(0, 1));
+            const list = shocks[currentModel];
+            while (list.length < len) list.push(generateGaussian(0, 1));
         }
 
         // Generate AR(1) series
@@ -533,11 +570,11 @@
             ensureShocks(n);
             const mu = c / (1 - phi);
             const statSd = sigma / Math.sqrt(1 - phi * phi);
-            seriesData = [mu + statSd * shocks[0]];
+            seriesData = [mu + statSd * shocks.ar[0]];
             errorTerms = [];
 
             for (let t = 1; t < n; t++) {
-                const epsilon = sigma * shocks[t];
+                const epsilon = sigma * shocks.ar[t];
                 errorTerms.push(epsilon);
                 seriesData.push(c + phi * seriesData[t - 1] + epsilon);
             }
@@ -549,6 +586,21 @@
                 const forecast = c * (1 - Math.pow(phi, step)) / (1 - phi) + Math.pow(phi, step) * lastValue;
                 forecastData.push(forecast);
             }
+
+            // Band: forecast errors add up with weights 1, φ, φ², ...
+            halfWidth = [];
+            let acc = 0;
+            for (let step = 0; step < h; step++) {
+                acc += Math.pow(phi, 2 * step);
+                halfWidth.push(1.96 * sigma * Math.sqrt(acc));
+            }
+
+            const f = forecastData, half = Math.log(0.5) / Math.log(Math.abs(phi));
+            const memory = Math.abs(phi) < 0.005 ? 'With φ = 0 there is no memory: the forecast is the mean at once.'
+                : `Every step ${phi < 0 ? 'jumps to the other side of the mean and ' : ''}keeps <b>${num(Math.abs(phi))}</b> of the distance to the mean${half > 1.05 ? `, so half of the gap is gone after about <b>${half < 10 ? half.toFixed(1) : Math.round(half)}</b> steps` : ''}.`;
+            document.getElementById('readout').innerHTML =
+                `The series ends at <b>${num(lastValue)}</b>. One step ahead: <b>${num(c)} + ${par(phi)} × ${par(lastValue)} = ${num(f[0])}</b>. `
+                + `Then <b>${num(f[1])}</b>, <b>${num(f[2])}</b>, and on toward the mean, c/(1−φ) = <b>${num(mu)}</b>. ${memory}`;
         }
 
         // Generate MA(1) series
@@ -565,7 +617,7 @@
             // Generate n+1 error terms (need one extra for first observation)
             ensureShocks(n + 1);
             for (let t = 0; t <= n; t++) {
-                errorTerms.push(sigma * shocks[t]);
+                errorTerms.push(sigma * shocks.ma[t]);
             }
 
             // Generate series
@@ -581,6 +633,13 @@
             for (let step = 2; step <= h; step++) {
                 forecastData.push(mu);
             }
+
+            halfWidth = forecastData.map((_, i) => 1.96 * sigma * (i === 0 ? 1 : Math.sqrt(1 + theta * theta)));
+
+            const last = errorTerms[n];
+            document.getElementById('readout').innerHTML =
+                `The last shock was <b>${num(last)}</b>. One step ahead: <b>${num(mu)} + ${par(theta)} × ${par(last)} = ${num(forecastData[0])}</b>. `
+                + `From the second step on, every shock in the formula is in the future, so the forecast is the mean, <b>${num(mu)}</b>, for as long as you like.`;
         }
 
         // Generate series based on current model, from the stored shocks, so a slider
@@ -596,133 +655,202 @@
 
         // "Generate New Series": draw fresh shocks, then build the series from them
         function generateNewSeries() {
-            shocks = [];
+            shocks[currentModel] = [];
             generateSeries();
         }
 
-        // Draw the chart
-        function drawChart() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            if (seriesData.length === 0) return;
-
-            const padding = 50;
-            const width = canvas.width - 2 * padding;
-            const height = canvas.height - 2 * padding;
-
-            // Find min and max values
-            const allData = [...seriesData, ...forecastData];
-            const minY = Math.min(...allData);
-            const maxY = Math.max(...allData);
-            const rangeY = maxY - minY;
-
-            // Scale function
-            const scaleX = (index) => padding + (index / (seriesData.length + forecastData.length - 1)) * width;
-            const scaleY = (value) => padding + height - ((value - minY) / rangeY) * height;
-
-            // Draw grid
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
-            ctx.lineWidth = 1;
-            for (let i = 0; i <= 10; i++) {
-                const y = padding + (i * height / 10);
-                ctx.beginPath();
-                ctx.moveTo(padding, y);
-                ctx.lineTo(canvas.width - padding, y);
-                ctx.stroke();
-            }
-
-            // Draw axes
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(padding, padding);
-            ctx.lineTo(padding, canvas.height - padding);
-            ctx.lineTo(canvas.width - padding, canvas.height - padding);
-            ctx.stroke();
-
-            // Draw zero line if visible
-            if (minY < 0 && maxY > 0) {
-                ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
-                ctx.lineWidth = 1;
-                ctx.setLineDash([5, 5]);
-                ctx.beginPath();
-                ctx.moveTo(padding, scaleY(0));
-                ctx.lineTo(canvas.width - padding, scaleY(0));
-                ctx.stroke();
-                ctx.setLineDash([]);
-            }
-
-            // Draw actual series
-            ctx.strokeStyle = '#2C5AA0';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            seriesData.forEach((value, i) => {
-                const x = scaleX(i);
-                const y = scaleY(value);
-                if (i === 0) {
-                    ctx.moveTo(x, y);
-                } else {
-                    ctx.lineTo(x, y);
-                }
+        // Back to the opening settings and the opening series of the current model
+        function resetModel() {
+            const start = currentModel === 'ar'
+                ? { 'ar-phi': 0.5, 'ar-c': 1, 'ar-sigma': 1, 'ar-steps': 100, 'ar-forecast': 20 }
+                : { 'ma-theta': 0.5, 'ma-mu': 0, 'ma-sigma': 1, 'ma-steps': 100, 'ma-forecast': 20 };
+            Object.entries(start).forEach(([id, v]) => {
+                document.getElementById(id).value = v;
+                document.getElementById(id + '-value').textContent = v;
             });
-            ctx.stroke();
-
-            // Draw last point
-            const lastX = scaleX(seriesData.length - 1);
-            const lastY = scaleY(seriesData[seriesData.length - 1]);
-            ctx.fillStyle = '#2C5AA0';
-            ctx.beginPath();
-            ctx.arc(lastX, lastY, 6, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Draw forecasts
-            ctx.strokeStyle = '#f5576c';
-            ctx.lineWidth = 3;
-            ctx.setLineDash([10, 5]);
-            ctx.beginPath();
-            ctx.moveTo(lastX, lastY);
-            forecastData.forEach((value, i) => {
-                const x = scaleX(seriesData.length + i);
-                const y = scaleY(value);
-                ctx.lineTo(x, y);
-            });
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Draw forecast endpoint
-            const forecastEndX = scaleX(seriesData.length + forecastData.length - 1);
-            const forecastEndY = scaleY(forecastData[forecastData.length - 1]);
-            ctx.fillStyle = '#f5576c';
-            ctx.beginPath();
-            ctx.arc(forecastEndX, forecastEndY, 6, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Draw labels
-            ctx.fillStyle = '#666';
-            ctx.font = '14px sans-serif';
-            ctx.textAlign = 'center';
-
-            // Y-axis labels
-            ctx.textAlign = 'right';
-            for (let i = 0; i <= 5; i++) {
-                const value = minY + (maxY - minY) * (i / 5);
-                const y = padding + height - (i * height / 5);
-                ctx.fillText(value.toFixed(2), padding - 10, y + 5);
-            }
-
-            // Legend
-            ctx.textAlign = 'left';
-            ctx.fillStyle = '#2C5AA0';
-            ctx.fillText('● Actual Series', padding + 20, padding - 20);
-            ctx.fillStyle = '#f5576c';
-            ctx.fillText('● Forecasts', padding + 150, padding - 20);
+            shocks[currentModel] = FIRST[currentModel].slice();
+            generateSeries();
         }
 
-        function clearChart() {
-            seriesData = [];
-            forecastData = [];
-            errorTerms = [];
-            drawChart();
+        function num(v) { return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace('-', '−'); }
+        function par(v) { return v < 0 ? `(${num(v)})` : num(v); }
+
+        // Size a canvas for the screen's pixel density and return a context in CSS pixels
+        function prepare(cv) {
+            const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+            cv.width = Math.round(W * dpr);
+            cv.height = Math.round(H * dpr);
+            const g = cv.getContext('2d');
+            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            g.clearRect(0, 0, W, H);
+            return { g, W, H };
+        }
+
+        // Draw the series, its forecast and the 95% band
+        function drawChart() {
+            if (seriesData.length === 0) return;
+            const { g, W, H } = prepare(canvas);
+            const L = 52, R = 14, T = 34, B = 30;
+            const n = seriesData.length, h = forecastData.length;
+            const mu = currentModel === 'ar'
+                ? parseFloat(document.getElementById('ar-c').value) / (1 - parseFloat(document.getElementById('ar-phi').value))
+                : parseFloat(document.getElementById('ma-mu').value);
+
+            const all = seriesData.concat(forecastData.map((v, i) => v + halfWidth[i]), forecastData.map((v, i) => v - halfWidth[i]), [mu]);
+            let lo = Math.min(...all), hi = Math.max(...all);
+            const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;
+            const X = i => L + (i / (n + h - 1)) * (W - L - R);
+            const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+            const color = MODEL[currentModel];
+            const font = "12px 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace";
+
+            g.font = font;
+            g.textAlign = 'right';
+            g.textBaseline = 'middle';
+            for (let i = 0; i <= 5; i++) {
+                const v = lo + (hi - lo) * i / 5;
+                g.strokeStyle = '#DCE0E7';
+                g.lineWidth = 1;
+                g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke();
+                g.fillStyle = '#5F6573';
+                g.fillText(v.toFixed(1).replace('-', '−'), L - 8, Y(v));
+            }
+
+            // where the forecast starts
+            g.strokeStyle = '#B4BAC6';
+            g.beginPath(); g.moveTo(X(n - 1), T); g.lineTo(X(n - 1), H - B); g.stroke();
+            g.fillStyle = '#5F6573';
+            g.textBaseline = 'alphabetic';
+            g.textAlign = 'left';
+            g.fillText('step 1', L, H - 10);
+            g.textAlign = 'center';
+            g.fillText(String(n), X(n - 1), H - 10);
+            g.textAlign = 'right';
+            g.fillText('+' + h, W - R, H - 10);
+
+            // band
+            g.fillStyle = FILL[currentModel];
+            g.beginPath();
+            g.moveTo(X(n - 1), Y(seriesData[n - 1]));
+            forecastData.forEach((v, i) => g.lineTo(X(n + i), Y(v + halfWidth[i])));
+            for (let i = h - 1; i >= 0; i--) g.lineTo(X(n + i), Y(forecastData[i] - halfWidth[i]));
+            g.closePath(); g.fill();
+
+            // mean
+            g.strokeStyle = MEAN;
+            g.lineWidth = 1.5;
+            g.setLineDash([5, 5]);
+            g.beginPath(); g.moveTo(L, Y(mu)); g.lineTo(W - R, Y(mu)); g.stroke();
+            g.setLineDash([]);
+
+            // series
+            g.strokeStyle = INK;
+            g.lineWidth = 2;
+            g.lineJoin = 'round';
+            g.beginPath();
+            seriesData.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)));
+            g.stroke();
+            g.fillStyle = INK;
+            g.beginPath(); g.arc(X(n - 1), Y(seriesData[n - 1]), 4.5, 0, Math.PI * 2); g.fill();
+
+            // forecast
+            g.strokeStyle = color;
+            g.lineWidth = 2.5;
+            g.beginPath();
+            g.moveTo(X(n - 1), Y(seriesData[n - 1]));
+            forecastData.forEach((v, i) => g.lineTo(X(n + i), Y(v)));
+            g.stroke();
+            g.fillStyle = color;
+            forecastData.forEach((v, i) => { g.beginPath(); g.arc(X(n + i), Y(v), 2.6, 0, Math.PI * 2); g.fill(); });
+
+            // legend
+            let x = L;
+            g.textAlign = 'left';
+            [['series', INK], [W < 460 ? 'forecast' : 'forecast, 95% band', color], ['mean', MEAN]].forEach(([t, c]) => {
+                g.fillStyle = c;
+                g.fillRect(x, 13, 12, 4);
+                g.fillText(t, x + 18, 19);
+                x += 18 + g.measureText(t).width + (W < 460 ? 8 : 18);
+            });
+
+            drawFingerprints();
+        }
+
+        // ---------- ACF and PACF: measured on the points above, next to the exact values of the recipe ----------
+        const LAGS = 12;
+
+        function sampleAcf(y) {
+            const n = y.length, m = y.reduce((a, b) => a + b, 0) / n;
+            const d = y.map(v => v - m), c0 = d.reduce((a, v) => a + v * v, 0);
+            return Array.from({ length: LAGS }, (_, i) => {
+                let s = 0;
+                for (let t = i + 1; t < n; t++) s += d[t] * d[t - i - 1];
+                return s / c0;
+            });
+        }
+
+        // PACF from the ACF by the Durbin-Levinson recursion
+        function pacfFrom(r) {
+            const out = [];
+            let a = [];
+            for (let k = 1; k <= r.length; k++) {
+                let top = r[k - 1], bottom = 1;
+                for (let j = 1; j < k; j++) { top -= a[j - 1] * r[k - j - 1]; bottom -= a[j - 1] * r[j - 1]; }
+                const p = top / bottom;
+                a = a.map((v, j) => v - p * a[k - 2 - j]).concat(p);
+                out.push(p);
+            }
+            return out;
+        }
+
+        function drawFingerprints() {
+            const n = seriesData.length;
+            let exact;
+            if (currentModel === 'ar') {
+                const phi = parseFloat(document.getElementById('ar-phi').value);
+                exact = Array.from({ length: LAGS }, (_, i) => Math.pow(phi, i + 1));
+            } else {
+                const th = parseFloat(document.getElementById('ma-theta').value);
+                exact = Array.from({ length: LAGS }, (_, i) => i === 0 ? th / (1 + th * th) : 0);
+            }
+            const r = sampleAcf(seriesData);
+            const band = 1.96 / Math.sqrt(n);
+            drawBars(document.getElementById('acfCanvas'), r, exact, band);
+            drawBars(document.getElementById('pacfCanvas'), pacfFrom(r), pacfFrom(exact), band);
+            document.getElementById('fpNote').innerHTML = `Bars: measured on the ${n} points above. Rings: the exact values of the recipe. `
+                + `Shaded: ±${band.toFixed(2)}, too small to tell apart from zero with ${n} points. `
+                + `Real fingerprints are smudged; raise the number of steps and the bars move toward the rings.`;
+        }
+
+        function drawBars(cv, bars, exact, band) {
+            const { g, W, H } = prepare(cv);
+            const L = 34, R = 8, T = 10, B = 22;
+            const lo = Math.min(-0.45, ...bars, ...exact) - 0.05, hi = Math.max(0.65, ...bars, ...exact) + 0.05;
+            const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+            const slot = (W - L - R) / LAGS, bw = Math.min(16, slot * 0.5);
+            g.fillStyle = 'rgba(110, 116, 131, 0.16)';
+            g.fillRect(L, Y(band), W - L - R, Y(-band) - Y(band));
+            g.font = "11px 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace";
+            g.fillStyle = '#5F6573';
+            g.textAlign = 'right';
+            g.textBaseline = 'middle';
+            [-1, -0.5, 0, 0.5, 1].filter(v => v >= lo && v <= hi).forEach(v => g.fillText(String(v).replace('-', '−'), L - 6, Y(v)));
+            g.strokeStyle = '#8B92A0';
+            g.lineWidth = 1;
+            g.beginPath(); g.moveTo(L, Y(0)); g.lineTo(W - R, Y(0)); g.stroke();
+            g.textAlign = 'center';
+            g.textBaseline = 'alphabetic';
+            for (let i = 0; i < LAGS; i++) {
+                const x = L + slot * (i + 0.5);
+                g.fillStyle = INK;
+                g.fillRect(x - bw / 2, Math.min(Y(0), Y(bars[i])), bw, Math.abs(Y(bars[i]) - Y(0)));
+                g.fillStyle = '#5F6573';
+                g.fillText(String(i + 1), x, H - 6);
+                g.fillStyle = '#F6F7F9';
+                g.strokeStyle = MODEL[currentModel];
+                g.lineWidth = 2;
+                g.beginPath(); g.arc(x, Y(exact[i]), 4, 0, Math.PI * 2); g.fill(); g.stroke();
+            }
         }
 
         // Generate initial series
