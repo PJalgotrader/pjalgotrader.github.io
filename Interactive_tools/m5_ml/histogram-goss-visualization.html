@@ -17,7 +17,7 @@ try { const t = localStorage.getItem("lab-theme"); document.documentElement.setA
 :root{
   --bg:#FFFFFF; --surface:#F6F7F9; --ink:#1C1B18; --muted:#5F6573; --line:#DCE0E7; --grid:#E9ECF1; --band:#EEF0F4; --tile:#F4F6F9;
   --train:#1E5BC6; --val:#D97A0B; --bench:#C8213B; --truth:#1E8C5A;
-  --kept:#D2541F; --samp:#6A5FD1; --skip:#CDD3DC; --pos:#1E8C5A; --neg:#6A5FD1;
+  --kept:#D2541F; --samp:#B97D00; --skip:#CDD3DC; --pos:#1E8C5A; --neg:#6A5FD1;
   --bias-fg:#7A4E00; --bias-bg:#FFF0D2; --var-fg:#A0213B; --var-bg:#FDE3E8; --good-fg:#15623C; --good-bg:#DCF2E5;
   --f-display:"Fraunces", "Iowan Old Style", Georgia, serif;
   --f-body:"Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -27,13 +27,13 @@ try { const t = localStorage.getItem("lab-theme"); document.documentElement.setA
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
   --train:#70A4FF; --val:#FFA53D; --bench:#FF5C74; --truth:#4CC38A;
-  --kept:#FF7A45; --samp:#9D94FF; --skip:#344055; --pos:#4CC38A; --neg:#9D94FF;
+  --kept:#FF7A45; --samp:#E8C15A; --skip:#344055; --pos:#4CC38A; --neg:#9D94FF;
   --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
   color-scheme:dark } }
 :root[data-theme="dark"]{
   --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
   --train:#70A4FF; --val:#FFA53D; --bench:#FF5C74; --truth:#4CC38A;
-  --kept:#FF7A45; --samp:#9D94FF; --skip:#344055; --pos:#4CC38A; --neg:#9D94FF;
+  --kept:#FF7A45; --samp:#E8C15A; --skip:#344055; --pos:#4CC38A; --neg:#9D94FF;
   --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
   color-scheme:dark }
 
@@ -197,7 +197,7 @@ footer{font-size:12.5px; color:var(--muted); max-width:90ch}
 
   <section class="panel prime">
     <h2>One thing to know first</h2>
-    <p>In gradient boosting each row carries a <b>gradient</b>: how wrong the current model is on that row, and in which direction. For squared error it is just the residual with the sign flipped. A good split puts rows that need pushing up on one side and rows that need pushing down on the other. Its quality, the <b>gain</b>, depends only on the gradient sums in each child: <span class="mono">G<sub>L</sub>²/n<sub>L</sub> + G<sub>R</sub>²/n<sub>R</sub> − G²/n</span>. Both tricks below are clever ways to get those sums cheaply.</p>
+    <p>In gradient boosting each row carries a <b>gradient</b>: how wrong the current model is on that row, and in which direction. For squared error it is just the <b>residual</b> (the truth minus what the model says) with the sign flipped, so the bars below show residuals: green where the model is too low, purple where it is too high. A good split puts rows that need pushing up on one side and rows that need pushing down on the other. Its quality, the <b>gain</b>, depends only on the sums in each child, and the sign makes no difference to it: <span class="mono">G<sub>L</sub>²/n<sub>L</sub> + G<sub>R</sub>²/n<sub>R</sub> − G²/n</span>. Both tricks below are clever ways to get those sums cheaply.</p>
   </section>
 
   <section class="panel work">
@@ -222,12 +222,13 @@ footer{font-size:12.5px; color:var(--muted); max-width:90ch}
     <div class="legend">
       <span class="c-ink"><i class="sw dash"></i>Best exact split</span>
       <span class="c-kept"><i class="sw"></i>Best histogram split</span>
-      <span><i class="sw sq c-pos"></i><i class="sw sq c-neg"></i>Gradient sum per bin</span>
+      <span class="c-pos"><i class="sw sq"></i>Residual sum per bin: model too low</span>
+      <span class="c-neg"><i class="sw sq"></i>Model too high</span>
     </div>
     <div class="plot tall"><canvas id="hv" aria-label="Sixty rows of one feature, every exact candidate threshold, histogram bins with their gradient sums, and the best split under each method"></canvas></div>
     <div class="explain">
       <p><b>Exact.</b> Sort the rows by the feature, then try every gap between two neighbors. That is up to n − 1 thresholds per feature, per node, per tree.</p>
-      <p><b>Histogram.</b> Drop each row into a bin once, add up gradients per bin, and try only the bin edges. The bars are those sums. The best edge is usually right next to the best exact split, so almost no gain is lost. Push the bins down to 2 or 3 to see where it breaks.</p>
+      <p><b>Histogram.</b> Drop each row into a bin once, add up the residuals per bin, and try only the bin edges. The bars are those sums. The best edge is usually right next to the best exact split, so almost no gain is lost. Push the bins down to 2 or 3 to see where it breaks.</p>
     </div>
   </section>
 
@@ -295,7 +296,7 @@ model = lgb.LGBMRegressor(max_bin=255, data_sample_strategy="goss", top_rate=0.2
     <div class="panel key"><h3>And the parallel cousin</h3><p><a href="https://pedramjahangiry.com/Interactive_tools/m5_ml/bagging-visualization.html" target="_blank" rel="noopener">Bagging</a> also samples rows, but uniformly and with replacement, to make trees different from each other. GOSS samples rows by importance, to make each tree cheaper.</p></div>
   </section>
 
-  <footer>Data: synthetic. The histogram panel uses 60 rows of one feature whose gradients flip sign near 6.3, plus noise. The GOSS panel uses 50 rows whose gradient sizes range from evenly spread to dominated by a few rows, set by the concentration slider. The 1 million row tile assumes every row has a distinct value. Gain is computed for squared error, where every row has the same hessian.</footer>
+  <footer>Data: synthetic. The histogram panel uses 60 rows of one feature whose residuals flip sign near 6.3, plus noise. Its bins are equal width; real LightGBM sets the bin edges so that each bin holds about the same number of rows. The GOSS panel uses 50 rows whose gradient sizes range from evenly spread to dominated by a few rows, set by the concentration slider. The 1 million row tile assumes every row has a distinct value. Gain is computed for squared error, where every row has the same hessian.</footer>
 </div>
 
 <script>

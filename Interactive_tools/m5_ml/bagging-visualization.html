@@ -132,7 +132,7 @@ input[type=range]{width:100%; accent-color:var(--train); margin:4px 0}
 .boot-stats{display:flex; flex-wrap:wrap; gap:6px 24px; font-size:13.5px; color:var(--muted)}
 .boot-stats b{font-family:var(--f-mono); color:var(--ink); font-weight:600}
 
-.verdict{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)) minmax(0,2.3fr); align-items:stretch}
+.verdict{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)) minmax(0,2.3fr); align-items:stretch}
 .read{padding:14px 18px; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:2px; min-width:0}
 .read .k{font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:600}
 .read .v{font-family:var(--f-mono); font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.2}
@@ -174,7 +174,7 @@ footer{font-size:12.5px; color:var(--muted); max-width:90ch}
     <div>
       <div class="eyebrow">Module 5 · Machine Learning for Time Series Forecasting</div>
       <h1>Bagging the Airline Passengers</h1>
-      <p class="lede">Monthly international airline passengers, 1949 to 1960, in thousands. Each tree forecasts <b>next month</b> from the last three months and the calendar month. One deep tree overreacts to quirks in the history. Bagging trains <b>many trees on bootstrap resamples</b> of 1950 to 1958 and averages them. Then we score the forecasts on 1959 and 1960, which no tree ever saw.</p>
+      <p class="lede">Monthly international airline passengers, 1949 to 1960, in thousands. Each tree forecasts <b>next month</b> from the last three yearly changes and the calendar month. One deep tree overreacts to quirks in the history. Bagging trains <b>many trees on bootstrap resamples</b> of 1950 to 1958 and averages them. Then we score the forecasts on 1959 and 1960, which no tree ever saw.</p>
     </div>
     <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
       <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
@@ -249,6 +249,7 @@ footer{font-size:12.5px; color:var(--muted); max-width:90ch}
         <span class="c-val"><i class="sw"></i>OOB estimate</span>
         <span class="c-bench"><i class="sw dash"></i>Typical single tree</span>
         <span class="c-muted"><i class="sw dash"></i>Seasonal naive: same month last year</span>
+        <span class="c-truth"><i class="sw dash"></i>Last year plus average growth, no tree</span>
       </div>
       <div class="plot"><canvas id="err" aria-label="Test RMSE as trees are added. Drag to change the number of trees."></canvas></div>
       <div class="scrub">
@@ -292,13 +293,14 @@ footer{font-size:12.5px; color:var(--muted); max-width:90ch}
   <section class="panel verdict" aria-live="polite">
     <div class="read"><span class="k">Single tree</span><span class="v c-bench" id="rSingle">–</span><span class="s">avg test RMSE of one tree</span></div>
     <div class="read"><span class="k">Bagged</span><span class="v c-train" id="rBag">–</span><span class="s" id="rBagS">test RMSE, B = 20</span></div>
-    <div class="read"><span class="k">Seasonal naive</span><span class="v c-muted" id="rNaive">–</span><span class="s">benchmark to beat</span></div>
+    <div class="read"><span class="k">Seasonal naive</span><span class="v c-muted" id="rNaive">–</span><span class="s">same month last year</span></div>
+    <div class="read"><span class="k">Plus growth</span><span class="v c-truth" id="rGrow">–</span><span class="s">last year + average growth, no tree</span></div>
     <div class="read"><span class="k">Bagging gain</span><span class="v" id="rCut">–</span><span class="s">RMSE drop vs one tree</span></div>
     <div class="diag"><span class="pill" id="pill">–</span><p id="diagText"></p></div>
   </section>
 
   <section class="keys">
-    <div class="panel key"><h3>1 · Bootstrap the rows</h3><p>After building lag features, every month becomes one row: its last three months and its calendar month in, its value out. Bagging draws those rows with replacement. Some months show up twice, about a third never show up, so every tree learns a slightly different history.</p></div>
+    <div class="panel key"><h3>1 · Bootstrap the rows</h3><p>After building lag features, every month becomes one row: its last three yearly changes and its calendar month in, its own yearly change out. Bagging draws those rows with replacement. Some months show up twice, about a third never show up, so every tree learns a slightly different history.</p></div>
     <div class="panel key"><h3>2 · Average the forecasts</h3><p>If each tree's forecast has variance σ²<sub>T</sub> and trees are correlated by ρ, the average has variance <span class="mono">ρσ²<sub>T</sub> + (1 − ρ)σ²<sub>T</sub>/B</span>. More trees shrink the second term only. That is why the curve flattens instead of reaching zero.</p></div>
     <div class="panel key"><h3>3 · OOB is optimistic for time series</h3><p>An out of bag month still has training months right before and after it, so OOB error is an interpolation score. For a forecast you want a later holdout, or time series cross validation with an expanding window.</p></div>
     <div class="panel key"><h3>4 · Trees can't extrapolate</h3><p>A tree predicts averages of values it has seen. Switch the target to raw counts and every 1960 forecast is stuck below the 1958 peak, no matter how many trees you bag. Modeling the seasonal log change removes the trend, so the trees only learn growth rates, and the forecast rebuilds the level.</p></div>
@@ -318,10 +320,11 @@ const $=id=>document.getElementById(id);
 const L=AIR.map(Math.log),D=AIR.map((v,t)=>t>=12?L[t]-L[t-12]:null);
 
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
-let rows=[],trIdx=[],teIdx=[],counts=[],P=[],curve=[],oob=[],singleErr=0,naive=0;
+let rows=[],trIdx=[],teIdx=[],counts=[],P=[],curve=[],oob=[],singleErr=0,naive=0,grow=0,growth=0;
 function makeRows(){rows=[];for(let t=T0;t<N;t++){const m=t%12+1;rows.push(S.mode==='diff'?{t,f:[D[t-1],D[t-2],D[t-3],m],y:D[t]}:{t,f:[AIR[t-1],AIR[t-2],AIR[t-12],m],y:AIR[t]});}
   trIdx=[];teIdx=[];rows.forEach((r,i)=>(r.t<SPLIT?trIdx:teIdx).push(i));
-  let e=0;teIdx.forEach(i=>{const t=rows[i].t;e+=(AIR[t-12]-AIR[t])**2;});naive=Math.sqrt(e/teIdx.length);}
+  let e=0;teIdx.forEach(i=>{const t=rows[i].t;e+=(AIR[t-12]-AIR[t])**2;});naive=Math.sqrt(e/teIdx.length);
+  growth=trIdx.reduce((q,i)=>q+D[rows[i].t],0)/trIdx.length;e=0;teIdx.forEach(i=>{const t=rows[i].t;e+=(AIR[t-12]*Math.exp(growth)-AIR[t])**2;});grow=Math.sqrt(e/teIdx.length);}
 const back=(t,yh)=>S.mode==='diff'?AIR[t-12]*Math.exp(yh):yh;
 function genBoot(){const r=mulberry(S.bootSeed*104729+7),n=trIdx.length;counts=[];for(let b=0;b<BMAX;b++){const c=new Array(n).fill(0);for(let j=0;j<n;j++)c[Math.floor(r()*n)]++;counts.push(c);}}
 
@@ -375,7 +378,7 @@ function drawErr(){const {c,w,h}=setup($('err'));const pad={l:44,r:14,t:12,b:28}
   for(const v of nice(lo,hi,5)){c.strokeStyle=C.grid;c.beginPath();c.moveTo(pad.l,sy(v));c.lineTo(w-pad.r,sy(v));c.stroke();c.fillStyle=C.muted;c.textAlign='right';c.fillText(v,pad.l-6,sy(v));}
   c.textAlign='center';c.textBaseline='top';for(const b of [1,10,20,30,40,50]){c.fillStyle=C.muted;c.fillText(b,sx(b),h-pad.b+8);}
   const hline=(v,col,dash)=>{c.save();c.strokeStyle=col;c.lineWidth=1.6;c.setLineDash(dash);c.beginPath();c.moveTo(pad.l,sy(v));c.lineTo(w-pad.r,sy(v));c.stroke();c.restore();};
-  hline(naive,C.muted,[4,4]);hline(singleErr,C.bench,[7,5]);
+  hline(naive,C.muted,[4,4]);hline(grow,css('--truth'),[2,4]);hline(singleErr,C.bench,[7,5]);
   const path=(arr,col,lw)=>{c.save();c.strokeStyle=col;c.lineWidth=lw;c.lineJoin='round';c.beginPath();let on=false;arr.forEach((v,i)=>{if(v===null){on=false;return;}const X=sx(i+1),Y=sy(v);on?c.lineTo(X,Y):c.moveTo(X,Y);on=true;});c.stroke();c.restore();};
   path(oob,C.val,1.8);path(curve,C.train,2.8);
   const X=sx(S.B);c.save();c.strokeStyle=C.ink;c.globalAlpha=.35;c.setLineDash([2,3]);c.beginPath();c.moveTo(X,pad.t);c.lineTo(X,h-pad.b);c.stroke();c.restore();
@@ -393,11 +396,11 @@ function drawCal(){const cnt=counts[S.k],pos=new Map(trIdx.map((ri,j)=>[rows[ri]
   $('sDraw').textContent=cnt.length;$('sUniq').textContent=uniq;$('sOob').textContent=`${o} (${Math.round(o/cnt.length*100)}%)`;$('kOut').textContent=`Tree ${S.k+1} of ${S.B}`;}
 
 function verdict(){const bag=curve[S.B-1],gain=(singleErr-bag)/singleErr;
-  $('rSingle').textContent=singleErr.toFixed(1);$('rBag').textContent=bag.toFixed(1);$('rBagS').textContent=`test RMSE, B = ${S.B}`;$('rNaive').textContent=naive.toFixed(1);$('rCut').textContent=(gain>=0?'−':'+')+Math.abs(Math.round(gain*100))+'%';
+  $('rSingle').textContent=singleErr.toFixed(1);$('rBag').textContent=bag.toFixed(1);$('rBagS').textContent=`test RMSE, B = ${S.B}`;$('rNaive').textContent=naive.toFixed(1);$('rGrow').textContent=grow.toFixed(1);$('rCut').textContent=(gain>=0?'−':'+')+Math.abs(Math.round(gain*100))+'%';
   const pill=$('pill'),t=$('diagText'),beat=bag<naive;
   if(S.mode==='raw'){pill.className='pill bias';pill.textContent="Can't extrapolate";t.textContent=`Trees can only predict passenger counts they saw in training. The 1960 summer peak of 622 is far above the 1958 high of 505, so every tree undershoots it and the average does too. Bagged RMSE ${bag.toFixed(1)} vs seasonal naive ${naive.toFixed(1)}. Switch the target to seasonal log change.`;}
   else if(S.B===1){pill.className='pill var';pill.textContent='Just one tree';t.textContent='One tree on one bootstrap sample. Its forecasts jump around with whichever months it happened to draw. Press play and watch the average settle.';}
-  else if(gain>=0.15){pill.className='pill good';pill.textContent='Variance tamed';t.textContent=`Averaging ${S.B} trees cut test RMSE from ${singleErr.toFixed(1)} to ${bag.toFixed(1)} thousand passengers, a ${Math.round(gain*100)}% drop${beat?`, and it beats the seasonal naive benchmark of ${naive.toFixed(1)}`:''}.`;}
+  else if(gain>=0.15){pill.className='pill good';pill.textContent='Variance tamed';t.textContent=`Averaging ${S.B} trees cut test RMSE from ${singleErr.toFixed(1)} to ${bag.toFixed(1)} thousand passengers, a ${Math.round(gain*100)}% drop${beat?`, and it beats the seasonal naive benchmark of ${naive.toFixed(1)}`:''}. But last year plus the average yearly log change of ${(growth*100).toFixed(1)}%, with no tree at all, scores ${grow.toFixed(1)}. Most of the work was done by forecasting growth instead of passengers.`;}
   else{pill.className='pill var';pill.textContent='Small gain';t.textContent=S.depth<=2?`Stumps and shallow trees are already stable, so averaging ${S.B} of them helps only a little. Bagging pays off most with deep, jumpy trees.`:`With ${S.B} trees the averaging has only started. Push B higher and watch the error drop.`;}}
 
 function drawAll(){drawFit();drawErr();drawCal();verdict();$('fitSub').textContent=S.B===1?'a single tree':`average of ${S.B} trees`;$('lgOob').hidden=!S.showBoot;}

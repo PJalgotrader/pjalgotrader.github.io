@@ -17,7 +17,7 @@ try { const t = localStorage.getItem("lab-theme"); document.documentElement.setA
 :root{
   --bg:#FFFFFF; --surface:#F6F7F9; --ink:#1C1B18; --muted:#5F6573; --line:#DCE0E7; --grid:#E9ECF1; --band:#EEF0F4; --tile:#F4F6F9;
   --train:#1E5BC6; --val:#D97A0B; --bench:#C8213B; --truth:#1E8C5A;
-  --kept:#D2541F; --samp:#6A5FD1; --skip:#CDD3DC; --pos:#1E8C5A; --neg:#6A5FD1;
+  --kept:#D2541F; --samp:#B97D00; --skip:#CDD3DC; --pos:#1E8C5A; --neg:#6A5FD1;
   --bias-fg:#7A4E00; --bias-bg:#FFF0D2; --var-fg:#A0213B; --var-bg:#FDE3E8; --good-fg:#15623C; --good-bg:#DCF2E5;
   --f-display:"Fraunces", "Iowan Old Style", Georgia, serif;
   --f-body:"Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -27,13 +27,13 @@ try { const t = localStorage.getItem("lab-theme"); document.documentElement.setA
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
   --train:#70A4FF; --val:#FFA53D; --bench:#FF5C74; --truth:#4CC38A;
-  --kept:#FF7A45; --samp:#9D94FF; --skip:#344055; --pos:#4CC38A; --neg:#9D94FF;
+  --kept:#FF7A45; --samp:#E8C15A; --skip:#344055; --pos:#4CC38A; --neg:#9D94FF;
   --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
   color-scheme:dark } }
 :root[data-theme="dark"]{
   --bg:#0A1020; --surface:#0F1A31; --ink:#E9E4D4; --muted:#9A9DAB; --line:#263250; --grid:#16203A; --band:#141F3A; --tile:#1B2330;
   --train:#70A4FF; --val:#FFA53D; --bench:#FF5C74; --truth:#4CC38A;
-  --kept:#FF7A45; --samp:#9D94FF; --skip:#344055; --pos:#4CC38A; --neg:#9D94FF;
+  --kept:#FF7A45; --samp:#E8C15A; --skip:#344055; --pos:#4CC38A; --neg:#9D94FF;
   --bias-fg:#F3C46B; --bias-bg:#382A0F; --var-fg:#FF93A6; --var-bg:#3A1520; --good-fg:#80DCA8; --good-bg:#123120;
   color-scheme:dark }
 
@@ -197,17 +197,17 @@ footer{font-size:12.5px; color:var(--muted); max-width:90ch}
       <div class="depname" id="depname"></div>
     </div>
     <div class="ctl">
-      <label class="ctl-label" for="lr"><span>Learning rate η</span><output id="lrOut">0.10</output></label>
+      <label class="ctl-label" for="lr"><span>Learning rate <span style="text-transform:none">η</span></span><output id="lrOut">0.10</output></label>
       <input type="range" id="lr" min="0.05" max="1" step="0.05" value="0.1">
       <div class="hint">Each tree's correction is shrunk by η.</div>
     </div>
     <div class="ctl">
-      <div class="ctl-label"><span>Split finding</span><output id="binsOut">16 bins</output></div>
+      <div class="ctl-label"><span>Split finding</span><output id="binsOut">8 bins</output></div>
       <div class="seg" role="group" aria-label="Split finding">
         <button id="sExact" aria-pressed="true">Exact</button>
         <button id="sHist" aria-pressed="false">Histogram</button>
       </div>
-      <input type="range" id="bins" min="2" max="32" step="1" value="16" aria-label="Histogram bins">
+      <input type="range" id="bins" min="2" max="32" step="1" value="8" aria-label="Histogram bins">
     </div>
     <div class="ctl">
       <div class="ctl-label"><span>Rows per tree</span></div>
@@ -332,7 +332,7 @@ footer{font-size:12.5px; color:var(--muted); max-width:90ch}
         <button class="btn" id="resample"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Resample</button>
       </div>
       <div class="plot tall"><canvas id="gv" aria-label="Training rows sorted by absolute residual, colored by whether GOSS keeps, samples, or skips them"></canvas></div>
-      <p class="caption">Rows with big residuals are where the model is most wrong, so GOSS always keeps them. From the rest it takes a small random sample and scales it up by (1 − a)/b, so totals stay roughly right. The error mass tiles show what share of all the absolute residual the sampled rows carry, GOSS against a plain random sample of the same size. GOSS pays off most when a few rows hold most of the error, which is common in large, messy data. Airline residuals are spread fairly evenly, so here the gain is modest.</p>
+      <p class="caption">Rows with big residuals are where the model is most wrong, so GOSS always keeps them. From the rest it takes a small random sample and counts each sampled row several times, so totals stay roughly right: the rows left over divided by the rows sampled, <span class="mono" id="gWhy"></span>, which is close to (1 − a)/b. The error mass tiles show what share of all the absolute residual the sampled rows carry, GOSS against a plain random sample of the same size. GOSS pays off most when a few rows hold most of the error, which is common in large, messy data. Airline residuals are spread fairly evenly, so here the gain is modest.</p>
     </div>
   </section>
 
@@ -359,10 +359,10 @@ model = lgb.LGBMRegressor(max_bin=255, data_sample_strategy="goss", top_rate=0.2
     <div class="panel key"><h3>1 · Start from the average</h3><p>Round 0 predicts the average target for every row. Here that is last month's passengers grown by the average monthly change, which lags the seasonal swings badly.</p></div>
     <div class="panel key"><h3>2 · Fit what's left</h3><p>Each new tree is trained on the current residuals, the negative gradient of squared error. Its answer is shrunk by η and added on. Small trees and a small η make many careful steps instead of a few big ones.</p></div>
     <div class="panel key"><h3>3 · Stop early</h3><p>Training error only goes down. Test error does not. Choose the number of rounds on a validation window that comes after the training data, never by looking at training error.</p></div>
-    <div class="panel key"><h3>4 · Boosting vs bagging</h3><p>Boosting adds shallow trees in sequence to cut <b>bias</b>, so stumps work well here. <a href="https://pedramjahangiry.com/Interactive_tools/m5_ml/bagging-visualization.html" target="_blank" rel="noopener">Bagging</a> averages deep trees in parallel to cut <b>variance</b>, where stumps barely help. Neither can extrapolate a trend, so both need a stationary target.</p></div>
+    <div class="panel key"><h3>4 · Boosting vs bagging</h3><p>Boosting adds shallow trees in sequence to cut <b>bias</b>, so stumps work well here. <a href="https://pedramjahangiry.com/Interactive_tools/m5_ml/bagging-visualization.html" target="_blank" rel="noopener">Bagging</a> averages deep trees in parallel to cut <b>variance</b>, where stumps barely help. Neither can extrapolate a trend, so both need a stationary target. And on a series this short a simple rule is hard to beat: the same month last year plus the average yearly growth, with no tree at all, scores 16.2 on these two years.</p></div>
   </section>
 
-  <footer>Data: Box and Jenkins monthly international airline passengers, January 1949 to December 1960, thousands. Rows start in April 1950 so every lag exists. With the monthly log change target, g<sub>t</sub> = log P<sub>t</sub> − log P<sub>t−1</sub>, the features are the calendar month, g<sub>t−1</sub>, g<sub>t−2</sub> and g<sub>t−12</sub>, and the forecast is P̂<sub>t</sub> = P<sub>t−1</sub> · e<sup>ĝ<sub>t</sub></sup>. The raw target uses P<sub>t−1</sub>, P<sub>t−2</sub>, P<sub>t−12</sub> and the month. Model: plain gradient boosting with squared error, level-wise trees, no other regularization. Histogram bins are equal width over each feature's training range. Real LightGBM also grows trees leaf-wise and bundles sparse features, which this page leaves out.</footer>
+  <footer>Data: Box and Jenkins monthly international airline passengers, January 1949 to December 1960, thousands. Rows start in April 1950 so every lag exists. With the monthly log change target, g<sub>t</sub> = log P<sub>t</sub> − log P<sub>t−1</sub>, the features are the calendar month, g<sub>t−1</sub>, g<sub>t−2</sub> and g<sub>t−12</sub>, and the forecast is P̂<sub>t</sub> = P<sub>t−1</sub> · e<sup>ĝ<sub>t</sub></sup>. The raw target uses P<sub>t−1</sub>, P<sub>t−2</sub>, P<sub>t−12</sub> and the month. Model: plain gradient boosting with squared error, level-wise trees, no other regularization. Histogram bins are equal width over each feature's training range; real LightGBM sets the bin edges so that each bin holds about the same number of rows. It also grows trees leaf-wise and bundles sparse features, which this page leaves out.</footer>
 </div>
 
 <script>
@@ -373,7 +373,7 @@ const LG=AIR.map(Math.log),G=AIR.map((v,t)=>t>=1?LG[t]-LG[t-1]:null);
 const FEATS={diff:['calendar month',"last month's change",'change 2 months ago','change a year ago'],raw:['calendar month',"last month's count",'count 2 months ago','count a year ago']};
 const HINTS={diff:'Trees predict g = log P<sub>t</sub> − log P<sub>t−1</sub> from the month and past changes, then the forecast is P<sub>t−1</sub>·e<sup>ĝ</sup>.',raw:'Trees predict P<sub>t</sub> directly from P<sub>t−1</sub>, P<sub>t−2</sub>, P<sub>t−12</sub> and the month. Watch the test years.'};
 const DEPTH_NAMES={1:['Stump','one split, the classic weak learner'],2:['Small','up to 4 leaves'],3:['Medium','up to 8 leaves'],4:['Deeper','up to 16 leaves, each tree learns a lot']};
-const S={mode:'diff',depth:1,lr:0.1,split:'exact',bins:16,samp:'none',a:0.2,b:0.1,M:60,zoom:true,seed:3,feat:0,hBins:8,gSeed:1};
+const S={mode:'diff',depth:1,lr:0.1,split:'exact',bins:8,samp:'none',a:0.2,b:0.1,M:60,zoom:true,seed:3,feat:0,hBins:8,gSeed:1};
 const $=id=>document.getElementById(id);
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
 
@@ -485,7 +485,7 @@ function drawGoss(){const {c,w,h}=setup($('gv'));const R=residuals(S.M);const or
   c.fillStyle=css('--muted');c.textAlign='left';c.textBaseline='bottom';c.fillText(`${n} rows sorted by |residual|, biggest errors on the left`,pad.l,pad.t-16);
   c.fillStyle=css('--ink');c.fillText(`top ${K} kept | ${Sm} of the other ${n-K} sampled`,Math.min(X+6,w-pad.r-230),pad.t+8);
   c.fillStyle=css('--muted');c.textBaseline='top';c.fillText('large residual',pad.l,base+6);c.textAlign='right';c.fillText('small residual',w-pad.r,base+6);
-  $('gT1').textContent=`${K+Sm} of ${n}`;$('gT2').textContent='×'+wt.toFixed(1);
+  $('gT1').textContent=`${K+Sm} of ${n}`;$('gT2').textContent='×'+wt.toFixed(1);$('gWhy').textContent=`${n-K} ÷ ${Sm} = ${wt.toFixed(1)}`;
   const tot=R.reduce((q,v)=>q+Math.abs(v),0)||1;let gm=0;ord.slice(0,K).forEach(i=>gm+=Math.abs(R[i]));pick.forEach(i=>gm+=Math.abs(R[i]));
   const r2=mulberry(S.gSeed*31+5);let rm=0;const T=300;for(let q=0;q<T;q++){const b=[...Array(n).keys()];for(let i=b.length-1;i>0;i--){const k=Math.floor(r2()*(i+1));[b[i],b[k]]=[b[k],b[i]];}b.slice(0,K+Sm).forEach(i=>rm+=Math.abs(R[i]));}
   $('gT3').textContent=Math.round(gm/tot*100)+'%';$('gT4').textContent=Math.round(rm/T/tot*100)+'%';}

@@ -624,7 +624,7 @@
 <body>
 <header class="lab-head">
     <div>
-        <p class="eyebrow">Interactive tool &middot; Leakage &amp; dependence</p>
+        <p class="eyebrow">Module 5 &middot; Machine Learning for Time Series Forecasting</p>
         <h1>Time Series Cross Validation</h1>
         <p class="lede">This tool walks through three ways of splitting time ordered data for validation: walk-forward (expanding and rolling), purged K-fold, and combinatorial purged CV. Set the forecast horizon and the number of lag features, and the page works out which observations must be dropped to stop look-ahead bias, then shows exactly which values each row touches. It follows the methodology in Marcos L&oacute;pez de Prado's <em>Advances in Financial Machine Learning</em>, including how combinatorial purged CV builds multiple backtest paths.</p>
     </div>
@@ -1507,7 +1507,8 @@
 
         // Caption
         const leaky = trainRows.filter(t => t + h > T);
-        const earlier = trainRows[0] > tStart + 1 ? ` Rows ${tStart + 1} to ${trainRows[0] - 1} end even earlier and are always safe.` : '';
+        const earlier = trainRows[0] === tStart + 2 ? ` Row ${tStart + 1} ends even earlier and is always safe.`
+            : trainRows[0] > tStart + 1 ? ` Rows ${tStart + 1} to ${trainRows[0] - 1} end even earlier and are always safe.` : '';
         let cap;
         if (leaky.length) {
             const a = leaky[0], b = leaky[leaky.length - 1], n = leaky.length;

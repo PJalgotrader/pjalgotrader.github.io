@@ -139,6 +139,9 @@
             border-bottom: 2px solid #2C5AA0;
         }
 
+        .chart-note { margin: 10px 4px 0; font-size: 14px; line-height: 1.55; color: #475569; }
+        .chart-note b { color: #1e293b; }
+
         .explanation {
             background: #fff3cd;
             padding: 20px;
@@ -251,9 +254,9 @@
 <body>
 <header class="lab-head">
     <div>
-        <p class="eyebrow">Interactive tool &middot; Machine learning</p>
+        <p class="eyebrow">Module 5 &middot; Machine Learning for Time Series Forecasting</p>
         <h1>Decision Tree Regression for Time Series</h1>
-        <p class="lede">This tool fits a decision tree to two lagged values of the classic airline passenger series and redraws the tree diagram, the Lag_1/Lag_2 decision boundaries, and the resulting forecast every time you drag the depth or horizon slider. Because each leaf can only output the average of the training points that land in it, watch the forecast flatten into a staircase and drift away from the trend the further out you push the horizon.</p>
+        <p class="lede">This tool fits a decision tree to two lagged values of the classic airline passenger series and redraws the tree, its regions and its forecast every time you drag the depth or horizon slider. A leaf can only answer with the average of the training months that land in it. So the fit is a staircase, and the forecast never rises above the highest month the tree has seen.</p>
     </div>
     <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
         <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
@@ -298,6 +301,7 @@
         <div class="chart-container">
             <div class="chart-title">Decision Tree Structure</div>
             <div id="treeVisualization" style="overflow-x: auto;"></div>
+            <p class="chart-note" id="treeNote"></p>
         </div>
 
         <div class="chart-container">
@@ -308,16 +312,17 @@
         <div class="chart-container">
             <div class="chart-title">Time Series: Actual vs Predicted Passengers</div>
             <div id="timeseriesPlot"></div>
+            <p class="chart-note" id="forecastNote"></p>
         </div>
 
         <div class="explanation">
-            <h3>Why Decision Trees Struggle with Time Series Forecasting</h3>
+            <h3>Why a tree cannot follow this series</h3>
             <ul>
-                <li><strong>No Explicit Trend/Seasonality Modeling:</strong> Trees partition based on feature values, not temporal patterns</li>
-                <li><strong>Constant Predictions:</strong> Each leaf node outputs a constant value (average of training points)</li>
-                <li><strong>Extrapolation Limitations:</strong> Cannot predict beyond the range of training data</li>
-                <li><strong>Recursive Error Accumulation:</strong> When forecasting multiple steps ahead, prediction errors compound</li>
-                <li><strong>Solutions:</strong> Feature engineering (more lags, time indicators), data transformation (log, differencing), or hybrid approaches combining trees with traditional time series methods</li>
+                <li><strong>It draws steps, not slopes:</strong> each leaf gives one number, the average of its training months. At depth 2 there are four answers for all 142 rows.</li>
+                <li><strong>It has a ceiling:</strong> an average can never be higher than the highest value in it. No depth, no extra lag and no extra column gets the forecast above the highest month in the training data.</li>
+                <li><strong>A small tree goes flat:</strong> each forecast becomes the next lag. At depth 2 the first forecast, 486.3, lands in the same leaf again, so every month after it is 486.3 too.</li>
+                <li><strong>A deep tree replays:</strong> its leaves hold one or two months each, so the forecast walks from one stored month to the next.</li>
+                <li><strong>The fix is to ask for the change, not the level:</strong> difference the series (this month minus the same month last year, then minus the month before), let the tree forecast the changes, and add the trend and the season back. A change can be added to any level.</li>
             </ul>
         </div>
     </div>
@@ -502,6 +507,10 @@
 
             const treeDepth = getTreeDepth(currentModel.tree);
             const leafCount = countLeaves(currentModel.tree);
+
+            const rmse = Math.sqrt(laggedData.reduce((q, d) => q + (d.target - currentModel.predict(d.lag1, d.lag2)) ** 2, 0) / laggedData.length);
+            document.getElementById('treeNote').innerHTML = `<b>${leafCount}</b> leaves for ${laggedData.length} rows. Typical miss on the training months (RMSE): <b>${rmse.toFixed(rmse < 10 ? 1 : 0)}</b> thousand passengers, down from 119 with no split at all.` +
+                (leafCount > 60 ? ' With about one leaf per month, the tree is storing the months, not learning a pattern.' : '');
 
             // Dynamic sizing based on tree depth
             const verticalSpacing = Math.max(60, 100 - treeDepth * 5); // Reduce spacing for deeper trees
@@ -725,11 +734,12 @@
             });
 
             const layout = {
-                xaxis: { title: 'Lag_1 (Previous Month Passengers)' },
-                yaxis: { title: 'Lag_2 (Two Months Ago Passengers)' },
+                xaxis: { title: 'Lag_1 (last month)' },
+                yaxis: { title: 'Lag_2 (two months ago)' },
                 hovermode: 'closest',
                 height: 500,
-                margin: { t: 20, b: 60, l: 60, r: 20 }
+                margin: { t: 45, b: 60, l: 60, r: 20 },
+                legend: { orientation: 'h', x: 0, y: 1.02, yanchor: 'bottom' }
             };
 
             Plotly.newPlot('scatterPlot', traces, layout, { responsive: true });
@@ -740,8 +750,9 @@
             const horizon = parseInt(document.getElementById('horizonSlider').value);
             const futurePredictions = forecastFuture(horizon);
 
-            const months = Array.from({ length: laggedData.length }, (_, i) => `Month ${i + 3}`);
-            const futureMonths = Array.from({ length: horizon }, (_, i) => `Month ${laggedData.length + i + 3}`);
+            const monthDate = i => `${1949 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}-01`;   // i = 0 is January 1949
+            const months = laggedData.map(d => monthDate(d.month));
+            const futureMonths = Array.from({ length: horizon }, (_, i) => monthDate(passengerData.length + i));
 
             const actualTrace = {
                 x: months,
@@ -755,7 +766,7 @@
                 x: months,
                 y: predictions,
                 mode: 'lines',
-                name: 'In-Sample Predicted',
+                name: 'Tree on its training months',
                 line: { color: '#D0A63C', width: 2, dash: 'dash' }
             };
 
@@ -764,22 +775,37 @@
                 y: futurePredictions,
                 mode: 'lines',
                 name: `Recursive forecast (${horizon} steps)`,
-                line: { color: '#ef4444', width: 2, dash: 'dot' }
+                line: { color: '#D7263D', width: 2.5, dash: 'dot' }
             };
 
-            const traces = [actualTrace, predictedTrace, forecastTrace];
+            const leaves = [];
+            (function walk(n) { if (n.isLeaf) leaves.push(n.value); else { walk(n.left); walk(n.right); } })(currentModel.tree);
+            const ceiling = Math.max(...leaves);
+            const ceilingTrace = {
+                x: [months[0], futureMonths[horizon - 1]],
+                y: [ceiling, ceiling],
+                mode: 'lines',
+                name: 'Ceiling: the highest leaf',
+                line: { color: '#64748b', width: 1.5, dash: 'longdash' },
+                hoverinfo: 'skip'
+            };
+
+            const traces = [actualTrace, predictedTrace, ceilingTrace, forecastTrace];
+
+            const lo = Math.min(...futurePredictions), hi = Math.max(...futurePredictions);
+            document.getElementById('forecastNote').innerHTML = `The last two months were <b>432</b> and <b>390</b>, so the first forecast is <b>${futurePredictions[0].toFixed(1)}</b>. ` +
+                (horizon === 1 ? '' : hi - lo < 0.05 ? `Fed back in as the new lag, it lands in the same leaf again: <b>${hi.toFixed(1)}</b> for all ${horizon} months. `
+                    : `Each forecast becomes the next lag, and over ${horizon} months the answers move between <b>${lo.toFixed(1)}</b> and <b>${hi.toFixed(1)}</b>. `) +
+                `The highest leaf is <b>${ceiling.toFixed(1)}</b>; the highest month in the data is <b>622</b>.`;
 
             const layout = {
-                xaxis: {
-                    title: 'Time Period',
-                    tickangle: -45
-                },
-                yaxis: { title: 'Number of Passengers' },
+                xaxis: { type: 'date', hoverformat: '%b %Y' },
+                yaxis: { title: 'Passengers (thousands)' },
                 hovermode: 'x unified',
                 height: 450,
-                margin: { t: 20, b: 80, l: 60, r: 20 },
+                margin: { t: 50, b: 40, l: 60, r: 20 },
                 showlegend: true,
-                legend: { x: 0.02, y: 0.98 }
+                legend: { orientation: 'h', x: 0, y: 1.02, yanchor: 'bottom' }
             };
 
             Plotly.newPlot('timeseriesPlot', traces, layout, { responsive: true });
