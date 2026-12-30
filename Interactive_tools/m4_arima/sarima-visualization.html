@@ -279,6 +279,8 @@
         .lab-head .byline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: #5F6573; }
         .lab-head .byline strong { color: #1C1B18; font-weight: 600; }
         .lab-head .byline a { color: #1E5BC6; }
+        .lab-head .lede.watch { margin-top: 8px; font-size: 14px; }
+        .lab-head .lede a { color: #1E5BC6; }
         .container { max-width: 1180px; margin: 0 auto; background: var(--lab-surface); border: 1px solid var(--lab-line); border-radius: 6px; box-shadow: none; }
         .container :is(h2, h3, h4) { font-family: 'Fraunces', 'Iowan Old Style', Georgia, serif; }
         .container :is(.value-display, .val) { background: transparent; color: #1C1B18; font-family: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-weight: 600; }
@@ -316,6 +318,7 @@
         :root:not([data-theme="light"]) .lab-head h1, :root:not([data-theme="light"]) .lab-head .byline strong { color: #E9E4D4; }
         :root:not([data-theme="light"]) .lab-head :is(.eyebrow, .lede, .byline) { color: #9A9DAB; }
         :root:not([data-theme="light"]) .lab-head .byline a { color: #70A4FF; }
+        :root:not([data-theme="light"]) .lab-head .lede a { color: #70A4FF; }
         :root:not([data-theme="light"]) .theme-btn { background: #0F1A31; border-color: #263250; color: #E9E4D4; }
         :root:not([data-theme="light"]) .container { filter: invert(1) hue-rotate(180deg); }
         :root:not([data-theme="light"]) .js-plotly-plot .main-svg { background: transparent !important; }
@@ -326,6 +329,7 @@
         :root[data-theme="dark"] .lab-head h1, :root[data-theme="dark"] .lab-head .byline strong { color: #E9E4D4; }
         :root[data-theme="dark"] .lab-head :is(.eyebrow, .lede, .byline) { color: #9A9DAB; }
         :root[data-theme="dark"] .lab-head .byline a { color: #70A4FF; }
+        :root[data-theme="dark"] .lab-head .lede a { color: #70A4FF; }
         :root[data-theme="dark"] .theme-btn { background: #0F1A31; border-color: #263250; color: #E9E4D4; }
         :root[data-theme="dark"] .container { filter: invert(1) hue-rotate(180deg); }
         :root[data-theme="dark"] .js-plotly-plot .main-svg { background: transparent !important; }
@@ -358,6 +362,7 @@
         <p class="eyebrow">Interactive tool &middot; ARIMA</p>
         <h1>SARIMA Model Interactive Visualization</h1>
         <p class="lede">Fit a seasonal ARIMA model to the classic Box-Jenkins airline passenger counts (monthly, 1949-1960) in your browser. The model learns from 1949 to 1959 and forecasts 1960, so you can see how far off it is. Set the orders with the sliders and press Update Model, or start from one of the forecasts in the row of examples. The band is a 95% prediction interval.</p>
+        <p class="lede watch">Explained in <a href="https://youtu.be/mqaWwpdH-lI" target="_blank" rel="noopener">Module 4, Part 4: seasonal ARIMA models</a></p>
     </div>
     <div class="byline"><strong>Dr. Pedram Jahangiry</strong>
         <a href="https://pedramjahangiry.com/" target="_blank" rel="noopener">Website</a>
